@@ -15,7 +15,7 @@ Version 1.0: a studio intro, a title screen with a sound, and two card battles i
 ## Start the next game with
 
 1. The same repository layout: repo-wide files at the root, the project in `src/`, tests in `tests/`, scripts in `tools/`, and `docs/`.
-2. A copy of [`AGENT.md`](../../AGENT.md) and `agents/`. "Series conventions" changed during this game: publishing now makes the executable and `AppData.pak`, and the first run unpacks it.
+2. A copy of [`AGENT.md`](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.1-TheWizard/AGENT.md) and `agents/`. "Series conventions" changed during this game: publishing now makes the executable and `AppData.pak`, and the first run unpacks it.
 3. A new making-of journal from [`_TEMPLATE.md`](_TEMPLATE.md).
 
 ## Engine pieces to reuse
@@ -58,7 +58,7 @@ Version 1.0: a studio intro, a title screen with a sound, and two card battles i
 
 ## Pictures and attachments
 
-![A battle in the finished game](../man/images/drag.png)
+![A battle in the finished game](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.1-TheWizard/docs/man/images/drag.png?raw=true)
 
 ## Verification
 

@@ -32,3 +32,7 @@ At the owner's word, the 21 links in `0.1.0/` to *The Knight*'s own files (code,
 Later still, the owner moved a copy of *The Knight* without its Git folder to `SCG/AlphaBetaVersions/0.1.0-TheKnight/` and asked for the `0.1.0/` links to go there instead. The 21 links are now relative paths to that folder, and each target was checked to exist. They work only where `AlphaBetaVersions` sits beside this repository, so they are broken when the pages are read on GitHub.
 
 Then the owner pushed [AlphaBetaVersions](https://github.com/ShovelchickGames/AlphaBetaVersions) to GitHub, and the same 21 links now go to its `0.1.0-TheKnight/` folder on the `main` branch, which replaces the relative paths above. Each target was checked to exist in that branch.
+
+*The Wizard* followed. Its making-of is `docs/making-of/0.1.1/`, now listed on the main page, and a copy of its tracked files, without Git history, is in `0.1.1-TheWizard/` in AlphaBetaVersions. The three links in `0.1.1/` that were broken (`AGENT.md`, the changelog and a manual screenshot) go to that folder on GitHub. Each target was checked in the local copy; they work online once the copy is pushed.
+
+The copy's own `docs/making-of/` was then removed as a duplicate of `0.1.1/`, and its five links to it now go to the `0.1.1/` folder on Dungine's `development` branch.

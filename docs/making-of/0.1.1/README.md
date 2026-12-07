@@ -1,6 +1,6 @@
 # The Making of The Wizard
 
-A running, human-readable story of how the game gets built: what we decided, what we tried, what broke, and why things look the way they do. It is not a changelog (see [CHANGELOG](../CHANGELOG.md) for releases) and not a raw commit log. Think of it as a developer diary you could hand to a curious player.
+A running, human-readable story of how the game gets built: what we decided, what we tried, what broke, and why things look the way they do. It is not a changelog (see [CHANGELOG](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.1-TheWizard/docs/CHANGELOG.md) for releases) and not a raw commit log. Think of it as a developer diary you could hand to a curious player.
 
 ## Chapters
 
