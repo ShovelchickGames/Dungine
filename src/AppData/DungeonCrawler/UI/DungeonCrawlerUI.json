@@ -18,6 +18,8 @@
     "floorColor": "#3B342C",
     "wallColor": "#E5E5E5",
     "doorColor": "#7A4B2A",
+    "doorIronColor": "#4A484E",
+    "doorFrameColor": "#8E897C",
     "stoneTexture": "DungeonCrawler/Asset/StoneWall.png",
     "editorCorner": 40,
     "sideShadeFraction": 0.26,

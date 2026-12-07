@@ -305,7 +305,9 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="CeilingColor">The ceiling, near the party.</param>
 /// <param name="FloorColor">The floor, near the party.</param>
 /// <param name="WallColor">The tint of wall faces that look at the party.</param>
-/// <param name="DoorColor">The doors, of every kind.</param>
+/// <param name="DoorColor">The wood of the doors, of every kind.</param>
+/// <param name="DoorIronColor">The hinges, studs and ring of a door.</param>
+/// <param name="DoorFrameColor">The dressed stone round a doorway.</param>
 /// <param name="SignColor">The wood of a message's sign, on a wall or on a signpost.</param>
 /// <param name="SignBorderColor">The edge of the sign.</param>
 /// <param name="SignWritingColor">The writing on the sign.</param>
@@ -316,7 +318,7 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="EditorCorner">The side, in design pixels, of the square in the view's upper-left corner that opens the map editor in Design Mode.</param>
 internal sealed record DungeonViewSettings(
     int X, int Y, int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
-    Color WallColor, Color DoorColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
+    Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, int EditorCorner)
 {
     /// <summary>The view's area.</summary>
@@ -444,6 +446,7 @@ internal sealed record DungeonKeys(
 /// <param name="LabelTextFraction">The size of the message above the Save button as a part of the window's height.</param>
 /// <param name="InfoTextFraction">The size of the cell information as a part of the window's height.</param>
 /// <param name="FloorRowFraction">The height of one line of the floor list as a part of the window's height.</param>
+/// <param name="FloorScrollBarFraction">The width of the floor list's scroll bar as a part of the window's height.</param>
 /// <param name="LegendRowFraction">The height of one line of the legend as a part of the window's height.</param>
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
 /// <param name="InfoLines">How many lines the cell information may take; the options for the selected cell start below them.</param>
@@ -465,7 +468,7 @@ internal sealed record DungeonKeys(
 internal sealed record MapEditorSettings(
     int WindowWidth, int WindowHeight, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
     float ButtonWidthFraction, float ButtonHeightFraction, float ButtonTextFraction, float LabelTextFraction,
-    float InfoTextFraction, float FloorRowFraction, float LegendRowFraction, float PromptWidthFraction, int InfoLines, float PanelTextFraction,
+    float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float LegendRowFraction, float PromptWidthFraction, int InfoLines, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
     Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor)
@@ -480,7 +483,7 @@ internal sealed record MapEditorSettings(
             throw new InvalidDataException($"{file}: \"windowWidth\" and \"windowHeight\" must be at least 640 and 480.");
         if (ButtonWidthFraction is <= 0 or > 1 || ButtonHeightFraction is <= 0 or > 0.5f
             || ButtonTextFraction is <= 0 or > 1 || LabelTextFraction is <= 0 or > 0.2f || InfoTextFraction is <= 0 or > 0.2f
-            || FloorRowFraction is <= 0 or > 0.2f || LegendRowFraction is <= 0 or > 0.2f || PromptWidthFraction is <= 0 or > 1
+            || FloorRowFraction is <= 0 or > 0.2f || FloorScrollBarFraction is <= 0 or > 0.05f || LegendRowFraction is <= 0 or > 0.2f || PromptWidthFraction is <= 0 or > 1
             || PanelTextFraction is <= 0 or > 1)
             throw new InvalidDataException($"{file}: a size fraction is out of range.");
         if (Art.ReferenceHeight < 1 || Art.LineWidth < 1 || Art.DoorWhiteFraction is < 0 or > 0.5f
@@ -554,6 +557,9 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Save">The Save button.</param>
 /// <param name="NoFloorFiles">What the floor list says when the floors folder holds no files.</param>
 /// <param name="Saved">Before the file's name once it is saved.</param>
+/// <param name="ToSource">After the file's name when it was saved in the source tree.</param>
+/// <param name="ToGameOnly">After the file's name when it was saved only in the running game's files.</param>
+/// <param name="NoSource">Shown on opening when there is no source tree to save to.</param>
 /// <param name="NothingToSave">When Save is clicked and no floor is loaded.</param>
 /// <param name="SaveFailed">Before the reason when saving fails.</param>
 /// <param name="Refused">When an option cannot be set on the selected cell, such as a door beside solid rock.</param>
@@ -566,7 +572,7 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Legend">The words of the legend under the floor list.</param>
 /// <param name="Prompt">The words of the questions asked before something is lost.</param>
 internal sealed record MapEditorText(
-    string Save, string Close, string NoFloorFiles, string Saved,
+    string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
     string NothingToSave, string SaveFailed, string Refused, string Level, string Insert, string Remove, MapEditorInfoText Info,
     MapEditorPanelText Panel, MapEditorLegendText Legend, MapEditorPromptText Prompt);
 

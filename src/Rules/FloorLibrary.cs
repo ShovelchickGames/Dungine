@@ -102,7 +102,6 @@ internal static class FloorLibrary
         if (Path.GetFileName(path) != FileName(1) || File.Exists(path))
             return;
 
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         data.WriteText(file, Blank(1, blank.Name, blank.Width, blank.Height).ToJson());
     }
 

@@ -44,7 +44,7 @@ public class MapEditorTests
         Assert.Throws<InvalidDataException>(() => (settings with { WindowWidth = 100 }).Validate("editor.json"));
     }
 
-    /// <summary>The grid is as tall as the window and centred across it, whatever the window's shape.</summary>
+    /// <summary>The grid is as tall as the window allows with a border round it for the outside walls to show against, and centred.</summary>
     [Theory]
     [InlineData(1280, 720)]
     [InlineData(1000, 700)]
@@ -54,9 +54,9 @@ public class MapEditorTests
     {
         Rectangle grid = MapEditorLayout.Grid(width, height);
 
-        Assert.Equal(height, grid.Height);
-        Assert.Equal(height, grid.Width);
-        Assert.Equal(0, grid.Y);
+        Assert.Equal(height - 2 * MapEditorLayout.GridMargin, grid.Height);
+        Assert.Equal(grid.Height, grid.Width);
+        Assert.Equal(MapEditorLayout.GridMargin, grid.Y);
         Assert.InRange(grid.X - (width - grid.Right), -1, 1);
     }
 
@@ -163,7 +163,7 @@ public class MapEditorTests
     [Fact]
     public void FloorListIsTwoColumnsAboveTheSaveButton()
     {
-        Rectangle[] rows = MapEditorLayout.FloorRows(1280, 720, 5, 0.04f, 21, 0.031f, 0.5f, 0.045f);
+        Rectangle[] rows = Floors(5).Rows;
         Rectangle save = MapEditorLayout.SaveButton(1280, 720, 0.5f, 0.045f, 21, 0.031f);
 
         Assert.Equal(5, rows.Length);
@@ -175,10 +175,47 @@ public class MapEditorTests
         for (int i = 0; i < rows.Length; i++)
             for (int j = i + 1; j < rows.Length; j++)
                 Assert.False(rows[i].Intersects(rows[j]));
-        Assert.True(MapEditorLayout.FloorRows(1280, 720, 500, 0.04f, 21, 0.031f, 0.5f, 0.045f).Length < 500);
+        Assert.Equal(Rectangle.Empty, Floors(5).Track);
         (Rectangle plus, Rectangle name, Rectangle minus) = MapEditorLayout.FloorRow(rows[0]);
         Assert.True(plus.Right <= name.X && name.Right <= minus.X);
         Assert.True(rows[0].Contains(plus) && rows[0].Contains(name) && rows[0].Contains(minus));
+    }
+
+    private static FloorListLayout Floors(int floors, int firstLine = 0) =>
+        MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.04f, 0.01f, 21, 0.031f, 0.5f, 0.045f);
+
+    /// <summary>When the floors do not all fit, the list scrolls to the last of them and has a scroll bar beside them.</summary>
+    [Fact]
+    public void FloorListScrollsWhenTheFloorsDoNotFit()
+    {
+        FloorListLayout top = Floors(41);
+        FloorListLayout bottom = Floors(41, 1000);
+
+        Assert.True(top.LastFirstLine > 0);
+        Assert.Equal(2 * top.LinesInView, top.Rows.Length);
+        Assert.Equal(0, top.FirstFloor);
+        Assert.False(top.Shows(40));
+        Assert.True(bottom.Shows(40));
+        Assert.Equal(top.LastFirstLine, bottom.FirstLine);
+        Assert.Equal(0, Floors(41, -3).FirstLine);
+        Assert.All(top.Rows, row => Assert.False(row.Intersects(top.Track)));
+        Assert.True(top.Area.Contains(top.Track) && top.Track.Contains(top.Thumb) && bottom.Track.Contains(bottom.Thumb));
+        Assert.Equal(top.Track.Y, top.Thumb.Y);
+        Assert.InRange(bottom.Thumb.Bottom, bottom.Track.Bottom - 1, bottom.Track.Bottom);
+        Assert.Equal(0, top.LineAt(top.Track.Y));
+        Assert.Equal(top.LastFirstLine, top.LineAt(top.Track.Bottom));
+    }
+
+    /// <summary>The list moves only as far as it must to bring a floor into view.</summary>
+    [Fact]
+    public void FloorListMovesJustFarEnoughToShowAFloor()
+    {
+        FloorListLayout list = Floors(41, 3);
+
+        Assert.Equal(3, list.FirstLineShowing(list.FirstFloor + 2));
+        Assert.Equal(1, list.FirstLineShowing(2));
+        Assert.True(Floors(41, list.FirstLineShowing(40)).Shows(40));
+        Assert.Equal(4, list.FirstLineShowing(list.FirstFloor + list.Rows.Length));
     }
 
     /// <summary>The legend has a line, a heading and an area for every entry, inside the window and the space left of the grid, and none overlap.</summary>
@@ -267,6 +304,10 @@ public class MapEditorTests
             Assert.Contains(widgets, widget => widget.Kind == PanelWidgetKind.Choice && widget.Option == option);
             Assert.Contains(widgets, widget => widget.Kind == PanelWidgetKind.Check && widget.Option == option);
         });
+        // Each side of a light source has room beside its box for its letter, as the doors' sides do.
+        PanelWidget[] lights = [.. widgets.Where(widget => widget.Option.StartsWith(FloorOptions.LightSource + ":"))];
+        Assert.Equal(4, lights.Length);
+        Assert.All(lights, widget => Assert.True(widget.Area.Width >= 2 * rowHeight));
         // Every door option is offered for each of the four sides.
         Assert.Equal(16, widgets.Count(widget => widget.Option.Contains(':') && widget.Option.Split(':')[0] is "door" or "hdoor" or "oneway" or "honeway"));
     }

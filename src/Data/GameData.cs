@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using System.Globalization;
 using System.Text.Json;
@@ -25,6 +25,7 @@ internal sealed class GameData(string root) : IDisposable
         Converters = { new HexColorConverter(), new JsonStringEnumConverter() },
     };
 
+    private readonly HashSet<string> _keptInSource = [];
     private readonly Dictionary<string, Texture2D> _textures = [];
     private readonly Dictionary<string, SoundEffect?> _sounds = [];
 
@@ -37,7 +38,49 @@ internal sealed class GameData(string root) : IDisposable
     /// <summary>Resolves an AppData path for assets read directly from disk.</summary>
     /// <param name="file">The path inside AppData.</param>
     /// <returns>The absolute asset path.</returns>
-    internal string AssetPath(string file) => Path.GetFullPath(Path.Combine(root, file));
+    internal string AssetPath(string file) =>
+        Path.GetFullPath(Path.Combine(IsKeptInSource(file) ? SourceRoot! : root, file));
+
+    /// <summary>
+    /// The source tree's AppData folder, when the AppData being read belongs to a build inside the game's source; otherwise null.
+    /// </summary>
+    public string? SourceRoot { get; } = FindSourceRoot(root);
+
+    /// <summary>
+    /// Reads and writes the files of a folder in the source tree's AppData instead of the built copy, so that what the game's
+    /// own editor saves is part of the source and is what the game plays. Without a source tree nothing changes.
+    /// </summary>
+    /// <param name="folder">The folder inside AppData.</param>
+    public void KeepInSource(string folder)
+    {
+        if (SourceRoot is not null)
+            _keptInSource.Add(folder.Replace('\\', '/').TrimEnd('/') + "/");
+    }
+
+    /// <summary>Whether a file or folder is read and written in the source tree.</summary>
+    /// <param name="file">The path inside AppData.</param>
+    /// <returns><see langword="true"/> if it is in a folder given to <see cref="KeepInSource"/>.</returns>
+    public bool IsKeptInSource(string file)
+    {
+        string path = file.Replace('\\', '/').TrimEnd('/') + "/";
+        return _keptInSource.Any(folder => path.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // A build's output is under the project's bin folder, a publish included, and the project's own AppData is beside bin.
+    private static string? FindSourceRoot(string built)
+    {
+        string project = typeof(GameData).Assembly.GetName().Name + ".csproj";
+        for (DirectoryInfo? folder = new DirectoryInfo(Path.GetFullPath(built)).Parent; folder?.Parent is { } above; folder = above)
+        {
+            if (folder.Name.Equals("bin", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(above.FullName, project)))
+            {
+                string source = Path.Combine(above.FullName, "AppData");
+                return Directory.Exists(source) ? source : null;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Writes a text file in AppData, replacing it if it is there, so a failed write leaves the old file whole.</summary>
     /// <param name="file">The path inside AppData.</param>
@@ -46,6 +89,7 @@ internal sealed class GameData(string root) : IDisposable
     public void WriteText(string file, string text)
     {
         string path = AssetPath(file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         string temporary = path + ".saving";
         File.WriteAllText(temporary, text, new System.Text.UTF8Encoding(false));
         File.Move(temporary, path, overwrite: true);
@@ -60,7 +104,7 @@ internal sealed class GameData(string root) : IDisposable
     /// </exception>
     public T Load<T>(string file)
     {
-        string path = Path.GetFullPath(Path.Combine(root, file));
+        string path = AssetPath(file);
         try
         {
             using FileStream stream = File.OpenRead(path);

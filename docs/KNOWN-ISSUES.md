@@ -5,20 +5,20 @@
 
 Last updated 2026-12-07 (version 0.2.3.0, the first iteration closed).
 
-## Not checked on screen
+## Seen only in captured frames
 
-On 2026-12-07 the build had no warnings and all 296 tests passed, but the assistant that wrote the latest work has not seen the game running. These were built from numbers and tests, and nobody has confirmed them on screen:
+On 2026-12-07 the assistant looked at the signs, signposts, torches, the editor's colours and legend, the Design Mode corner and the CLOSE button, in frames captured from the running game on a scratch floor ([chapter 038](making-of/038-the-on-screen-pass.md)). The owner has not yet judged them by eye. Not tried at all: a real mouse wheel or trackpad on the floor list, and how the flicker looks in motion (only still frames were compared).
 
-- The look of the torches, their flicker (speed and how natural it is) and the strength of the warm light they cast; the look of the worn wooden signs and whether the writing reads well.
-- The Dungeon Crawler Map Editor's newest parts: opening it from the dungeon's corner, the CLOSE button, the LIGHT SOURCE row of tick boxes, the small torches on its cells, and the floor list and legend.
-- The new title words ("THE / VAMPIRE / AND HIS DOG").
+The doorways, the turned side-wall torches and the signs with their wood kept clear of the words ([chapter 039](making-of/039-real-doors.md)) have been seen only the same way.
+
+Left as they are by the owner for now: in the editor, long legend labels are drawn smaller than short ones, one-way door arrows are small, and a torch on the same side as a sign is drawn over it.
 
 ## Dungeon
 
-- **Most cells do nothing in the crawler.** Floors can hold hidden doors, seals, keys, turn directions, combats, special events, warps, pits and chutes, and the editor sets and saves them, but the crawler uses only walls, doors, one-way doors, stairs, messages and torches. Hidden doors act as ordinary doors.
-- **Torchlight is approximate.** Each wall, floor and ceiling of a cell has one brightness, so the light changes in steps; none of it has been checked on screen. A torch shows only on a side that is a wall.
-- **The editor saves to the runtime `AppData/` folder only** (for a published build, `publish/AppData`), not to `src/AppData/`. Copy an edited floor back to `src/AppData/DungeonCrawler/DungeonMap/` to keep it.
-- **The floor list holds about twelve floors** and does not scroll.
+- **Most cells do nothing in the crawler.** Floors can hold hidden doors, seals, keys, turn directions, combats, special events, warps, pits and chutes, and the editor sets and saves them, but the crawler uses only walls, doors, one-way doors, stairs, messages and torches. Hidden doors act and look like ordinary doors, and in the view a one-way door looks like a two-way one from both sides.
+- **Torchlight is approximate.** Each wall, floor and ceiling of a cell has one brightness, so the light changes in steps. A torch shows only on a side that is a wall.
+- **A published game outside the source tree keeps its floors to itself**, in the `AppData/` folder it unpacked, which a later version does not refresh.
+- **Floor files left in a build's `AppData/` are no longer read** when there is a source tree; the source's floors are.
 - **Coming back from the editor** makes a new dungeon screen on the same floor and square: the message log starts empty again.
 - The dungeon is a basic interface: nothing to find, fight or open, no map outside debug mode and no saving of where the party is. The party boxes show portraits and names only.
 

@@ -23,6 +23,7 @@ public class TheVampireAndHisDogGame : Game
     private bool _skipWasDown;
     private bool _clickWasDown;
     private bool _rightWasDown;
+    private int _scrollWheelBefore;
     private bool _quitWasDown;
     private bool _drawingLive;
     private bool _fullScreen;
@@ -528,7 +529,7 @@ public class TheVampireAndHisDogGame : Game
         {
             IScene next = scene.Update(gameTime.ElapsedGameTime,
                 new SceneInput(skipDown && !_skipWasDown, mouse.Position, clickDown && !_clickWasDown, clickDown,
-                    rightDown && !_rightWasDown, closesFirst, TakeTyped()));
+                    rightDown && !_rightWasDown, closesFirst, TakeTyped(), mouse.ScrollWheelValue - _scrollWheelBefore));
             if (next == scene && scene.TakeQuitRequest())
             {
                 // The Quit button asks what the quit key would on this screen.
@@ -580,6 +581,7 @@ public class TheVampireAndHisDogGame : Game
             KeepDrawingAreaOnWindow();
         _clickWasDown = clickDown;
         _rightWasDown = rightDown;
+        _scrollWheelBefore = mouse.ScrollWheelValue;
         base.Update(gameTime);
     }
 

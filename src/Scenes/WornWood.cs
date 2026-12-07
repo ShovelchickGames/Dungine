@@ -18,15 +18,17 @@ internal static class WornWood
     /// <param name="seed">Chooses the grain, knots, scratches and wear; the same seed gives the same board.</param>
     /// <param name="wood">The colour of the wood.</param>
     /// <param name="dark">The colour of its darkest grain, gaps and edges.</param>
+    /// <param name="words">Where words will be written: no gap between planks, crack or scratch is painted behind them.</param>
     /// <returns>The pixels, row by row from the top left, all opaque.</returns>
-    public static Color[] Paint(int width, int height, int seed, Color wood, Color dark)
+    public static Color[] Paint(int width, int height, int seed, Color wood, Color dark, IReadOnlyList<Rectangle>? words = null)
     {
         var pixels = new Color[width * height];
         var random = new Random(seed);
         Vector3 light = wood.ToVector3(), shadow = dark.ToVector3();
         Vector3 grey = new(0.66f, 0.62f, 0.56f);
 
-        int planks = Math.Clamp(height / 45, 1, 3);
+        int[] tops = PlankTops(height, words);
+        int planks = tops.Length;
         float[] tone = new float[planks];
         float[] grainShift = new float[planks];
         for (int i = 0; i < planks; i++)
@@ -53,8 +55,10 @@ internal static class WornWood
 
         for (int y = 0; y < height; y++)
         {
-            int plank = Math.Min(planks - 1, y * planks / height);
-            int plankTop = plank * height / planks;
+            int plank = planks - 1;
+            while (y < tops[plank])
+                plank--;
+            int plankTop = tops[plank];
             for (int x = 0; x < width; x++)
             {
                 // Grain: streaks along the board, with faint rings that wander.
@@ -85,7 +89,7 @@ internal static class WornWood
                 else if (plank > 0 && fromTop == 2)
                     colour *= 1.15f;
 
-                if (hasCrack && plank == crackPlank && MathF.Abs(x - crack[y]) < 0.8f)
+                if (hasCrack && plank == crackPlank && MathF.Abs(x - crack[y]) < 0.8f && !Behind(words, x, y))
                     colour *= 0.35f;
 
                 // Edges: a dark rim, then a worn, sometimes chipped, band inside it, and dirt gathered at the corners.
@@ -116,7 +120,7 @@ internal static class WornWood
             for (float step = 0; step < length; step += 0.5f)
             {
                 int px = (int)MathF.Round(x + MathF.Cos(angle) * step), py = (int)MathF.Round(y + MathF.Sin(angle) * step);
-                if (px < 2 || py < 2 || px >= width - 2 || py >= height - 2)
+                if (px < 2 || py < 2 || px >= width - 2 || py >= height - 2 || Behind(words, px, py))
                     continue;
 
                 Vector3 lit = Vector3.Lerp(pixels[py * width + px].ToVector3(), grey * 1.2f, 0.45f);
@@ -127,6 +131,41 @@ internal static class WornWood
         return pixels;
     }
 
+    /// <summary>How many rows a gap between planks and the lit lip under it take.</summary>
+    internal const int SeamRows = 3;
+
+    /// <summary>
+    /// The row each plank starts on. The planks are even, but a gap that would run through words moves to the nearest rows
+    /// clear of them, or is left out when there are none nearby.
+    /// </summary>
+    /// <param name="height">The board's height.</param>
+    /// <param name="words">Where words will be written, or null for none.</param>
+    /// <returns>The rows, from the top; the first is 0.</returns>
+    internal static int[] PlankTops(int height, IReadOnlyList<Rectangle>? words)
+    {
+        int planks = Math.Clamp(height / 45, 1, 3);
+        var tops = new List<int> { 0 };
+        for (int i = 1; i < planks; i++)
+        {
+            int wanted = i * height / planks;
+            for (int away = 0; away <= height / (2 * planks); away++)
+            {
+                int row = Clear(wanted - away) ? wanted - away : Clear(wanted + away) ? wanted + away : -1;
+                if (row < 0)
+                    continue;
+
+                tops.Add(row);
+                break;
+            }
+        }
+
+        return [.. tops];
+
+        bool Clear(int row) => words is null || words.All(line => row + SeamRows <= line.Top || row >= line.Bottom);
+    }
+
+    private static bool Behind(IReadOnlyList<Rectangle>? words, int x, int y) => words is not null && words.Any(line => line.Contains(x, y));
+
     private static Color Opaque(Vector3 colour) => new(Math.Clamp(colour.X, 0, 1), Math.Clamp(colour.Y, 0, 1), Math.Clamp(colour.Z, 0, 1));
 
     private static float Smooth(float from, float to, float value)
@@ -136,7 +175,7 @@ internal static class WornWood
     }
 
     // A number from 0 to 1 that is always the same for the same place and seed.
-    private static float Hash(int x, int y, int seed)
+    internal static float Hash(int x, int y, int seed)
     {
         unchecked
         {
@@ -160,6 +199,6 @@ internal static class WornWood
     }
 
     // Three layers of noise, each twice as fine and half as strong, from 0 to 1.
-    private static float Fractal(float x, float y, int seed) =>
+    internal static float Fractal(float x, float y, int seed) =>
         (Noise(x, y, seed) * 4 + Noise(x * 2, y * 2, seed + 11) * 2 + Noise(x * 4, y * 4, seed + 23)) / 7;
 }

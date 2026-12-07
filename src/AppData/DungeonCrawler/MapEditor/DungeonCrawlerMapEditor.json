@@ -10,6 +10,9 @@
     "close": "CLOSE",
     "noFloorFiles": "NO FLOOR FILES",
     "saved": "SAVED",
+    "toSource": "TO SOURCE",
+    "toGameOnly": "TO THIS GAME ONLY",
+    "noSource": "SAVES STAY IN THIS GAME",
     "nothingToSave": "NOTHING TO SAVE",
     "saveFailed": "NOT SAVED:",
     "info": {
@@ -105,6 +108,7 @@
   "labelTextFraction": 0.03,
   "infoTextFraction": 0.024,
   "floorRowFraction": 0.04,
+  "floorScrollBarFraction": 0.01,
   "legendRowFraction": 0.031,
   "promptWidthFraction": 0.5,
   "backgroundColor": "#000000",

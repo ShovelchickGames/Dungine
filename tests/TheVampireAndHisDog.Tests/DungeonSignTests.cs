@@ -46,6 +46,58 @@ public class DungeonSignTests
         }
     }
 
+    /// <summary>A sign sharing its wall with a torch leaves the torch's end of the wall clear and stays on the wall.</summary>
+    [Theory]
+    [InlineData("Hi")]
+    [InlineData("Beware the dog")]
+    [InlineData("one two three four five six seven eight nine")]
+    public void SignMakesRoomForATorchOnItsWall(string message)
+    {
+        DungeonSign sign = DungeonSign.Of(message);
+        (float centre, float scale) = DungeonViewGeometry.SignPlace(sign, besideTorch: true);
+
+        // The torch takes the last 0.28 of the wall as it is read.
+        Assert.True(centre + scale * sign.HalfWidth < 0.22f);
+        Assert.True(centre - scale * sign.HalfWidth > -0.5f);
+        Assert.InRange(scale, 0.7f, 1f);
+        Assert.Equal((0f, 1f), DungeonViewGeometry.SignPlace(sign, besideTorch: false));
+    }
+
+    /// <summary>A gap between planks never runs through the lines of words on a board.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void PlankGapsKeepClearOfTheWords(int lines)
+    {
+        const int height = 122, lineHeight = 19;
+        Rectangle[] words = [.. Enumerable.Range(0, lines).Select(i => new Rectangle(10, 14 + i * lineHeight, 150, 15))];
+        int[] tops = WornWood.PlankTops(height, words);
+
+        Assert.Equal(0, tops[0]);
+        Assert.All(tops.Skip(1), top => Assert.All(words, line => Assert.True(top + WornWood.SeamRows <= line.Top || top >= line.Bottom)));
+        Assert.Equal(2, WornWood.PlankTops(height, null).Length);
+    }
+
+    /// <summary>A doorway is clear round its arch and painted in wood, iron and stone inside it, premultiplied.</summary>
+    [Fact]
+    public void DoorwayHasClearSurroundsAndIronOnWood()
+    {
+        const int size = 128;
+        Color[] door = DoorArt.Paint(size, new Color(122, 75, 42), new Color(74, 72, 78), new Color(142, 137, 124));
+        Color At(float x, float y) => door[(int)(y * size) * size + (int)(x * size)];
+
+        Assert.Equal(0, At(0.05f, 0.5f).A);
+        Assert.Equal(0, At(0.2f, 0.1f).A);
+        Assert.Equal(255, At(0.5f, 0.2f).A);
+        // Planks are browner than the grey stone of the jamb and the iron of a hinge.
+        Color wood = At(0.5f, 0.65f), jamb = At(0.155f, 0.65f), hinge = At(0.4f, 0.42f);
+        Assert.True(wood.R > wood.B * 1.3f, $"wood {wood}");
+        Assert.True(jamb.A == 255 && jamb.R < jamb.B * 1.3f, $"stone {jamb}");
+        Assert.True(hinge.B >= hinge.R * 0.9f, $"iron {hinge}");
+        Assert.All(door, pixel => Assert.True(pixel.A is 0 or 255));
+    }
+
     /// <summary>The wood is painted the same for the same seed, differently for another, in a size asked for, opaque and neither flat nor black.</summary>
     [Fact]
     public void WornWoodIsDeterministicOpaqueAndVaried()

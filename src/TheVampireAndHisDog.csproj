@@ -60,7 +60,7 @@
       <PakStaging>$(IntermediateOutputPath)pak/</PakStaging>
     </PropertyGroup>
     <ItemGroup>
-      <PakFile Include="AppData/**/*" Exclude="AppData/Dungine/Dungine-Intro.mp4;AppData/Game/Pak.json;AppData/debug.mode;AppData/design.mode" />
+      <PakFile Include="AppData/**/*" Exclude="AppData/Dungine/Dungine-Intro.mp4;AppData/Game/Pak.json;AppData/debug.mode;AppData/design.mode;AppData/**/*.bak;AppData/**/*.saving;AppData/**/.DS_Store" />
     </ItemGroup>
     <!-- Staged afresh, so that a file since removed from AppData does not stay in the pack. -->
     <RemoveDir Directories="$(PakStaging)" />

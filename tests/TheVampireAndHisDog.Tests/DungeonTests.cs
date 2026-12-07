@@ -139,7 +139,7 @@ public class DungeonTests
         faces.Where(face => face.Kind == DungeonFaceKind.Front
             && Math.Abs((face.Corners[0].X + face.Corners[1].X) / 2 - view.Center.X) < 0.5f);
 
-    /// <summary>A door in the corridor's far end is drawn as a door, not a wall, and a door beside the party as a side door.</summary>
+    /// <summary>A door in the corridor's far end is drawn as a doorway over its wall, and a door beside the party as a side door.</summary>
     [Fact]
     public void DoorsAreDrawnAsDoors()
     {
@@ -150,8 +150,36 @@ public class DungeonTests
 
         Assert.Contains(faces, face => face.Kind == DungeonFaceKind.Door);
         Assert.Contains(faces, face => face.Kind == DungeonFaceKind.SideDoor && face.Corners[0].X > view.Center.X);
-        Assert.DoesNotContain(faces, face => face.Kind == DungeonFaceKind.Front
-            && Math.Abs((face.Corners[0].X + face.Corners[1].X) / 2 - view.Center.X) < 0.5f);
+        // Each doorway is drawn straight after the stone it stands in, covering the same ground.
+        for (int i = 0; i < faces.Count; i++)
+        {
+            if (faces[i].Kind is not (DungeonFaceKind.Door or DungeonFaceKind.SideDoor))
+                continue;
+
+            Assert.Equal(faces[i].Kind == DungeonFaceKind.Door ? DungeonFaceKind.Front : DungeonFaceKind.Side, faces[i - 1].Kind);
+            Assert.Equal(faces[i - 1].Corners, faces[i].Corners);
+        }
+    }
+
+    /// <summary>On a side wall a torch is turned toward the party, and one sharing the wall with a sign stands clear of it.</summary>
+    [Theory]
+    [InlineData("East", 1)]
+    [InlineData("West", 0)]
+    public void ASideWallTorchFacesThePartyAndKeepsOffTheSign(string wall, int column)
+    {
+        var view = new Rectangle(0, 0, 800, 500);
+        // Two columns with nothing between them; the cell ahead of the party has its sign and torch on the outer wall.
+        DungeonFloor hall = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(column, 2, Facing.North), 2, 3,
+            ["+#+#+", "#   #", "+ + +", "#   #", "+ + +", "#   #", "+#+#+"],
+            Notes: [new DungeonCellNotes(column, 1, Message: "Beware the dog", Torches: FloorOptions.Letter(Enum.Parse<Facing>(wall)).ToString())]).Validate("test.json");
+        List<DungeonFace> faces = DungeonViewGeometry.Build(hall, new DungeonPosition(column, 2, Facing.North), view, 4, 0.6f);
+
+        DungeonFace torch = Assert.Single(faces, face => face.Kind == DungeonFaceKind.TorchSide);
+        DungeonFace sign = Assert.Single(faces, face => face.Kind == DungeonFaceKind.SignBoardSide);
+        float width = Math.Abs(torch.Corners[1].X - torch.Corners[0].X), height = torch.Corners[3].Y - torch.Corners[0].Y;
+        Assert.True(width > 0.35f * height, $"the torch is seen edge on: {width} wide, {height} high");
+        float middle = Math.Abs(torch.Corners.Average(corner => corner.X) - view.Center.X);
+        Assert.All(sign.Corners, corner => Assert.True(Math.Abs(corner.X - view.Center.X) > middle));
     }
 
     // A room three cells across and three down with no walls inside it, a message in its middle cell.

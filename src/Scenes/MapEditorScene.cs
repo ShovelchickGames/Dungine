@@ -55,6 +55,9 @@ internal sealed class MapEditorScene : IScene
     private double _nextBackspace;
     private string _label;
     private Point _pointer;
+    private int _floorScrollLine;
+    private int _wheelTurned;
+    private bool _draggingFloorScroll;
     private readonly Func<IScene> _close;
     private bool _closing;
 
@@ -76,10 +79,14 @@ internal sealed class MapEditorScene : IScene
         _font = new UiFont(device, data, _settings.Font);
         _art = new MapEditorArt(device, _font, _settings.Art);
         _legend = LegendEntry.All(_settings.Text.Legend);
+        data.KeepInSource(_settings.FloorsFolder);
         _floors = FloorLibrary.List(data, _settings.FloorsFolder);
         _mobs = MobChoices.List(data, _settings.MobsFolder);
         if (_floors.FirstOrDefault(floor => floor.Number > 0) is { } first)
             LoadFile(first.File);
+        // Without a source tree, as in a copy of the published game, say at once that saves go no further than this game.
+        if (_label.Length == 0 && !data.IsKeptInSource(_settings.FloorsFolder))
+            _label = _settings.Text.NoSource;
     }
 
     /// <summary>The question Esc and the window's Close button ask here, a name in Game/Dialog.json.</summary>
@@ -107,9 +114,10 @@ internal sealed class MapEditorScene : IScene
     private Rectangle CloseButton => MapEditorLayout.CloseButton(
         WindowWidth, WindowHeight, _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
 
-    /// <summary>The line of each floor in the list that fits.</summary>
-    private Rectangle[] FloorRows => MapEditorLayout.FloorRows(WindowWidth, WindowHeight, _floors.Count,
-        _settings.FloorRowFraction, _legend.Length, _settings.LegendRowFraction, _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
+    /// <summary>The floor list as it is scrolled: a place for each floor in view, and the scroll bar if they do not all fit.</summary>
+    private FloorListLayout FloorList => MapEditorLayout.FloorList(WindowWidth, WindowHeight, _floors.Count, _floorScrollLine,
+        _settings.FloorRowFraction, _settings.FloorScrollBarFraction, _legend.Length, _settings.LegendRowFraction,
+        _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
 
     /// <summary>The legend's area and the area of each of its entries.</summary>
     private (Rectangle Area, Rectangle Line, Rectangle Title, Rectangle[] Cells) LegendLayout => MapEditorLayout.Legend(
@@ -164,6 +172,7 @@ internal sealed class MapEditorScene : IScene
 
             if (_focus is not null)
                 Type(elapsed, input, keyboard);
+            ScrollFloors(input);
             if (input.Clicked)
                 Click();
         }
@@ -354,28 +363,66 @@ internal sealed class MapEditorScene : IScene
             _focus = null;
     }
 
-    /// <summary>Acts on a click in the floor list: a name loads the floor, a "+" inserts below it and a "-" removes it.</summary>
-    /// <returns><see langword="true"/> if the click was on a line of the list.</returns>
+    /// <summary>Scrolls the floor list: a line for each notch of the wheel over it, or with the scroll bar's drag.</summary>
+    /// <param name="input">The player's input.</param>
+    private void ScrollFloors(SceneInput input)
+    {
+        FloorListLayout list = FloorList;
+        _draggingFloorScroll &= input.Held;
+        if (_draggingFloorScroll)
+            _floorScrollLine = list.LineAt(_pointer.Y);
+
+        // A trackpad turns the wheel a little at a time, so what is short of a notch is kept for the next update.
+        _wheelTurned = list.Area.Contains(_pointer) ? _wheelTurned + input.ScrollDelta : 0;
+        int notches = _wheelTurned / SceneInput.WheelNotch;
+        _wheelTurned -= notches * SceneInput.WheelNotch;
+        if (notches != 0)
+            _floorScrollLine = Math.Clamp(list.FirstLine - notches, 0, list.LastFirstLine);
+    }
+
+    /// <summary>Does something that changes the floors, and if the floor on the grid was in view in the list, keeps it there.</summary>
+    /// <param name="change">The change.</param>
+    private void KeepingLoadedFloorInView(Action change)
+    {
+        bool wasInView = FloorList.Shows(LoadedFloorIndex);
+        change();
+        if (wasInView && LoadedFloorIndex >= 0)
+            _floorScrollLine = FloorList.FirstLineShowing(LoadedFloorIndex);
+    }
+
+    /// <summary>Where the floor on the grid is in the list, or -1.</summary>
+    private int LoadedFloorIndex => _floors.FindIndex(floor => floor.File == _loadedFile);
+
+    /// <summary>Acts on a click in the floor list: a name loads the floor, a "+" inserts below it, a "-" removes it and the scroll bar scrolls.</summary>
+    /// <returns><see langword="true"/> if the click was on a line of the list or its scroll bar.</returns>
     private bool ClickFloorList()
     {
-        Rectangle[] rows = FloorRows;
+        FloorListLayout list = FloorList;
+        if (list.Track.Contains(_pointer))
+        {
+            _draggingFloorScroll = true;
+            _floorScrollLine = list.LineAt(_pointer.Y);
+            return true;
+        }
+
+        Rectangle[] rows = list.Rows;
         for (int i = 0; i < rows.Length; i++)
         {
             if (!rows[i].Contains(_pointer))
                 continue;
 
-            FloorEntry entry = _floors[i];
+            FloorEntry entry = _floors[list.FirstFloor + i];
             (Rectangle plus, Rectangle name, Rectangle minus) = MapEditorLayout.FloorRow(rows[i]);
             MapEditorPromptText words = _settings.Text.Prompt;
             if (entry.Number > 0 && plus.Contains(_pointer))
             {
                 _prompt = new Prompt(words.Insert.Replace("{0}", entry.Name),
-                [(words.Yes, () => GuardUnsaved(() => Insert(entry))), (words.No, () => { })]);
+                [(words.Yes, () => GuardUnsaved(() => KeepingLoadedFloorInView(() => Insert(entry)))), (words.No, () => { })]);
             }
             else if (entry.Number > 0 && minus.Contains(_pointer))
             {
                 _prompt = new Prompt(words.Remove.Replace("{0}", entry.Name),
-                [(words.Yes, () => GuardUnsaved(() => Remove(entry))), (words.No, () => { })]);
+                [(words.Yes, () => GuardUnsaved(() => KeepingLoadedFloorInView(() => Remove(entry)))), (words.No, () => { })]);
             }
             else if (name.Contains(_pointer) && entry.File != _loadedFile)
             {
@@ -527,7 +574,8 @@ internal sealed class MapEditorScene : IScene
             string json = file.ToJson();
             _data.WriteText(_loadedFile, json);
             _savedJson = json;
-            _label = $"{_settings.Text.Saved} {Path.GetFileName(_loadedFile)}";
+            string where = _data.IsKeptInSource(_loadedFile) ? _settings.Text.ToSource : _settings.Text.ToGameOnly;
+            _label = $"{_settings.Text.Saved} {Path.GetFileName(_loadedFile)} {where}";
             return true;
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -584,7 +632,10 @@ internal sealed class MapEditorScene : IScene
     {
         int cells = _gridCells;
         int line = _art.LineWidth;
-        _art.Rect(_sprites, grid, _settings.GridColor);
+        // The off-white goes on a little past the grid, so a floor's black outside walls show against the black window.
+        var paper = grid;
+        paper.Inflate(MapEditorLayout.GridMargin, MapEditorLayout.GridMargin);
+        _art.Rect(_sprites, paper, _settings.GridColor);
         for (int i = 0; i <= cells; i++)
         {
             int x = i == cells ? grid.Right - line : MapEditorLayout.Cell(grid, cells, i, 0).X;
@@ -790,7 +841,7 @@ internal sealed class MapEditorScene : IScene
     /// <summary>Draws the floor list: in two columns, a "+" box, "Level #" and a "-" box for each floor.</summary>
     private void DrawFloors()
     {
-        Rectangle[] rows = FloorRows;
+        FloorListLayout list = FloorList;
         if (_floors.Count == 0)
         {
             Rectangle column = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
@@ -799,9 +850,16 @@ internal sealed class MapEditorScene : IScene
             return;
         }
 
+        if (list.LastFirstLine > 0)
+        {
+            _rounded.Fill(_sprites, list.Track, list.Track.Width / 2, _settings.ButtonColor);
+            _rounded.Fill(_sprites, list.Thumb, list.Thumb.Width / 2, _settings.ButtonBorderColor);
+        }
+
+        Rectangle[] rows = list.Rows;
         for (int i = 0; i < rows.Length; i++)
         {
-            FloorEntry entry = _floors[i];
+            FloorEntry entry = _floors[list.FirstFloor + i];
             (Rectangle plus, Rectangle name, Rectangle minus) = MapEditorLayout.FloorRow(rows[i]);
             float size = rows[i].Height * 0.55f;
             bool loaded = entry.File == _loadedFile;
@@ -1005,13 +1063,13 @@ internal sealed record PanelWidget(PanelWidgetKind Kind, string Option, string L
 /// <summary>Layout arithmetic for the Dungeon Crawler Map Editor that needs nothing but numbers.</summary>
 internal static class MapEditorLayout
 {
-    /// <summary>The square grid: as tall as the window, centred across it (or as wide as a window that is narrower than tall).</summary>
+    /// <summary>The square grid: as tall as the window less a <see cref="GridMargin"/> border, centred across it (or as wide as a window that is narrower than tall).</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <returns>The grid's area in the window.</returns>
     public static Rectangle Grid(int width, int height)
     {
-        int side = Math.Min(width, height);
+        int side = Math.Max(1, Math.Min(width, height) - 2 * GridMargin);
         return new Rectangle((width - side) / 2, (height - side) / 2, side, side);
     }
 
@@ -1076,41 +1134,67 @@ internal static class MapEditorLayout
             new Rectangle(column.X, top + LineThickness, column.Width, rowHeight), cells);
     }
 
+    /// <summary>The off-white border round the grid, in pixels.</summary>
+    public const int GridMargin = 6;
+
     /// <summary>The thickness of the line above the legend, in pixels.</summary>
     public const int LineThickness = 2;
 
-    /// <summary>The lines of the floor list: two columns from the top of the window down to just above the Save button; floors that would not fit are left out.</summary>
+    /// <summary>
+    /// The floor list: two columns from the top of the window down to just above the Save button. When the floors do not all
+    /// fit, it scrolls a line at a time and has a scroll bar at its right.
+    /// </summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <param name="floors">The number of floors.</param>
+    /// <param name="firstLine">The line asked to be at the top; kept within what the list can scroll to.</param>
     /// <param name="rowFraction">A line's height as a part of the window's height.</param>
+    /// <param name="scrollBarFraction">The scroll bar's width as a part of the window's height.</param>
     /// <param name="legendEntries">The number of entries in the legend.</param>
     /// <param name="legendRowFraction">A legend line's height as a part of the window's height.</param>
     /// <param name="buttonWidthFraction">The Save button's width as a part of the space left of the grid.</param>
     /// <param name="buttonHeightFraction">The button's height as a part of the window's height.</param>
-    /// <returns>One area for each floor that fits, filling the left column first, then the right, along each line.</returns>
-    public static Rectangle[] FloorRows(int width, int height, int floors, float rowFraction, int legendEntries,
-        float legendRowFraction, float buttonWidthFraction, float buttonHeightFraction)
+    /// <returns>The places of the floors in view, filling the left column first, then the right, along each line, and the scroll bar.</returns>
+    public static FloorListLayout FloorList(int width, int height, int floors, int firstLine, float rowFraction, float scrollBarFraction,
+        int legendEntries, float legendRowFraction, float buttonWidthFraction, float buttonHeightFraction)
     {
         Rectangle column = LeftColumn(width, height);
         int rowHeight = Math.Max(1, (int)(height * rowFraction));
         int top = (int)(height * 0.02f);
         int bottom = SaveButton(width, height, buttonWidthFraction, buttonHeightFraction, legendEntries, legendRowFraction).Y - (int)(height * 0.04f);
         int gap = Math.Max(2, height / 180);
-        int cellWidth = Math.Max(1, (column.Width - gap) / 2);
-        int shown = Math.Clamp(floors, 0, 2 * Math.Max(0, (bottom - top) / rowHeight));
-        return [.. Enumerable.Range(0, shown).Select(i =>
+        int linesThatFit = Math.Max(0, (bottom - top) / rowHeight);
+        int lines = (floors + 1) / 2;
+        int lastFirstLine = linesThatFit == 0 ? 0 : Math.Max(0, lines - linesThatFit);
+        int first = Math.Clamp(firstLine, 0, lastFirstLine);
+        var area = new Rectangle(column.X, top, column.Width, linesThatFit * rowHeight);
+
+        int barWidth = lastFirstLine > 0 ? Math.Max(4, (int)(height * scrollBarFraction)) : 0;
+        Rectangle track = Rectangle.Empty;
+        Rectangle thumb = Rectangle.Empty;
+        if (barWidth > 0)
+        {
+            track = new Rectangle(column.Right - barWidth, top, barWidth, area.Height);
+            int thumbHeight = Math.Max(barWidth, track.Height * linesThatFit / lines);
+            thumb = new Rectangle(track.X, track.Y + (track.Height - thumbHeight) * first / lastFirstLine, barWidth, thumbHeight);
+        }
+
+        int cellWidth = Math.Max(1, (column.Width - (barWidth > 0 ? barWidth + gap : 0) - gap) / 2);
+        int shown = Math.Clamp(floors - 2 * first, 0, 2 * linesThatFit);
+        Rectangle[] rows = [.. Enumerable.Range(0, shown).Select(i =>
             new Rectangle(column.X + i % 2 * (cellWidth + gap), top + i / 2 * rowHeight, cellWidth, rowHeight))];
+        return new FloorListLayout(area, rows, first, lastFirstLine, linesThatFit, track, thumb);
     }
 
-    /// <summary>Divides a line of the floor list: a square for "+" at the left, the name, and a square for "-" at the right.</summary>
+    /// <summary>Divides a line of the floor list: a narrow "+" at the left, the name, and a narrow "-" at the right.</summary>
     /// <param name="row">The line.</param>
     /// <returns>The three areas.</returns>
     public static (Rectangle Plus, Rectangle Name, Rectangle Minus) FloorRow(Rectangle row)
     {
-        int box = row.Height;
-        var plus = new Rectangle(row.X, row.Y, box, box);
-        var minus = new Rectangle(row.Right - box, row.Y, box, box);
+        // Narrower than they are tall, to leave the name room to be read.
+        int box = Math.Max(1, row.Height * 3 / 5);
+        var plus = new Rectangle(row.X, row.Y, box, row.Height);
+        var minus = new Rectangle(row.Right - box, row.Y, box, row.Height);
         return (plus, new Rectangle(plus.Right + 3, row.Y, Math.Max(1, minus.X - plus.Right - 6), row.Height), minus);
     }
 
@@ -1160,7 +1244,7 @@ internal static class MapEditorLayout
     }
 
     /// <summary>The number of lines the options for a cell take.</summary>
-    public const int OptionRows = 23;
+    public const int OptionRows = 24;
 
     /// <summary>
     /// Lays out the options for a cell, in the order the owner listed them: four kinds of door with a tick box for each
@@ -1207,8 +1291,8 @@ internal static class MapEditorLayout
         Doors(words.VisibleOneWay, FloorOptions.VisibleOneWay);
         Doors(words.HiddenOneWay, FloorOptions.HiddenOneWay);
         Row((PanelWidgetKind.Heading, "", words.Stairs, 2), Check(FloorOptions.StairsUp, words.Up, 1.5f), Check(FloorOptions.StairsDown, words.Down, 2.5f));
-        Row([(PanelWidgetKind.Heading, "", words.LightSource, 3.4f),
-            .. Enum.GetValues<Facing>().Select(side => Check(FloorOptions.ForSide(FloorOptions.LightSource, side), words.SideOf(side)))]);
+        // Laid out like the doors: on one line the sides had no room for their letters.
+        Doors(words.LightSource, FloorOptions.LightSource);
         Row(Check(FloorOptions.Darkness, words.Darkness));
         Row(Check(FloorOptions.MagicSeal, words.MagicSeal));
         Row(Check(FloorOptions.Inaccessible, words.Inaccessible));
@@ -1276,4 +1360,42 @@ internal static class MapEditorLayout
     /// <returns>The floor cell's column and row; they are outside the floor if the grid cell is.</returns>
     public static (int X, int Y) FloorCell(int cells, int floorWidth, int floorHeight, int column, int row) =>
         (column - (cells - floorWidth) / 2, row - (cells - floorHeight) / 2);
+}
+
+/// <summary>Where the floor list and its scroll bar are.</summary>
+/// <param name="Area">The space the list takes, scroll bar included; the mouse wheel scrolls the list when over it.</param>
+/// <param name="Rows">A place for each floor in view; the first is for floor <see cref="FirstFloor"/> of the list.</param>
+/// <param name="FirstLine">The line at the top.</param>
+/// <param name="LastFirstLine">The furthest line that can be at the top; 0 when every floor fits.</param>
+/// <param name="LinesInView">How many lines of two floors fit.</param>
+/// <param name="Track">The scroll bar, or an empty area when every floor fits.</param>
+/// <param name="Thumb">The part of the scroll bar showing which lines are in view.</param>
+internal readonly record struct FloorListLayout(
+    Rectangle Area, Rectangle[] Rows, int FirstLine, int LastFirstLine, int LinesInView, Rectangle Track, Rectangle Thumb)
+{
+    /// <summary>The place in the list of the first floor in view.</summary>
+    public int FirstFloor => 2 * FirstLine;
+
+    /// <summary>Whether a floor is in view.</summary>
+    /// <param name="floor">The floor's place in the list.</param>
+    /// <returns><see langword="true"/> if it has a place on screen.</returns>
+    public bool Shows(int floor) => floor >= FirstFloor && floor < FirstFloor + Rows.Length;
+
+    /// <summary>The line to have at the top so a floor is in view, moving the list no further than it must.</summary>
+    /// <param name="floor">The floor's place in the list.</param>
+    /// <returns>The line.</returns>
+    public int FirstLineShowing(int floor)
+    {
+        int line = floor / 2;
+        return Math.Clamp(Math.Max(Math.Min(FirstLine, line), line - LinesInView + 1), 0, LastFirstLine);
+    }
+
+    /// <summary>The line at the top when the middle of the thumb is at a height on the scroll bar.</summary>
+    /// <param name="y">The height in the window.</param>
+    /// <returns>The line.</returns>
+    public int LineAt(int y)
+    {
+        int travel = Track.Height - Thumb.Height;
+        return travel <= 0 ? 0 : Math.Clamp((int)MathF.Round((y - Track.Y - Thumb.Height / 2f) * LastFirstLine / travel), 0, LastFirstLine);
+    }
 }

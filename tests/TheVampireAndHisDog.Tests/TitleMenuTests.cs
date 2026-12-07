@@ -30,6 +30,10 @@ public class TitleMenuTests
         Assert.InRange(title.MaxTitleWidthFraction, 0.5f, 1f);
     }
 
+    /// <summary>The menu buttons are in the standard UI font, like the title.</summary>
+    [Fact]
+    public void MenuButtonsAreInTheStandardFont() => Assert.Equal("Game/Fonts/UiFont.json", LoadMenu().Font);
+
     /// <summary>The title screen has four buttons in order; New Game and Quit act, and nothing opens a Collection.</summary>
     [Fact]
     public void TitleScreenHasFourButtonsAndNewGameAndQuitAct()

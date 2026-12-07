@@ -21,7 +21,6 @@ Nothing is decided yet beyond its name and number. The owner's next items go her
 
 - Things to find, monsters and how a fight starts (and whether a fight is the card game).
 - An automap, the party's health, and saving where the party is.
-- A way to keep the editor's edits in `src/AppData/` without copying files by hand.
 
 ## Carried over from TheLight, still to do
 

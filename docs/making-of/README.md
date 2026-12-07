@@ -60,3 +60,8 @@ A few numbers were used twice (010, 021, 022 and 023), because two lines of work
 | 033 | 2026-12-07 | [The editor's window](033-the-editors-window.md) | The map editor opens in a 1440×920 window and gives it back on closing. |
 | 034 | 2026-12-07 | [A fixed editor window](034-a-fixed-editor-window.md) | The editor's window cannot be resized or made full screen. |
 | 035 | 2026-12-07 | [Floors up to 24×24](035-floors-up-to-24.md) | A floor can be at most 24×24; the editor grid and the blank floor follow. |
+| 036 | 2026-12-07 | [Buttons in the standard font](036-standard-font-buttons.md) | The title screen's menu buttons use the standard UI font. |
+| 037 | 2026-12-07 | [A scrolling floor list](037-a-scrolling-floor-list.md) | The editor's floor list scrolls by wheel or bar, and its floor names can be read. |
+| 038 | 2026-12-07 | [The on-screen pass](038-the-on-screen-pass.md) | Signs make room for torches, the editor shows outside walls, and LIGHT SOURCE can be read. |
+| 039 | 2026-12-07 | [Real doors](039-real-doors.md) | Doors are plank doors in stone arches, side torches face the party, and sign seams keep off the words. |
+| 040 | 2026-12-07 | [Floors in the source](040-floors-in-the-source.md) | Inside the source tree, the dungeon and the editor read and write the floors in `src/AppData`. |

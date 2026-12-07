@@ -7,7 +7,7 @@
   "maxTitleWidthFraction": 0.9,
   "appearanceSound": "Game/TitleScreen/Clunk.wav",
   "menuButtons": {
-    "font": "Game/Fonts/DisplayFont.json",
+    "font": "Game/Fonts/UiFont.json",
     "delaySeconds": 3,
     "heightFraction": 0.12,
     "maxSpaceFraction": 0.7,

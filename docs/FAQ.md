@@ -29,4 +29,4 @@ Turn on Design Mode (an empty `design.mode` file in the runtime `AppData/` folde
 
 ## Where did my edited floor go?
 
-The editor saves into the runtime `AppData/` folder of the game you are running. Copy the floor file back to `src/AppData/DungeonCrawler/DungeonMap/` to keep it in the project.
+When the game runs from a build or a publish inside the source tree, the editor saves to `src/AppData/DungeonCrawler/DungeonMap/` and the game plays those same files. A copy of the game with no source around it saves in its own `AppData/` folder, and the editor says so.

@@ -45,6 +45,7 @@ internal sealed class DungeonScene : IScene
     private readonly List<(Texture2D? Texture, int Start, int Count)> _viewBatches = [];
     private readonly Texture2D _stone;
     private readonly Texture2D[] _torchFrames;
+    private readonly Texture2D _door;
     private readonly Texture2D _glow;
     private double _time;
     private int _drawnTick;
@@ -57,6 +58,7 @@ internal sealed class DungeonScene : IScene
 
     /// <summary>The width in pixels of the torch picture; it is twice as tall.</summary>
     private const int TorchPictureWidth = 96;
+    private const int DoorPictureSize = 512;
 
     /// <summary>How many heights, and how many leans, of flame are painted.</summary>
     private const int FlameSteps = 5;
@@ -103,6 +105,8 @@ internal sealed class DungeonScene : IScene
         _debugMode = data.DebugMode;
         _settings = data.Load<DungeonSettings>(SettingsFile).Validate(SettingsFile);
         _maxFloorSize = DungeonLimits.Load(data).MaxFloorSize;
+        // The floors are the source's own where there is a source, as in the editor.
+        data.KeepInSource(Path.GetDirectoryName(_settings.Floor)!);
         FloorLibrary.EnsureFirst(data, _settings.Floor, _settings.BlankFloor);
         _floor = data.Load<DungeonFloorFile>(_settings.Floor).Validate(_settings.Floor, _maxFloorSize);
         if (resume is { } back)
@@ -140,6 +144,8 @@ internal sealed class DungeonScene : IScene
             }
         }
 
+        _door = GameData.CreateMipped(device, DoorPictureSize, DoorPictureSize,
+            DoorArt.Paint(DoorPictureSize, _settings.View.DoorColor, _settings.View.DoorIronColor, _settings.View.DoorFrameColor));
         _glow = new Texture2D(device, 64, 64);
         _glow.SetData(TorchArt.PaintGlow(64));
         _effect = new BasicEffect(device)
@@ -171,8 +177,26 @@ internal sealed class DungeonScene : IScene
         {
             DungeonSign sign = DungeonSign.Of(text);
             (int width, int height) = sign.PixelSize;
+            // The words, each line as large as the board allows; the wood keeps its gaps and cracks clear of them.
+            float pad = height * 0.1f;
+            float lineHeight = (height - 2 * pad) / sign.Lines.Length;
+            float size = Math.Min(lineHeight * 0.82f, 26);
+            float widest = width - 2 * pad - 6;
+            var middles = new Vector2[sign.Lines.Length];
+            var words = new Rectangle[sign.Lines.Length];
+            for (int i = 0; i < sign.Lines.Length; i++)
+            {
+                middles[i] = new Vector2(width / 2f, pad + lineHeight * (i + 0.5f));
+                float length = _font.Width(sign.Lines[i], size);
+                float drawn = length > widest ? size * widest / length : size;
+                float wide = Math.Min(length, widest), capital = _font.CapHeightFraction * drawn;
+                // From a little above the capitals to the foot of the letters that hang below the line.
+                words[i] = new Rectangle((int)(middles[i].X - wide / 2) - 2, (int)(middles[i].Y - capital / 2) - 1,
+                    (int)wide + 5, (int)(capital + 0.2f * drawn) + 2);
+            }
+
             using var wood = new Texture2D(_device, width, height);
-            wood.SetData(WornWood.Paint(width, height, HashCode.Combine(x, y, _floor.Number), view.SignColor, view.SignBorderColor));
+            wood.SetData(WornWood.Paint(width, height, HashCode.Combine(x, y, _floor.Number), view.SignColor, view.SignBorderColor, words));
 
             var picture = new RenderTarget2D(_device, width, height);
             _device.SetRenderTarget(picture);
@@ -180,15 +204,9 @@ internal sealed class DungeonScene : IScene
             _sprites.Begin(samplerState: SamplerState.PointClamp);
             _sprites.Draw(wood, Vector2.Zero, Color.White);
 
-            // The words, each line as large as the board allows, in the ink of the sign.
-            float pad = height * 0.1f;
-            float lineHeight = (height - 2 * pad) / sign.Lines.Length;
-            float size = Math.Min(lineHeight * 0.82f, 26);
+            // The words, in the ink of the sign.
             for (int i = 0; i < sign.Lines.Length; i++)
-            {
-                _font.DrawMiddle(_sprites, sign.Lines[i], new Vector2(width / 2f, pad + lineHeight * (i + 0.5f)), size,
-                    view.SignWritingColor, width - 2 * pad - 6);
-            }
+                _font.DrawMiddle(_sprites, sign.Lines[i], middles[i], size, view.SignWritingColor, widest);
 
             // A bolt in each corner: a dark ring with a pale glint.
             int bolt = Math.Max(3, height / 14), inset = Math.Max(6, height / 9);
@@ -374,8 +392,9 @@ internal sealed class DungeonScene : IScene
         _device.DepthStencilState = DepthStencilState.None;
         foreach ((Texture2D? texture, int start, int count) in _viewBatches)
         {
-            // A torch has clear corners: its picture blends over the wall behind it, which is already drawn.
-            _device.BlendState = texture == _glow ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied : BlendState.Opaque;
+            // Torches and doorways have clear surrounds: their pictures blend over the wall behind them, which is already drawn.
+            _device.BlendState = texture == _glow ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
+                : texture == _door ? BlendState.AlphaBlend : BlendState.Opaque;
             bool textured = texture is not null;
             _effect.Texture = texture ?? _stone;
             _effect.TextureEnabled = textured;
@@ -406,6 +425,7 @@ internal sealed class DungeonScene : IScene
             Texture2D? texture = face.Kind switch
             {
                 DungeonFaceKind.Front or DungeonFaceKind.Side => _stone,
+                DungeonFaceKind.Door or DungeonFaceKind.SideDoor => _door,
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
                 DungeonFaceKind.Torch or DungeonFaceKind.TorchSide when face.Sign is { } torch => FlameOf(torch),
                 DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => _glow,
@@ -465,10 +485,9 @@ internal sealed class DungeonScene : IScene
         {
             DungeonFaceKind.Ceiling => settings.CeilingColor,
             DungeonFaceKind.Floor => settings.FloorColor,
-            DungeonFaceKind.Front => settings.WallColor,
-            DungeonFaceKind.Side => Color.Lerp(Color.Black, settings.WallColor, settings.SideShadeFraction),
-            DungeonFaceKind.Door => settings.DoorColor,
-            DungeonFaceKind.SideDoor => Color.Lerp(Color.Black, settings.DoorColor, settings.SideShadeFraction),
+            // A doorway's picture has its own colours, so it takes the same tint and light as the wall it is in.
+            DungeonFaceKind.Front or DungeonFaceKind.Door => settings.WallColor,
+            DungeonFaceKind.Side or DungeonFaceKind.SideDoor => Color.Lerp(Color.Black, settings.WallColor, settings.SideShadeFraction),
             DungeonFaceKind.SignBoard => Color.White,
             DungeonFaceKind.SignBoardSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
             DungeonFaceKind.Post => settings.PostColor,
@@ -598,6 +617,7 @@ internal sealed class DungeonScene : IScene
         foreach (Texture2D frame in _torchFrames)
             frame.Dispose();
         _glow.Dispose();
+        _door.Dispose();
         _sprites.Dispose();
         _rounded.Dispose();
         _font.Dispose();

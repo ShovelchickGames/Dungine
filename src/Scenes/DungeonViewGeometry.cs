@@ -72,7 +72,36 @@ internal static class DungeonViewGeometry
     private const float TorchTop = -0.42f, TorchBottom = 0.14f;
 
     /// <summary>How far along a wall a torch moves aside when the cell's sign is on the same wall, in cells.</summary>
-    private const float TorchBesideSign = 0.4f;
+    private const float TorchBesideSign = 0.5f - TorchHalfWidth;
+
+    /// <summary>How far out from a side wall the middle of its torch stands, in cells.</summary>
+    private const float SideTorchOut = 0.07f;
+
+    /// <summary>
+    /// How much of a side wall's torch is turned toward the party: the sine and cosine of the angle its picture makes with the
+    /// wall. Flat on the wall it would be seen edge on, as a thin stick.
+    /// </summary>
+    private const float SideTorchSine = 0.866f, SideTorchCosine = 0.5f;
+
+    /// <summary>The gap left between a sign and a torch on the same wall, and between the sign and the wall's far end.</summary>
+    private const float SignGap = 0.02f;
+
+    /// <summary>
+    /// Where a sign goes on a wall: how far along it from the middle its centre is, and how much it is shrunk. A sign sharing
+    /// its wall with a torch moves, and if it must shrinks, so the torch is beside it and not in front of its words.
+    /// </summary>
+    /// <param name="sign">The sign.</param>
+    /// <param name="besideTorch">Whether the wall also has a torch.</param>
+    /// <returns>The centre, to the left as read being negative, and the scale of the sign's width and height.</returns>
+    internal static (float Centre, float Scale) SignPlace(DungeonSign sign, bool besideTorch)
+    {
+        if (!besideTorch)
+            return (0, 1);
+
+        const float left = -0.5f + SignGap, right = TorchBesideSign - TorchHalfWidth - SignGap;
+        float scale = Math.Min(1, (right - left) / (2 * sign.HalfWidth));
+        return (Math.Min(0, right - scale * sign.HalfWidth), scale);
+    }
 
 
     /// <summary>Lists the pieces of the view, furthest first.</summary>
@@ -138,11 +167,16 @@ internal static class DungeonViewGeometry
                 if (floor.CellAt(x, y) == DungeonCell.Rock || floor.EdgeToward(x, y, position.Facing) is var edge && edge == DungeonEdge.Open)
                     continue;
 
-                faces.Add(Quad(edge == DungeonEdge.Wall ? DungeonFaceKind.Front : DungeonFaceKind.Door, Fog(front),
+                DungeonFace wall = Quad(DungeonFaceKind.Front, Fog(front),
                     Project(right - 0.5f, -0.5f, front), Project(right + 0.5f, -0.5f, front),
-                    Project(right + 0.5f, 0.5f, front), Project(right - 0.5f, 0.5f, front), light: WallLight(floor, x, y, position.Facing), dark: floor.IsDark(x, y)));
+                    Project(right + 0.5f, 0.5f, front), Project(right - 0.5f, 0.5f, front), light: WallLight(floor, x, y, position.Facing), dark: floor.IsDark(x, y));
+                faces.Add(wall);
+                // A door stands in the wall: its doorway is drawn over the stone.
+                if (edge != DungeonEdge.Wall)
+                    faces.Add(wall with { Kind = DungeonFaceKind.Door });
                 if (edge == DungeonEdge.Wall && floor.MessageWall(x, y) == position.Facing)
-                    AddBoard(DungeonFaceKind.SignBoard, floor, (x, y), Fog(front), (u, v) => Project(right + u, v, front));
+                    AddBoard(DungeonFaceKind.SignBoard, floor, (x, y), Fog(front), (u, v) => Project(right + u, v, front),
+                        floor.HasTorch(x, y, position.Facing));
                 if (edge == DungeonEdge.Wall && floor.HasTorch(x, y, position.Facing))
                 {
                     // A torch beside a sign on the same wall, not in front of it.
@@ -181,24 +215,36 @@ internal static class DungeonViewGeometry
                     return;
 
                 float across = boundary - 0.5f;
-                faces.Add(Quad(edge == DungeonEdge.Wall ? DungeonFaceKind.Side : DungeonFaceKind.SideDoor,
-                    Fog((back + sideNear) / 2),
+                Facing wallSide = boundary >= 1 ? toRight : toLeft;
+                DungeonFace wall = Quad(DungeonFaceKind.Side, Fog((back + sideNear) / 2),
                     Project(across, -0.5f, sideNear), Project(across, -0.5f, back),
                     Project(across, 0.5f, back), Project(across, 0.5f, sideNear), sideNear - front, null, 1,
-                    WallLight(floor, x, y, boundary >= 1 ? toRight : toLeft), floor.IsDark(x, y)));
-                // A sign bolted to this wall, along the middle of the cell's length of it.
+                    WallLight(floor, x, y, wallSide), floor.IsDark(x, y));
+                faces.Add(wall);
+                if (edge != DungeonEdge.Wall)
+                    faces.Add(wall with { Kind = DungeonFaceKind.SideDoor });
+                // A sign bolted to this wall, along the middle of the cell's length of it. Along a wall as it is read, the
+                // right-hand end is the nearer one on the party's right and the further one on its left. A torch sharing the
+                // wall takes the further end: turned toward the party, one at the nearer end would stand in front of the sign.
                 float middle = front + 0.5f;
-                if (edge == DungeonEdge.Wall && floor.MessageWall(x, y) == (boundary >= 1 ? toRight : toLeft)
-                    && middle - DungeonSign.Of(floor.MessageAt(x, y)!).HalfWidth > ClipDistance)
-                    AddBoard(DungeonFaceKind.SignBoardSide, floor, (x, y), Fog(middle),
-                        (u, v) => Project(across, v, middle + (boundary >= 1 ? -u : u)));
-                if (edge == DungeonEdge.Wall && floor.HasTorch(x, y, boundary >= 1 ? toRight : toLeft) && middle - TorchHalfWidth > ClipDistance)
+                float towardParty = boundary >= 1 ? 1 : -1;
+                bool torch = floor.HasTorch(x, y, wallSide);
+                if (edge == DungeonEdge.Wall && floor.MessageWall(x, y) == wallSide)
                 {
-                    float shift = floor.MessageWall(x, y) == (boundary >= 1 ? toRight : toLeft) ? TorchBesideSign : 0;
+                    DungeonSign sign = DungeonSign.Of(floor.MessageAt(x, y)!);
+                    (float centre, float scale) = SignPlace(sign, torch);
+                    if (middle + centre - scale * sign.HalfWidth > ClipDistance)
+                        AddBoard(DungeonFaceKind.SignBoardSide, floor, (x, y), Fog(middle),
+                            (u, v) => Project(across, v, middle - towardParty * u), torch, -towardParty);
+                }
+
+                float torchDepth = middle + (floor.MessageWall(x, y) == wallSide ? TorchBesideSign : 0);
+                if (edge == DungeonEdge.Wall && torch && torchDepth - TorchHalfWidth * SideTorchCosine > ClipDistance)
+                {
                     faces.Add(Quad(DungeonFaceKind.GlowSide, Fog(middle), Project(across, -0.5f, sideNear), Project(across, -0.5f, back),
                         Project(across, 0.5f, back), Project(across, 0.5f, sideNear), sideNear - front, (x, y)));
                     AddTorch(DungeonFaceKind.TorchSide, (x, y), Fog(middle),
-                        (u, v) => Project(across, v, middle + (boundary >= 1 ? -(u + shift) : u + shift)));
+                        (u, v) => Project(across - towardParty * SideTorchOut + u * SideTorchSine, v, torchDepth - towardParty * u * SideTorchCosine));
                 }
             }
 
@@ -208,17 +254,22 @@ internal static class DungeonViewGeometry
                     at(TorchHalfWidth, TorchBottom), at(-TorchHalfWidth, TorchBottom), 0, cell, TorchBottom - TorchTop));
 
             // A message's board, drawn in a plane: u runs along it (left to right as it is read) and v up and down it,
-            // both from the board's middle; its size comes from its text.
-            void AddBoard(DungeonFaceKind kind, DungeonFloor source, (int X, int Y) cell, float fog, Func<float, float, Vector2> at)
+            // both from the board's middle; its size comes from its text, and from whether a torch shares its wall. mirror is -1
+            // when that torch is at the left end as read.
+            void AddBoard(DungeonFaceKind kind, DungeonFloor source, (int X, int Y) cell, float fog, Func<float, float, Vector2> at,
+                bool besideTorch = false, float mirror = 1)
             {
                 DungeonSign sign = DungeonSign.Of(source.MessageAt(cell.X, cell.Y)!);
+                (float centre, float scale) = SignPlace(sign, besideTorch);
+                centre *= mirror;
+                float half = scale * sign.HalfWidth, bottom = sign.Top + scale * sign.Height;
                 // In Darkness a sign shows only by the light where it stands: on its wall, or in the middle of its cell.
                 bool dark = source.IsDark(cell.X, cell.Y);
                 float light = !dark ? 0
                     : source.MessageWall(cell.X, cell.Y) is { } wall ? WallLight(source, cell.X, cell.Y, wall)
                     : source.LightAt(cell.X + 0.5f, cell.Y + 0.5f);
-                faces.Add(Quad(kind, fog, at(-sign.HalfWidth, sign.Top), at(sign.HalfWidth, sign.Top),
-                    at(sign.HalfWidth, sign.Bottom), at(-sign.HalfWidth, sign.Bottom), 0, cell, sign.Height, light, dark));
+                faces.Add(Quad(kind, fog, at(centre - half, sign.Top), at(centre + half, sign.Top),
+                    at(centre + half, bottom), at(centre - half, bottom), 0, cell, scale * sign.Height, light, dark));
             }
         }
 
