@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using TheVampireAndHisDog.Data;
 using TheVampireAndHisDog.Rules;
@@ -110,7 +110,7 @@ public class FloorEditorTests
         editor.SetText("key", 2, 1, "Silver");
         Assert.Equal("Silver", editor.TextOf("key", 2, 1));
         Assert.Equal(new DungeonCellNotes(2, 1, Key: "Silver"), Assert.Single(editor.ToFile().Notes!));
-        Assert.True(editor.Toggle("elevator", 2, 1));
+        Assert.True(editor.Toggle("pit", 2, 1));
         Assert.Equal("", editor.TextOf("key", 2, 1));
         Assert.Null(editor.ToFile().Notes);
     }

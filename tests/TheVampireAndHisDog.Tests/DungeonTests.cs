@@ -312,6 +312,37 @@ public class DungeonTests
         Assert.Contains(faces, face => face.Dark && face.Light > 0);
     }
 
+    /// <summary>The floor and ceiling are drawn cell by cell, so Darkness to one side does not spread across the view.</summary>
+    [Fact]
+    public void DarknessToOneSideDarkensOnlyItsOwnFloorAndCeiling()
+    {
+        var view = new Rectangle(0, 0, 800, 500);
+        // An open room with a Darkness cell ahead and to the left of the party.
+        DungeonFloor room = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(1, 2, Facing.North), 3, 3,
+            ["+#+#+#+", "#     #", "+ + + +", "#~    #", "+ + + +", "#     #", "+#+#+#+"]).Validate("test.json");
+
+        List<DungeonFace> faces = Build(room, new DungeonPosition(1, 2, Facing.North), view);
+        foreach (DungeonFaceKind kind in new[] { DungeonFaceKind.Floor, DungeonFaceKind.Ceiling })
+        {
+            DungeonFace dark = Assert.Single(faces, face => face.Kind == kind && face.Dark);
+            Assert.True(dark.Corners.Max(corner => corner.X) < view.Center.X);
+        }
+    }
+
+    /// <summary>A signpost and its board in a Darkness cell are dark.</summary>
+    [Fact]
+    public void ASignpostInDarknessIsDark()
+    {
+        var view = new Rectangle(0, 0, 800, 500);
+        DungeonFloor room = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(1, 2, Facing.North), 3, 3,
+            ["+#+#+#+", "#     #", "+ + + +", "#  ~  #", "+ + + +", "#     #", "+#+#+#+"],
+            Notes: [new DungeonCellNotes(1, 1, Message: "Hi")]).Validate("test.json");
+
+        List<DungeonFace> faces = Build(room, new DungeonPosition(1, 2, Facing.North), view);
+        Assert.True(faces.Single(face => face.Kind == DungeonFaceKind.Post).Dark);
+        Assert.True(faces.Single(face => face.Kind == DungeonFaceKind.SignBoard).Dark);
+    }
+
     private static List<DungeonFace> Build(DungeonFloor floor, DungeonPosition position, Rectangle view) =>
         DungeonViewGeometry.Build(floor, position, view, 4, 0.6f);
 }

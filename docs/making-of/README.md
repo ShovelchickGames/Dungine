@@ -53,3 +53,6 @@ A few numbers were used twice (010, 021, 022 and 023), because two lines of work
 | 026 | 2026-12-07 | [Flickering torches and torchlight](026-flickering-torches.md) | Flames flicker; torches light the walls, floor and ceiling near them. |
 | 027 | 2026-12-07 | [Closing the first iteration](027-closing-the-first-iteration.md) | The documentation is brought up to date for version 0.2.3.0, and 0.2.4 (Dungine: Aragorn) is set up as the next iteration. |
 | 028 | 2026-12-07 | [Dungine: Aragorn starts](028-aragorn-starts.md) | The iteration begins in its own repository at 0.2.3.0; walls stop torchlight and torches light Darkness cells. |
+| 029 | 2026-12-07 | [The title screen says Dungine 0.2.3](029-title-screen.md) | The title words are replaced by "Dungine" and "0.2.3". |
+| 030 | 2026-12-07 | [No more elevators](030-no-more-elevators.md) | The elevator cells become ordinary floor and the cell kind is removed. |
+| 031 | 2026-12-07 | [A plain title](031-plain-title.md) | The title screen is one centred line, "Dungine v0.2.3", in the standard font. |

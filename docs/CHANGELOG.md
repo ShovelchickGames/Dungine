@@ -9,6 +9,15 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 > Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; the version is 0.2.3.0 in `src/TheVampireAndHisDog.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`. Items are done one at a time and each is checked on screen before the next; see the [roadmap](ROADMAP.md) for the plan and the [release notes](rn/rn0.2.md).
 
+### Changed
+
+- Walls, doors and rock block torchlight; Darkness cells, and signs and signposts in them, show only what torches light; the floor and ceiling are drawn cell by cell ([chapter 028](making-of/028-aragorn-starts.md)).
+- The title screen shows "Dungine v0.2.3" as one centred line of text in the standard UI font, in place of the title images, and the window's title bar reads "Dungine 0.2.3" (chapters [029](making-of/029-title-screen.md) and [031](making-of/031-plain-title.md)).
+
+### Removed
+
+- Elevators: the elevator cells on floors 1 to 9 are ordinary floor, and the `E` cell kind is gone from the floor format and the map editor ([chapter 030](making-of/030-no-more-elevators.md)).
+
 ### Planned, in order
 
 1. Walls block torchlight, and torches light Darkness cells.

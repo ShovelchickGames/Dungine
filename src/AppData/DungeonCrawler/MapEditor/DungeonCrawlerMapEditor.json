@@ -134,8 +134,6 @@
     "arrowheadHalfWidth": 3,
     "stairsColor": "#A8F0A8",
     "stairsArrowColor": "#0F5A1F",
-    "elevatorColor": "#F2D230",
-    "elevatorDoorColor": "#5A4400",
     "pitColor": "#F59AC8",
     "pitSymbolColor": "#5C1038",
     "pitSymbol": "^^^",

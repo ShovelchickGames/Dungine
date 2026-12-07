@@ -15,12 +15,11 @@ On 2026-12-07 the build had no warnings and all 296 tests passed, but the assist
 
 ## Dungeon
 
-- **Most cells do nothing in the crawler.** Floors can hold hidden doors, seals, keys, turn directions, combats, special events, warps, pits, chutes and elevators, and the editor sets and saves them, but the crawler uses only walls, doors, one-way doors, stairs, messages and torches. Hidden doors act as ordinary doors.
-- **Torchlight is approximate.** It is worked out for each whole wall, so a wall on the far side of a torch's wall is lit as if the light came through, and the dark floor cells are not lit. A torch shows only on a side that is a wall.
+- **Most cells do nothing in the crawler.** Floors can hold hidden doors, seals, keys, turn directions, combats, special events, warps, pits and chutes, and the editor sets and saves them, but the crawler uses only walls, doors, one-way doors, stairs, messages and torches. Hidden doors act as ordinary doors.
+- **Torchlight is approximate.** Each wall, floor and ceiling of a cell has one brightness, so the light changes in steps; none of it has been checked on screen. A torch shows only on a side that is a wall.
 - **The editor saves to the runtime `AppData/` folder only** (for a published build, `publish/AppData`), not to `src/AppData/`. Copy an edited floor back to `src/AppData/DungeonCrawler/DungeonMap/` to keep it.
 - **The floor list holds about twelve floors** and does not scroll.
 - **Coming back from the editor** makes a new dungeon screen on the same floor and square: the message log starts empty again.
-- **The elevator** is no longer an option in the editor, but every floor still has elevator cells.
 - The dungeon is a basic interface: nothing to find, fight or open, no map outside debug mode and no saving of where the party is. The party boxes show portraits and names only.
 
 ## Carried over from TheLight

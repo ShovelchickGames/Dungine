@@ -73,7 +73,7 @@ Click the well in the middle of the town to show the DUNGEON INTRO PLACEHOLDER s
 - **The compass box** says which way the party faces. **The log** under the view names the floor and shows the latest messages, such as when a wall is in the way.
 - **Leaving:** Esc or the window's Close button asks whether to leave the dungeon and return to the title screen.
 
-This is the first of the game's styles and only a basic interface. There is nothing to find or fight yet: keys, pits, chutes, turn tables, warps, elevators, seals, combats and events can be placed on a floor in the editor, but the crawler does not act on them, and a hidden door works as an ordinary door.
+This is the first of the game's styles and only a basic interface. There is nothing to find or fight yet: keys, pits, chutes, turn tables, warps, seals, combats and events can be placed on a floor in the editor, but the crawler does not act on them, and a hidden door works as an ordinary door.
 
 ## Design Mode and the map editor
 

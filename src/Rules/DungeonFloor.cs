@@ -16,8 +16,6 @@ internal enum DungeonCell
     DownStairs,
     /// <summary>A stair up to the floor above.</summary>
     UpStairs,
-    /// <summary>An elevator.</summary>
-    Elevator,
     /// <summary>A key item.</summary>
     Key,
     /// <summary>A pit.</summary>
@@ -151,7 +149,7 @@ internal sealed record DungeonFloorFile(
     internal static readonly IReadOnlyDictionary<char, DungeonCell> Cells = new Dictionary<char, DungeonCell>
     {
         [' '] = DungeonCell.Floor, ['#'] = DungeonCell.Rock, ['~'] = DungeonCell.DarkFloor,
-        ['D'] = DungeonCell.DownStairs, ['U'] = DungeonCell.UpStairs, ['E'] = DungeonCell.Elevator,
+        ['D'] = DungeonCell.DownStairs, ['U'] = DungeonCell.UpStairs,
         ['K'] = DungeonCell.Key, ['P'] = DungeonCell.Pit, ['T'] = DungeonCell.TurnTable, ['S'] = DungeonCell.Shoot,
     };
 

@@ -10,7 +10,7 @@ What is planned, not promised. Last updated 2026-12-07, when the first iteration
 Nothing is decided yet beyond its name and number. The owner's next items go here as they are given. Candidates, from what this iteration left open:
 
 - Look at the dungeon and the Dungeon Crawler Map Editor on screen and tune them (the stone, the signs, the torches and their light).
-- Make the cells that do nothing in the crawler do something: keys, doors that are hidden, pits, chutes, turn tables, warps and elevators (the owner is not sure the elevators will stay), then combats and special events.
+- Make the cells that do nothing in the crawler do something: keys, doors that are hidden, pits, chutes, turn tables and warps, then combats and special events.
 
 ## Open questions
 
@@ -21,7 +21,6 @@ Nothing is decided yet beyond its name and number. The owner's next items go her
 
 - Things to find, monsters and how a fight starts (and whether a fight is the card game).
 - An automap, the party's health, and saving where the party is.
-- Torchlight that walls stop, and that lights the dark floor cells.
 - A way to keep the editor's edits in `src/AppData/` without copying files by hand.
 
 ## Carried over from TheLight, still to do

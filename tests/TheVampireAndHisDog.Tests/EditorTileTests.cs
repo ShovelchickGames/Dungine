@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using TheVampireAndHisDog.Data;
@@ -12,14 +12,13 @@ namespace TheVampireAndHisDog.Tests;
 /// <summary>Tests which tile and chips the Dungeon Crawler Map Editor shows for a cell, and that its art settings are sound.</summary>
 public class EditorTileTests
 {
-    private static readonly CellLook Plain = new(DungeonCell.Floor, null, false, false, false, false, false, false, null);
+    private static readonly CellLook Plain = new(DungeonCell.Floor, null, false, false, false, false, false, false);
 
     /// <summary>A plain floor stays black; a cell's kind picks its tile, with the turn direction for a rotator.</summary>
     [Theory]
     [InlineData("Floor", null, "Empty")]
     [InlineData("UpStairs", null, "StairsUp")]
     [InlineData("DownStairs", null, "StairsDown")]
-    [InlineData("Elevator", null, "Elevator")]
     [InlineData("Pit", null, "Pit")]
     [InlineData("Shoot", null, "Chute")]
     [InlineData("TurnTable", "CW", "RotatorClockwise")]
@@ -72,21 +71,17 @@ public class EditorTileTests
         Assert.Equal([EditorTile.Combat, EditorTile.Comment], chips);
     }
 
-    /// <summary>An elevator's door is on the first side with a door; the look reads the floor's kinds and notes.</summary>
+    /// <summary>The look reads the floor's kinds and notes.</summary>
     [Fact]
     public void LookReadsTheFloor()
     {
         var editor = FloorEditor.From(new DungeonFloorFile(1, "T", "In.", new DungeonStart(0, 0, Facing.North), 3, 2,
             ["+#+#+#+", "#     #", "+ + + +", "#     #", "+#+#+#+"]));
-        editor.Toggle("elevator", 1, 0);
-        editor.Toggle("oneway:E", 1, 0);
-        editor.Toggle("door:S", 1, 0);
+        editor.Toggle("pit", 1, 0);
         editor.Toggle("combat", 2, 0);
         editor.Toggle("rot:ccw", 0, 1);
 
-        Assert.Equal(Facing.East, CellLook.Of(editor, 1, 0).ElevatorDoor);
-        Assert.Equal(EditorTile.Elevator, CellLook.Of(editor, 1, 0).Layers().Tile);
-        Assert.Null(CellLook.Of(editor, 2, 0).ElevatorDoor);
+        Assert.Equal(EditorTile.Pit, CellLook.Of(editor, 1, 0).Layers().Tile);
         Assert.Equal(EditorTile.Combat, CellLook.Of(editor, 2, 0).Layers().Tile);
         Assert.Equal(EditorTile.RotatorCounterClockwise, CellLook.Of(editor, 0, 1).Layers().Tile);
     }

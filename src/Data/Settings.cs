@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -160,30 +160,22 @@ internal sealed record DungineSettings(
 
 /// <summary>AppData/Game/TitleScreen/TitleScreen.json</summary>
 /// <param name="BackgroundColor">The screen's colour.</param>
-/// <param name="WordImages">The images of the title's lines, from the top; each is centred, and all are drawn at one scale.</param>
-/// <param name="WidestWordWidthFraction">The widest line's width as a part of the window's.</param>
-/// <param name="MaxHeightFraction">The most of the window's height the title may take.</param>
-/// <param name="WordGapFraction">The gap between lines as a part of the lines' average height.</param>
-/// <param name="HeaderWordCount">The number of leading lines arranged as a larger header at the top of the screen.</param>
-/// <param name="HeaderTopFraction">The gap above the header as a part of the window's height.</param>
-/// <param name="HeaderWidthFraction">The header's maximum width as a part of the window's.</param>
-/// <param name="HeaderMaxHeightFraction">The header's maximum height as a part of the window's.</param>
-/// <param name="HeaderTitleGapFraction">The gap between the header and title as a part of the window's height.</param>
+/// <param name="Title">The title, one line centred on the screen.</param>
+/// <param name="TitleFont">The font file of the title.</param>
+/// <param name="TitleColor">The title's colour.</param>
+/// <param name="TitleHeightFraction">The title's text size as a part of the window's height.</param>
+/// <param name="MaxTitleWidthFraction">The most of the window's width the title may take; a wider one is shrunk.</param>
 /// <param name="MenuButtons">The row of buttons under the title.</param>
 /// <param name="AppearanceSound">Optional WAV file played when the title appears.</param>
 internal sealed record TitleSettings(
     Color BackgroundColor,
-    string[] WordImages,
-    float WidestWordWidthFraction,
-    float MaxHeightFraction,
-    float WordGapFraction,
+    string Title,
+    string TitleFont,
+    Color TitleColor,
+    float TitleHeightFraction,
+    float MaxTitleWidthFraction,
     MenuButtonsSettings MenuButtons,
-    string? AppearanceSound = null,
-    int HeaderWordCount = 0,
-    float HeaderTopFraction = 0.04f,
-    float HeaderWidthFraction = 0.6f,
-    float HeaderMaxHeightFraction = 0.22f,
-    float HeaderTitleGapFraction = 0.04f);
+    string? AppearanceSound = null);
 
 /// <summary>What pressing a title-screen menu button does.</summary>
 internal enum TitleAction
@@ -487,10 +479,8 @@ internal sealed record MapEditorSettings(
 /// <param name="ArrowheadHalfWidth">Half the width of an arrowhead on a door.</param>
 /// <param name="StairsColor">The tile of stairs.</param>
 /// <param name="StairsArrowColor">The arrow on stairs.</param>
-/// <param name="ElevatorColor">The tile of an elevator.</param>
 /// <param name="TorchFlameColor">The flame of a torch drawn on the wall side of a cell.</param>
 /// <param name="TorchStickColor">The stick of that torch.</param>
-/// <param name="ElevatorDoorColor">The mark on the side of an elevator that has its door.</param>
 /// <param name="PitColor">The tile of a pit or chute.</param>
 /// <param name="PitSymbolColor">The marks on a pit or chute.</param>
 /// <param name="PitSymbol">The words drawn on a pit.</param>
@@ -524,7 +514,7 @@ internal sealed record MapEditorSettings(
 internal sealed record MapEditorArtSettings(
     int ReferenceHeight, int LineWidth, Color WallColor, float DoorWhiteFraction, Color DoorColor, Color HiddenDoorColor,
     float TwoWayLength, float OneWayLength, float ArrowheadLength, float ArrowheadHalfWidth, Color StairsColor,
-    Color StairsArrowColor, Color ElevatorColor, Color ElevatorDoorColor, Color PitColor, Color PitSymbolColor,
+    Color StairsArrowColor, Color PitColor, Color PitSymbolColor,
     string PitSymbol, string ChuteSymbol, Color InaccessibleColor, Color DarknessColor, Color RotatorColor, Color RotatorSymbolColor,
     Color NoteColor, Color LetterColor, string CommentLetter, Color KeyColor, Color KeyIconColor,
     Color CombatColor, Color SkullColor, Color TeleporterColor, Color TeleporterLineColor, Color SealColor,

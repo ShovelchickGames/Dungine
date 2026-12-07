@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 namespace TheVampireAndHisDog.Rules;
 
@@ -86,8 +86,6 @@ internal static class FloorOptions
     public const string StairsUp = "stairs:up";
     /// <summary>A stair down.</summary>
     public const string StairsDown = "stairs:down";
-    /// <summary>An elevator.</summary>
-    public const string Elevator = "elevator";
     /// <summary>A dark floor.</summary>
     public const string Darkness = "dark";
     /// <summary>A magic seal.</summary>
@@ -299,7 +297,6 @@ internal sealed class FloorEditor
         {
             FloorOptions.StairsUp => cell == DungeonCell.UpStairs,
             FloorOptions.StairsDown => cell == DungeonCell.DownStairs,
-            FloorOptions.Elevator => cell == DungeonCell.Elevator,
             FloorOptions.Darkness => cell == DungeonCell.DarkFloor,
             FloorOptions.Inaccessible => cell == DungeonCell.Rock,
             FloorOptions.Pit => cell == DungeonCell.Pit,
@@ -386,7 +383,6 @@ internal sealed class FloorEditor
         {
             case FloorOptions.StairsUp: return SetKind(x, y, DungeonCell.UpStairs, on);
             case FloorOptions.StairsDown: return SetKind(x, y, DungeonCell.DownStairs, on);
-            case FloorOptions.Elevator: return SetKind(x, y, DungeonCell.Elevator, on);
             case FloorOptions.Darkness: return SetKind(x, y, DungeonCell.DarkFloor, on);
             case FloorOptions.Inaccessible: return SetKind(x, y, DungeonCell.Rock, on);
             case FloorOptions.Pit: return SetKind(x, y, DungeonCell.Pit, on);

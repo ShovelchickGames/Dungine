@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -17,8 +17,6 @@ internal enum EditorTile
     StairsUp,
     /// <summary>A stair down: light green with a dark green down arrow.</summary>
     StairsDown,
-    /// <summary>An elevator: yellow with a mark on the side of its door. Only floors made before light sources have them.</summary>
-    Elevator,
     /// <summary>A light source: a torch on the wall of each side that has one (the legend shows one on the north).</summary>
     LightSource,
     /// <summary>A pit: pink, marked <c>^^^</c>.</summary>
@@ -60,38 +58,21 @@ internal enum EditorTile
 /// <param name="Event">Whether a special event happens here.</param>
 /// <param name="Message">Whether the cell has a message.</param>
 /// <param name="Comment">Whether the cell has a comment.</param>
-/// <param name="ElevatorDoor">The side of an elevator that has a door, if one does.</param>
 /// <param name="MessageWall">The first side (north, east, south, west) with a wall, where a message's sign is bolted; none for a signpost.</param>
 /// <param name="Torches">The sides with a torch on the wall, as letters of <c>NESW</c>; empty for none.</param>
 internal readonly record struct CellLook(
     DungeonCell Kind, string? Rotator, bool Teleporter, bool Combat, bool Seal, bool Event, bool Message, bool Comment,
-    Facing? ElevatorDoor, Facing? MessageWall = null, string Torches = "")
+    Facing? MessageWall = null, string Torches = "")
 {
     /// <summary>Reads the look of a cell of a floor being edited.</summary>
     /// <param name="editor">The floor.</param>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
-    /// <returns>
-    /// The look. An elevator's door is where the floor has a door beside it: the floor does not record which side an
-    /// elevator opens on, so the first side (north, east, south, west) with a door of any kind stands for it.
-    /// </returns>
+    /// <returns>The look.</returns>
     public static CellLook Of(FloorEditor editor, int x, int y)
     {
         CellMarks? marks = editor.MarksAt(x, y);
         DungeonCell kind = editor.CellAt(x, y);
-        Facing? door = null;
-        if (kind == DungeonCell.Elevator)
-        {
-            foreach (Facing side in Enum.GetValues<Facing>())
-            {
-                if (editor.EdgeAt(x, y, side) is not (DungeonEdge.Open or DungeonEdge.Wall))
-                {
-                    door = side;
-                    break;
-                }
-            }
-        }
-
         Facing? wall = null;
         if (marks?.Message is not null)
         {
@@ -106,7 +87,7 @@ internal readonly record struct CellLook(
         }
 
         return new CellLook(kind, marks?.Rotator, marks?.Teleporter is not null, marks?.Combat is not null,
-            marks?.MagicSeal == true, marks?.SpecialEvent == true, marks?.Message is not null, marks?.Comment is not null, door, wall,
+            marks?.MagicSeal == true, marks?.SpecialEvent == true, marks?.Message is not null, marks?.Comment is not null, wall,
             marks?.Torches ?? "");
     }
 
@@ -115,12 +96,11 @@ internal readonly record struct CellLook(
     /// <returns>The look.</returns>
     public static CellLook ForTile(EditorTile tile)
     {
-        var plain = new CellLook(DungeonCell.Floor, null, false, false, false, false, false, false, null);
+        var plain = new CellLook(DungeonCell.Floor, null, false, false, false, false, false, false);
         return tile switch
         {
             EditorTile.StairsUp => plain with { Kind = DungeonCell.UpStairs },
             EditorTile.StairsDown => plain with { Kind = DungeonCell.DownStairs },
-            EditorTile.Elevator => plain with { Kind = DungeonCell.Elevator, ElevatorDoor = Facing.North },
             EditorTile.Pit => plain with { Kind = DungeonCell.Pit },
             EditorTile.Chute => plain with { Kind = DungeonCell.Shoot },
             EditorTile.RotatorClockwise => plain with { Kind = DungeonCell.TurnTable, Rotator = "CW" },
@@ -141,7 +121,7 @@ internal readonly record struct CellLook(
     }
 
     /// <summary>
-    /// Chooses what shows on the cell. The cell's kind, when it has one (stairs, elevator, pit, chute, rotator, key,
+    /// Chooses what shows on the cell. The cell's kind, when it has one (stairs, pit, chute, rotator, key,
     /// darkness or inaccessible), is the tile. On a plain floor the first of teleporter, combat, magic seal, special event,
     /// message and comment is the tile. Whatever else is noted shows as a small coloured chip along the cell's top edge,
     /// in that same order.
@@ -153,7 +133,6 @@ internal readonly record struct CellLook(
         {
             DungeonCell.UpStairs => EditorTile.StairsUp,
             DungeonCell.DownStairs => EditorTile.StairsDown,
-            DungeonCell.Elevator => EditorTile.Elevator,
             DungeonCell.Pit => EditorTile.Pit,
             DungeonCell.Shoot => EditorTile.Chute,
             DungeonCell.TurnTable => Rotator == "CCW" ? EditorTile.RotatorCounterClockwise : EditorTile.RotatorClockwise,
@@ -396,7 +375,6 @@ internal sealed class MapEditorArt : IDisposable
     private Color BackgroundOf(EditorTile tile) => tile switch
     {
         EditorTile.StairsUp or EditorTile.StairsDown => _art.StairsColor,
-        EditorTile.Elevator => _art.ElevatorColor,
         EditorTile.Pit or EditorTile.Chute => _art.PitColor,
         EditorTile.RotatorClockwise or EditorTile.RotatorCounterClockwise => _art.RotatorColor,
         EditorTile.Darkness => _art.DarknessColor,
@@ -426,16 +404,6 @@ internal sealed class MapEditorArt : IDisposable
                 Line(sprites, c - new Vector2(0, way * size * 0.3f), c + new Vector2(0, way * size * 0.05f), stroke, _art.StairsArrowColor);
                 Triangle(sprites, c + new Vector2(0, way * size * 0.34f), c + new Vector2(-size * 0.24f, way * -size * 0.04f),
                     c + new Vector2(size * 0.24f, way * -size * 0.04f), _art.StairsArrowColor);
-                break;
-            case EditorTile.Elevator when look.ElevatorDoor is { } side:
-                float bar = MathF.Max(2, size / 5), span = size * 0.5f;
-                Rect(sprites, side switch
-                {
-                    Facing.North => new Rectangle((int)(c.X - span / 2), area.Y, (int)span, (int)bar),
-                    Facing.South => new Rectangle((int)(c.X - span / 2), area.Bottom - (int)bar, (int)span, (int)bar),
-                    Facing.West => new Rectangle(area.X, (int)(c.Y - span / 2), (int)bar, (int)span),
-                    _ => new Rectangle(area.Right - (int)bar, (int)(c.Y - span / 2), (int)bar, (int)span),
-                }, _art.ElevatorDoorColor);
                 break;
             case EditorTile.Pit:
                 Text(sprites, _art.PitSymbol, area, _art.PitSymbolColor);

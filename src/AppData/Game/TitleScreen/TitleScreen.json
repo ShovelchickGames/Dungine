@@ -1,21 +1,11 @@
 {
   "backgroundColor": "#FFFFFF",
-  "wordImages": [
-    "Game/TitleScreen/Veil.png",
-    "Game/TitleScreen/Loom.png",
-    "Game/TitleScreen/The.png",
-    "Game/TitleScreen/Vampire.png",
-    "Game/TitleScreen/AndHisDog.png"
-  ],
+  "title": "Dungine v0.2.3",
+  "titleFont": "Game/Fonts/UiFont.json",
+  "titleColor": "#000000",
+  "titleHeightFraction": 0.14,
+  "maxTitleWidthFraction": 0.9,
   "appearanceSound": "Game/TitleScreen/Clunk.wav",
-  "widestWordWidthFraction": 0.9,
-  "maxHeightFraction": 0.65,
-  "wordGapFraction": 0.2,
-  "headerWordCount": 2,
-  "headerTopFraction": 0.035,
-  "headerWidthFraction": 0.39375,
-  "headerMaxHeightFraction": 0.151875,
-  "headerTitleGapFraction": 0.025,
   "menuButtons": {
     "font": "Game/Fonts/DisplayFont.json",
     "delaySeconds": 3,

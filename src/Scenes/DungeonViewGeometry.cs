@@ -11,9 +11,9 @@ internal enum DungeonFaceKind
 {
     /// <summary>The darkness beyond the furthest cells drawn.</summary>
     Far,
-    /// <summary>A band of ceiling across the view.</summary>
+    /// <summary>The ceiling of one cell.</summary>
     Ceiling,
-    /// <summary>A band of floor across the view.</summary>
+    /// <summary>The floor of one cell.</summary>
     Floor,
     /// <summary>The face of a wall that looks straight at the party.</summary>
     Front,
@@ -90,8 +90,9 @@ internal static class DungeonViewGeometry
         Vector2 Project(float x, float y, float z) => centre + new Vector2(x, y) * (focal / z);
         float Fog(float z) => Math.Clamp((z - near) / depth, 0, 1);
 
-        // The far darkness, then the floor and ceiling from the far end towards the party.
+        // The far darkness, then the floor and ceiling of each cell from the far end towards the party.
         float far = depth + near;
+        int reach = (int)MathF.Ceiling(view.Width / 2f / focal * far + 0.5f);
         faces.Add(Quad(DungeonFaceKind.Far, 1,
             new(view.Left, Project(0, -0.5f, far).Y), new(view.Right, Project(0, -0.5f, far).Y),
             new(view.Right, Project(0, 0.5f, far).Y), new(view.Left, Project(0, 0.5f, far).Y)));
@@ -99,19 +100,25 @@ internal static class DungeonViewGeometry
         {
             float back = ahead + near, front = Math.Max(ClipDistance, ahead - 1 + near);
             float fog = Fog((back + front) / 2);
-            (int bandX, int bandY) = position.Relative(ahead, 0);
-            float bandLight = floor.LightAt(bandX + 0.5f, bandY + 0.5f);
-            float ceilingFar = Project(0, -0.5f, back).Y, ceilingNear = Project(0, -0.5f, front).Y;
-            float floorFar = Project(0, 0.5f, back).Y, floorNear = Project(0, 0.5f, front).Y;
-            faces.Add(Quad(DungeonFaceKind.Ceiling, fog, new(view.Left, ceilingNear), new(view.Right, ceilingNear),
-                new(view.Right, ceilingFar), new(view.Left, ceilingFar), light: bandLight, dark: floor.IsDark(bandX, bandY)));
-            faces.Add(Quad(DungeonFaceKind.Floor, fog, new(view.Left, floorFar), new(view.Right, floorFar),
-                new(view.Right, floorNear), new(view.Left, floorNear), light: bandLight, dark: floor.IsDark(bandX, bandY)));
+            for (int right = -reach; right <= reach; right++)
+            {
+                float left = right - 0.5f, across = right + 0.5f;
+                // A cell wholly off to one side of the view is left out.
+                if (Project(left, 0, back).X > view.Right || Project(across, 0, back).X < view.Left)
+                    continue;
+
+                (int x, int y) = position.Relative(ahead, right);
+                float light = floor.LightAt(x + 0.5f, y + 0.5f);
+                bool dark = floor.IsDark(x, y);
+                faces.Add(Quad(DungeonFaceKind.Ceiling, fog, Project(left, -0.5f, front), Project(across, -0.5f, front),
+                    Project(across, -0.5f, back), Project(left, -0.5f, back), light: light, dark: dark));
+                faces.Add(Quad(DungeonFaceKind.Floor, fog, Project(left, 0.5f, back), Project(across, 0.5f, back),
+                    Project(across, 0.5f, front), Project(left, 0.5f, front), light: light, dark: dark));
+            }
         }
 
         // Walls and doors stand on the edges between cells, far rows first. In a row the sides come first, the outer
         // ones before the inner, so the inner cover them; then the faces that look straight at the party.
-        int reach = (int)MathF.Ceiling(view.Width / 2f / focal * far + 0.5f);
         Facing toLeft = Turned(position.Facing, 3), toRight = Turned(position.Facing, 1);
         for (int ahead = depth; ahead >= 0; ahead--)
         {
@@ -157,8 +164,10 @@ internal static class DungeonViewGeometry
 
                 float fog = Fog(post);
                 float boardBottom = DungeonSign.Of(floor.MessageAt(x, y)!).Bottom;
+                bool dark = floor.IsDark(x, y);
                 faces.Add(Quad(DungeonFaceKind.Post, fog, Project(right - 0.04f, boardBottom, post), Project(right + 0.04f, boardBottom, post),
-                    Project(right + 0.04f, 0.5f, post), Project(right - 0.04f, 0.5f, post)));
+                    Project(right + 0.04f, 0.5f, post), Project(right - 0.04f, 0.5f, post),
+                    light: dark ? floor.LightAt(x + 0.5f, y + 0.5f) : 0, dark: dark));
                 AddBoard(DungeonFaceKind.SignBoard, floor, (x, y), fog, (u, v) => Project(right + u, v, post));
             }
 
@@ -203,8 +212,13 @@ internal static class DungeonViewGeometry
             void AddBoard(DungeonFaceKind kind, DungeonFloor source, (int X, int Y) cell, float fog, Func<float, float, Vector2> at)
             {
                 DungeonSign sign = DungeonSign.Of(source.MessageAt(cell.X, cell.Y)!);
+                // In Darkness a sign shows only by the light where it stands: on its wall, or in the middle of its cell.
+                bool dark = source.IsDark(cell.X, cell.Y);
+                float light = !dark ? 0
+                    : source.MessageWall(cell.X, cell.Y) is { } wall ? WallLight(source, cell.X, cell.Y, wall)
+                    : source.LightAt(cell.X + 0.5f, cell.Y + 0.5f);
                 faces.Add(Quad(kind, fog, at(-sign.HalfWidth, sign.Top), at(sign.HalfWidth, sign.Top),
-                    at(sign.HalfWidth, sign.Bottom), at(-sign.HalfWidth, sign.Bottom), 0, cell, sign.Height));
+                    at(sign.HalfWidth, sign.Bottom), at(-sign.HalfWidth, sign.Bottom), 0, cell, sign.Height, light, dark));
             }
         }
 

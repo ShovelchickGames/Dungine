@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using TheVampireAndHisDog.Data;
 using TheVampireAndHisDog.Rules;
@@ -22,7 +22,7 @@ public class DungeonFloorTests
     private static DungeonFloorFile Small(params string[] map) =>
         new(1, "Small", "In.", new DungeonStart(0, 0, Facing.North), 2, 1, map.Length == 0 ? ["+#+#+", "# d #", "+#+#+"] : map);
 
-    /// <summary>Floor 1 loads, is 20 by 20 and has its stairs, elevator and keys where the map has them.</summary>
+    /// <summary>Floor 1 loads, is 20 by 20 and has its stairs and keys where the map has them.</summary>
     [Fact]
     public void FloorOneHasItsMarks()
     {
@@ -31,7 +31,7 @@ public class DungeonFloorTests
         Assert.Equal((1, 20, 20), (floor.Number, floor.Width, floor.Height));
         Assert.Equal(DungeonCell.DownStairs, floor.CellAt(0, 9));
         Assert.Equal(DungeonCell.UpStairs, floor.CellAt(0, 19));
-        Assert.Equal(DungeonCell.Elevator, floor.CellAt(10, 11));
+        Assert.Equal(DungeonCell.Floor, floor.CellAt(10, 11));
         Assert.Equal(DungeonCell.Key, floor.CellAt(13, 1));
         Assert.Equal(DungeonCell.Key, floor.CellAt(13, 16));
         Assert.Equal(DungeonCell.Rock, floor.CellAt(0, 0));
@@ -108,7 +108,7 @@ public class DungeonFloorTests
             (Small() with { Warps = [new(new(0, 0), new(5, 0))] }).Validate("Floor.json")).Message);
     }
 
-    /// <summary>Floor 2 loads and has its stairs, elevator, pit, keys, dark room and one-way doors where the map has them.</summary>
+    /// <summary>Floor 2 loads and has its stairs, pit, keys, dark room and one-way doors where the map has them.</summary>
     [Fact]
     public void FloorTwoHasItsMarks()
     {
@@ -119,7 +119,7 @@ public class DungeonFloorTests
         Assert.Equal((2, 20, 20), (floor.Number, floor.Width, floor.Height));
         Assert.Equal(DungeonCell.UpStairs, floor.CellAt(floor.Start.X, floor.Start.Y));
         Assert.Equal(DungeonCell.DownStairs, floor.CellAt(16, 4));
-        Assert.Equal(DungeonCell.Elevator, floor.CellAt(10, 11));
+        Assert.Equal(DungeonCell.Floor, floor.CellAt(10, 11));
         Assert.Equal(DungeonCell.Pit, floor.CellAt(12, 8));
         Assert.All(new DungeonPoint[] { new(9, 1), new(4, 3), new(12, 15) },
             key => Assert.Equal(DungeonCell.Key, floor.CellAt(key.X, key.Y)));

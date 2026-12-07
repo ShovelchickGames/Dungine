@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
@@ -9,8 +9,8 @@ using TheVampireAndHisDog.Data;
 namespace TheVampireAndHisDog.Scenes;
 
 /// <summary>
-/// The game title, its lines of words, each centred above the next, with a sound as it appears. The row of buttons
-/// (New Game, Load Game, Settings and Quit) follows after a pause, or at once on a click.
+/// The game title, one line of text in the middle of the screen, with a sound as it appears. The row of buttons
+/// (New Game, Load Game, Settings and Quit) follows under it after a pause, or at once on a click.
 /// </summary>
 internal sealed class TitleScene : IScene
 {
@@ -19,9 +19,7 @@ internal sealed class TitleScene : IScene
     private readonly UiFont _menuFont;
     private readonly TitleSettings _settings;
     private readonly SpriteBatch _sprites;
-    // The words are trimmed to their letters and drawn at their relative sizes
-    // (see Game/TitleScreen/TitleScreenArt.json), with a separate scale for the header.
-    private readonly Texture2D[] _words;
+    private readonly UiFont _titleFont;
     private readonly SoundEffect? _appearanceSound;
     private readonly Texture2D _pixelTexture;
     private bool _hasDrawnTitle;
@@ -40,7 +38,7 @@ internal sealed class TitleScene : IScene
         _sprites = new SpriteBatch(device);
         _pixelTexture = new Texture2D(device, 1, 1);
         _pixelTexture.SetData([Color.White]);
-        _words = [.. _settings.WordImages.Select(image => data.LoadTexture(device, image))];
+        _titleFont = new UiFont(device, data, _settings.TitleFont);
         if (_settings.AppearanceSound is { } sound)
             _appearanceSound = data.LoadSound(sound);
         _menuFont = new UiFont(device, data, _settings.MenuButtons.Font);
@@ -58,7 +56,7 @@ internal sealed class TitleScene : IScene
             else
             {
                 MenuButton[] buttons = _settings.MenuButtons.Buttons;
-                Rectangle[] areas = Arrange().Buttons;
+                Rectangle[] areas = ArrangeButtons();
                 for (int index = 0; index < buttons.Length; index++)
                 {
                     if (!areas[index].Contains(input.Pointer))
@@ -96,61 +94,29 @@ internal sealed class TitleScene : IScene
     /// <summary>True once the buttons have appeared.</summary>
     private bool ButtonShown => _time >= TimeSpan.FromSeconds(_settings.MenuButtons.DelaySeconds);
 
-    // Where the title and the button go in the current window.
-    /// <summary>Works out where the title and the buttons go in the current window.</summary>
-    /// <returns>The title's scale, top and word gap, and the area of each button.</returns>
-    private (float HeaderScale, float HeaderTop, float HeaderGap, float TitleScale, float TitleTop,
-        float TitleGap, Rectangle[] Buttons) Arrange()
+    /// <summary>The title's text size in the current window, before any shrinking to fit its width.</summary>
+    private float TitleSize => _device.Viewport.Height * _settings.TitleHeightFraction;
+
+    /// <summary>Works out where the buttons go in the current window: in the space under the title.</summary>
+    /// <returns>The area of each button.</returns>
+    private Rectangle[] ArrangeButtons()
     {
         Viewport view = _device.Viewport;
-        int headerCount = Math.Clamp(_settings.HeaderWordCount, 0, _words.Length);
-        Texture2D[] header = _words[..headerCount];
-        Texture2D[] title = _words[headerCount..];
-        float headerScale = 1, headerTop = 0, headerGap = 0, titleScale = 1, titleTop = 0, titleGap = 0;
-        if (header.Length > 0)
-        {
-            headerGap = (float)header.Average(word => word.Height) * _settings.WordGapFraction;
-            float headerHeight = header.Sum(word => word.Height) + headerGap * (header.Length - 1);
-            headerScale = Math.Min(view.Width * _settings.HeaderWidthFraction / header.Max(word => word.Width),
-                view.Height * _settings.HeaderMaxHeightFraction / headerHeight);
-            headerTop = view.Height * _settings.HeaderTopFraction;
-        }
-
-        if (title.Length > 0)
-        {
-            titleGap = (float)title.Average(word => word.Height) * _settings.WordGapFraction;
-            float titleHeight = title.Sum(word => word.Height) + titleGap * (title.Length - 1);
-            float titleAreaTop = 0;
-            if (header.Length > 0)
-            {
-                titleAreaTop = headerTop + header.Sum(word => word.Height) * headerScale
-                    + headerGap * (header.Length - 1) * headerScale
-                    + view.Height * _settings.HeaderTitleGapFraction;
-            }
-            float titleAreaHeight = Math.Max(0, view.Height - titleAreaTop);
-            titleScale = Math.Min(view.Width * _settings.WidestWordWidthFraction / title.Max(word => word.Width),
-                titleAreaHeight * _settings.MaxHeightFraction / titleHeight);
-            // Centred in the window, but never up into the header.
-            titleTop = Math.Max(titleAreaTop, (view.Height - titleHeight * titleScale) / 2);
-        }
-
-        float titleBottom = titleTop + (title.Sum(word => word.Height) + titleGap * Math.Max(0, title.Length - 1)) * titleScale;
-        Rectangle[] buttons = TitleButtonRow.Layout(_settings.MenuButtons, view.Width, view.Height, titleBottom,
+        return TitleButtonRow.Layout(_settings.MenuButtons, view.Width, view.Height, (view.Height + TitleSize) / 2,
             _menuFont.Width);
-        return (headerScale, headerTop, headerGap, titleScale, titleTop, titleGap, buttons);
     }
 
     /// <inheritdoc/>
     public void Draw()
     {
         Viewport view = _device.Viewport;
-        (float headerScale, float headerTop, float headerGap, float titleScale, float titleTop,
-            float titleGap, Rectangle[] buttons) = Arrange();
+        Rectangle[] buttons = ArrangeButtons();
 
         _device.Clear(_settings.BackgroundColor);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
-        DrawLines(_words[..Math.Clamp(_settings.HeaderWordCount, 0, _words.Length)], headerTop, headerGap, headerScale);
-        DrawLines(_words[Math.Clamp(_settings.HeaderWordCount, 0, _words.Length)..], titleTop, titleGap, titleScale);
+        _titleFont.SetTransform(Matrix.Identity);
+        _titleFont.DrawMiddle(_sprites, _settings.Title, new Vector2(view.Width / 2f, view.Height / 2f), TitleSize,
+            _settings.TitleColor, view.Width * _settings.MaxTitleWidthFraction);
 
         if (ButtonShown)
         {
@@ -171,28 +137,15 @@ internal sealed class TitleScene : IScene
             _hasDrawnTitle = true;
             _appearanceSound?.Play();
         }
-
-        void DrawLines(Texture2D[] lines, float top, float gap, float imageScale)
-        {
-            float y = top;
-            foreach (Texture2D word in lines)
-            {
-                DrawCentred(word, y, imageScale);
-                y += (word.Height + gap) * imageScale;
-            }
-        }
-
-        void DrawCentred(Texture2D image, float y, float imageScale) => _sprites.Draw(image,
-            new Vector2((view.Width - image.Width * imageScale) / 2, y), null, Color.White, 0,
-            Vector2.Zero, imageScale, SpriteEffects.None, 0);
     }
 
-    // The textures and sound belong to GameData.
+    // The sound belongs to GameData.
     /// <inheritdoc/>
     public void Dispose()
     {
         _sprites.Dispose();
         _pixelTexture.Dispose();
         _menuFont.Dispose();
+        _titleFont.Dispose();
     }
 }

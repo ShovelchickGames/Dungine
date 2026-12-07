@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using TheVampireAndHisDog.Data;
@@ -8,13 +8,26 @@ using Xunit;
 
 namespace TheVampireAndHisDog.Tests;
 
-/// <summary>Tests the buttons of the title screen, which are read from AppData.</summary>
+/// <summary>Tests the title and buttons of the title screen, which are read from AppData.</summary>
 public class TitleMenuTests
 {
     private static MenuButtonsSettings LoadMenu()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         return data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json").MenuButtons;
+    }
+
+    /// <summary>The title is one line of text in the standard UI font.</summary>
+    [Fact]
+    public void TitleIsTextInTheStandardFont()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        TitleSettings title = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
+
+        Assert.Equal("Dungine v0.2.3", title.Title);
+        Assert.Equal("Game/Fonts/UiFont.json", title.TitleFont);
+        Assert.InRange(title.TitleHeightFraction, 0.05f, 0.3f);
+        Assert.InRange(title.MaxTitleWidthFraction, 0.5f, 1f);
     }
 
     /// <summary>The title screen has four buttons in order; New Game and Quit act, and nothing opens a Collection.</summary>

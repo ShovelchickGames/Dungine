@@ -59,7 +59,7 @@ public class GameDataTests
             Assert.IsType<string>(intro.Music),
             dungine.Frames,
             dungine.Sound,
-            .. title.WordImages,
+            title.TitleFont,
             Assert.IsType<string>(title.AppearanceSound),
             match.Player.Portrait,
             .. match.Opponents.Select(opponent => opponent.Portrait),
