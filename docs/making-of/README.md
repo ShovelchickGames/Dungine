@@ -14,6 +14,7 @@ The series began with *The Knight*, a simple card game. Each game has been its o
 | 0.1.0 | The Knight | 2026-11-30 | [The Making of The Knight](0.1.0/README.md) |
 | 0.1.1 | The Wizard | 2026-11-30 to 2026-12-01 | [The Making of The Wizard](0.1.1/README.md) |
 | 0.1.2 | The Rogue | 2026-12-01 | [The Making of The Rogue](0.1.2/README.md) |
+| 0.1.3 | The Dragon | 2026-12-01 to 2026-12-03 | [The Making of The Dragon](0.1.3/README.md) |
 | 0.2.3 | The Vampire and his Dog, then Dungine: Aragorn (in development) | 2026-12-06 onward | [The Making of The Vampire and his Dog](0.2.3/README.md); Aragorn starts at [chapter 028](0.2.3/028-aragorn-starts.md) |
 
 ## Future versions
