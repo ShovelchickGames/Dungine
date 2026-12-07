@@ -3,7 +3,7 @@
 
 # The Vampire and his Dog: Changelog
 
-Newest first. Each entry points to the making-of chapters that tell the story; the full list is in the [making-of index](making-of/README.md).
+Newest first. Each entry points to the making-of chapters that tell the story; the full list is in the [making-of index](making-of/0.2.3/README.md).
 
 ## Version 0.2.3.0 (Dungine: Aragorn), in development
 
@@ -11,32 +11,32 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Added
 
-- The map editor's floor list scrolls when the floors do not all fit (more than 24): the mouse wheel over the list, or its scroll bar. The floor on the grid stays in view when floors are inserted or removed ([chapter 037](making-of/037-a-scrolling-floor-list.md)).
-- A blank 24×24 floor 1 is made and saved when the dungeon starts without one; its name and size are `blankFloor` in `DungeonCrawlerUI.json` ([chapter 032](making-of/032-a-blank-first-floor.md)).
+- The map editor's floor list scrolls when the floors do not all fit (more than 24): the mouse wheel over the list, or its scroll bar. The floor on the grid stays in view when floors are inserted or removed ([chapter 037](making-of/0.2.3/037-a-scrolling-floor-list.md)).
+- A blank 24×24 floor 1 is made and saved when the dungeon starts without one; its name and size are `blankFloor` in `DungeonCrawlerUI.json` ([chapter 032](making-of/0.2.3/032-a-blank-first-floor.md)).
 
 ### Changed
 
-- Doors in the dungeon are doorways: an arch of dressed stone in the wall round a plank door with iron strap hinges and a ring, tinted and lit like the walls (`doorColor`, `doorIronColor` and `doorFrameColor`; [chapter 039](making-of/039-real-doors.md)).
+- Doors in the dungeon are doorways: an arch of dressed stone in the wall round a plank door with iron strap hinges and a ring, tinted and lit like the walls (`doorColor`, `doorIronColor` and `doorFrameColor`; [chapter 039](making-of/0.2.3/039-real-doors.md)).
 - A torch on a side wall is turned toward the party, and stands at the further end when the wall also has a sign (chapter 039).
 - A sign's plank gaps, crack and scratches keep clear of its words (chapter 039).
-- The map editor saves floors to `src/AppData/DungeonCrawler/DungeonMap/`, and the dungeon plays them from there, whenever the game runs from a build or publish inside the source tree; otherwise it uses its own `AppData/` and says so ([chapter 040](making-of/040-floors-in-the-source.md)).
-- The title screen's menu buttons are in the standard UI font ([chapter 036](making-of/036-standard-font-buttons.md)).
-- The "+" and "-" of the editor's floor list are narrower, so the floor names can be read ([chapter 037](making-of/037-a-scrolling-floor-list.md)).
-- A floor can be at most 24×24 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`), and the map editor's grid is that size ([chapter 035](making-of/035-floors-up-to-24.md)).
-- The map editor opens in a 1440×920 window (`windowWidth` and `windowHeight` in its settings) that cannot be resized; closing it puts the window back as it was (chapters [033](making-of/033-the-editors-window.md) and [034](making-of/034-a-fixed-editor-window.md)).
-- Walls, doors and rock block torchlight; Darkness cells, and signs and signposts in them, show only what torches light; the floor and ceiling are drawn cell by cell ([chapter 028](making-of/028-aragorn-starts.md)).
-- The title screen shows "Dungine v0.2.3" as one centred line of text in the standard UI font, in place of the title images, and the window's title bar reads "Dungine 0.2.3" (chapters [029](making-of/029-title-screen.md) and [031](making-of/031-plain-title.md)).
+- The map editor saves floors to `src/AppData/DungeonCrawler/DungeonMap/`, and the dungeon plays them from there, whenever the game runs from a build or publish inside the source tree; otherwise it uses its own `AppData/` and says so ([chapter 040](making-of/0.2.3/040-floors-in-the-source.md)).
+- The title screen's menu buttons are in the standard UI font ([chapter 036](making-of/0.2.3/036-standard-font-buttons.md)).
+- The "+" and "-" of the editor's floor list are narrower, so the floor names can be read ([chapter 037](making-of/0.2.3/037-a-scrolling-floor-list.md)).
+- A floor can be at most 24×24 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`), and the map editor's grid is that size ([chapter 035](making-of/0.2.3/035-floors-up-to-24.md)).
+- The map editor opens in a 1440×920 window (`windowWidth` and `windowHeight` in its settings) that cannot be resized; closing it puts the window back as it was (chapters [033](making-of/0.2.3/033-the-editors-window.md) and [034](making-of/0.2.3/034-a-fixed-editor-window.md)).
+- Walls, doors and rock block torchlight; Darkness cells, and signs and signposts in them, show only what torches light; the floor and ceiling are drawn cell by cell ([chapter 028](making-of/0.2.3/028-aragorn-starts.md)).
+- The title screen shows "Dungine v0.2.3" as one centred line of text in the standard UI font, in place of the title images, and the window's title bar reads "Dungine 0.2.3" (chapters [029](making-of/0.2.3/029-title-screen.md) and [031](making-of/0.2.3/031-plain-title.md)).
 
 ### Fixed
 
-- A sign and a torch on the same wall no longer overlap: the sign moves aside, shrinking if it must ([chapter 038](making-of/038-the-on-screen-pass.md)).
+- A sign and a torch on the same wall no longer overlap: the sign moves aside, shrinking if it must ([chapter 038](making-of/0.2.3/038-the-on-screen-pass.md)).
 - The editor shows a floor's outside walls: they were black against the black window, and the grid now has an off-white border (chapter 038).
 - The LIGHT SOURCE tick boxes have their own line, so their N, E, S and W can be read (chapter 038).
 
 ### Removed
 
 - The ten floors carried over from the first iteration.
-- Elevators: the elevator cells on floors 1 to 9 are ordinary floor, and the `E` cell kind is gone from the floor format and the map editor ([chapter 030](making-of/030-no-more-elevators.md)).
+- Elevators: the elevator cells on floors 1 to 9 are ordinary floor, and the `E` cell kind is gone from the floor format and the map editor ([chapter 030](making-of/0.2.3/030-no-more-elevators.md)).
 
 ### Planned, in order
 

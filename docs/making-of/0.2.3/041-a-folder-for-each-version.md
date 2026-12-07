@@ -1,0 +1,30 @@
+<!-- 261207_code -->
+<!-- 261207_documentation -->
+
+# 041: A folder for each version
+
+- **Date:** 2026-12-07
+- **Status:** Done
+- **Area:** docs
+
+## The goal
+
+Dungine's development iterations stay in this one project for now, so each version needs its own making-of.
+
+## What we did
+
+The owner moved the chapters, index, template and images into `docs/making-of/0.2.3/`. The links that move broke, in the README, changelog, known issues, release notes, lore and two of the moved files, now point into that folder. `CLAUDE.md` and the series conventions say that a chapter goes in its version's folder.
+
+## Decisions and trade-offs
+
+- **Decision:** links go straight to the version's folder. There is no index above the version folders.
+
+## Verification
+
+The 48 moved files were identical to the committed ones before the links were edited. A check of the relative links in the Markdown files found no broken making-of link apart from the template's example image. Documentation only, so nothing was built or tested.
+
+## Update
+
+Later the same day the owner added *The Knight*'s making-of as `docs/making-of/0.1.0/` and asked for a main page. `docs/making-of/README.md` now lists the version folders, which replaces the decision above, and the README's general making-of links go to it.
+
+At the owner's word, the 21 links in `0.1.0/` to *The Knight*'s own files (code, data, tools, lore, manual, changelog and `AGENT.md`) now go to the [TheKnight repository](https://github.com/ShovelchickGames/TheKnight) on its `main` branch. Each target was checked to exist there.

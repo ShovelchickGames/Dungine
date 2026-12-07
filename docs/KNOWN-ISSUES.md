@@ -7,9 +7,9 @@ Last updated 2026-12-07 (version 0.2.3.0, the first iteration closed).
 
 ## Seen only in captured frames
 
-On 2026-12-07 the assistant looked at the signs, signposts, torches, the editor's colours and legend, the Design Mode corner and the CLOSE button, in frames captured from the running game on a scratch floor ([chapter 038](making-of/038-the-on-screen-pass.md)). The owner has not yet judged them by eye. Not tried at all: a real mouse wheel or trackpad on the floor list, and how the flicker looks in motion (only still frames were compared).
+On 2026-12-07 the assistant looked at the signs, signposts, torches, the editor's colours and legend, the Design Mode corner and the CLOSE button, in frames captured from the running game on a scratch floor ([chapter 038](making-of/0.2.3/038-the-on-screen-pass.md)). The owner has not yet judged them by eye. Not tried at all: a real mouse wheel or trackpad on the floor list, and how the flicker looks in motion (only still frames were compared).
 
-The doorways, the turned side-wall torches and the signs with their wood kept clear of the words ([chapter 039](making-of/039-real-doors.md)) have been seen only the same way.
+The doorways, the turned side-wall torches and the signs with their wood kept clear of the words ([chapter 039](making-of/0.2.3/039-real-doors.md)) have been seen only the same way.
 
 Left as they are by the owner for now: in the editor, long legend labels are drawn smaller than short ones, one-way door arrows are small, and a torch on the same side as a sign is drawn over it.
 

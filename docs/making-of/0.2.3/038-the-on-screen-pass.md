@@ -22,7 +22,7 @@ Wrong, and fixed:
 
 ## Decisions and trade-offs
 
-- **Decision:** matters of taste were left for the owner, and are listed in [Known issues](../KNOWN-ISSUES.md).
+- **Decision:** matters of taste were left for the owner, and are listed in [Known issues](../../KNOWN-ISSUES.md).
 
 ## Verification
 
