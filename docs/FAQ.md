@@ -21,7 +21,7 @@ In `src/AppData/`. It defines the game; the source is the engine. See the [AppDa
 
 ## What can I do in the dungeon?
 
-Walk its ten floors, take the stairs between them, and read the messages on its signs. There is nothing to find or fight yet. The [manual](man/README.md#the-dungeon) has the keys.
+Walk its floors (a blank first floor is made if there is none), and take the stairs and read the signs you add in the map editor. There is nothing to find or fight yet. The [manual](man/README.md#the-dungeon) has the keys.
 
 ## How do I edit the dungeon's floors?
 

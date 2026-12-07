@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using TheVampireAndHisDog.Data;
 
@@ -86,6 +86,24 @@ internal static class FloorLibrary
         }
 
         return new DungeonFloorFile(number, name, "", new DungeonStart(0, height - 1, Facing.North), width, height, map);
+    }
+
+    /// <summary>
+    /// Writes a blank floor 1 (see <see cref="Blank"/>) if the file asked for is floor 1's and it is not there, making
+    /// its folder if need be. A file that is there is left as it is, and so is any other floor's name.
+    /// </summary>
+    /// <param name="data">The loader for the AppData files.</param>
+    /// <param name="file">The floor file inside AppData that is about to be played.</param>
+    /// <param name="blank">The name and size of the blank floor.</param>
+    /// <exception cref="IOException">The file cannot be written.</exception>
+    public static void EnsureFirst(GameData data, string file, BlankFloorSettings blank)
+    {
+        string path = data.AssetPath(file);
+        if (Path.GetFileName(path) != FileName(1) || File.Exists(path))
+            return;
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        data.WriteText(file, Blank(1, blank.Name, blank.Width, blank.Height).ToJson());
     }
 
     /// <summary>Inserts a blank floor below a floor: it takes the next number, and every floor after it moves down one.</summary>

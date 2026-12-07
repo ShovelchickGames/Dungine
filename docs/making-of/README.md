@@ -56,3 +56,7 @@ A few numbers were used twice (010, 021, 022 and 023), because two lines of work
 | 029 | 2026-12-07 | [The title screen says Dungine 0.2.3](029-title-screen.md) | The title words are replaced by "Dungine" and "0.2.3". |
 | 030 | 2026-12-07 | [No more elevators](030-no-more-elevators.md) | The elevator cells become ordinary floor and the cell kind is removed. |
 | 031 | 2026-12-07 | [A plain title](031-plain-title.md) | The title screen is one centred line, "Dungine v0.2.3", in the standard font. |
+| 032 | 2026-12-07 | [A blank first floor](032-a-blank-first-floor.md) | A blank 32×32 floor 1 is made when the dungeon starts without one. |
+| 033 | 2026-12-07 | [The editor's window](033-the-editors-window.md) | The map editor opens in a 1440×920 window and gives it back on closing. |
+| 034 | 2026-12-07 | [A fixed editor window](034-a-fixed-editor-window.md) | The editor's window cannot be resized or made full screen. |
+| 035 | 2026-12-07 | [Floors up to 24×24](035-floors-up-to-24.md) | A floor can be at most 24×24; the editor grid and the blank floor follow. |

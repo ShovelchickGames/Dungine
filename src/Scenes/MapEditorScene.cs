@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -33,6 +33,8 @@ internal sealed class MapEditorScene : IScene
     private readonly GraphicsDevice _device;
     private readonly GameData _data;
     private readonly MapEditorSettings _settings;
+    // The grid is as many cells across and down as the largest floor can be.
+    private readonly int _gridCells;
     private readonly SpriteBatch _sprites;
     private readonly RoundedShapes _rounded;
     private readonly UiFont _font;
@@ -67,6 +69,7 @@ internal sealed class MapEditorScene : IScene
         _device = device;
         _data = data;
         _settings = data.Load<MapEditorSettings>(SettingsFile).Validate(SettingsFile);
+        _gridCells = DungeonLimits.Load(data).MaxFloorSize;
         _label = "";
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
@@ -84,6 +87,9 @@ internal sealed class MapEditorScene : IScene
 
     /// <inheritdoc/>
     public bool ResizableWindow => true;
+
+    /// <inheritdoc/>
+    public Point? OwnWindowSize => new Point(_settings.WindowWidth, _settings.WindowHeight);
 
     /// <inheritdoc/>
     public bool ClosesOnQuit => _prompt is not null || _dropdownOpen || _focus is not null || _selected is not null;
@@ -196,13 +202,13 @@ internal sealed class MapEditorScene : IScene
         {
             return;
         }
-        else if (MapEditorLayout.CellAt(GridArea, _settings.GridCells, _pointer) is { } at)
+        else if (MapEditorLayout.CellAt(GridArea, _gridCells, _pointer) is { } at)
         {
             _focus = null;
             _selected = null;
             if (_editor is { } editor)
             {
-                (int x, int y) = MapEditorLayout.FloorCell(_settings.GridCells, editor.Width, editor.Height, at.Column, at.Row);
+                (int x, int y) = MapEditorLayout.FloorCell(_gridCells, editor.Width, editor.Height, at.Column, at.Row);
                 if (editor.InFloor(x, y))
                     _selected = (x, y);
             }
@@ -489,7 +495,7 @@ internal sealed class MapEditorScene : IScene
         try
         {
             DungeonFloorFile floorFile = _data.Load<DungeonFloorFile>(file);
-            floorFile.Validate(file);
+            floorFile.Validate(file, _gridCells);
             _editor = FloorEditor.From(floorFile);
             _loadedFile = file;
             _savedJson = _editor.ToFile().ToJson();
@@ -539,7 +545,7 @@ internal sealed class MapEditorScene : IScene
         _rounded.SetTransform(Matrix.Identity);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
         Rectangle grid = GridArea;
-        int cells = _settings.GridCells;
+        int cells = _gridCells;
         _art.SetGridHeight(grid.Height);
         DrawGrid(grid);
         if (_editor is not null)
@@ -576,7 +582,7 @@ internal sealed class MapEditorScene : IScene
     /// <param name="grid">The grid's area.</param>
     private void DrawGrid(Rectangle grid)
     {
-        int cells = _settings.GridCells;
+        int cells = _gridCells;
         int line = _art.LineWidth;
         _art.Rect(_sprites, grid, _settings.GridColor);
         for (int i = 0; i <= cells; i++)
@@ -593,7 +599,7 @@ internal sealed class MapEditorScene : IScene
     /// <param name="editor">The floor.</param>
     private void DrawFloor(Rectangle grid, FloorEditor editor)
     {
-        int cells = _settings.GridCells;
+        int cells = _gridCells;
         int line = _art.LineWidth;
         for (int y = 0; y < editor.Height; y++)
         {
@@ -632,7 +638,7 @@ internal sealed class MapEditorScene : IScene
     /// <param name="selected">The selected cell.</param>
     private void DrawTeleporterLink(Rectangle grid, FloorEditor editor, (int X, int Y) selected)
     {
-        int cells = _settings.GridCells;
+        int cells = _gridCells;
         Vector2 Middle((int X, int Y) cell)
         {
             (int column, int row) = MapEditorLayout.GridCell(cells, editor.Width, editor.Height, cell.X, cell.Y);
@@ -698,7 +704,7 @@ internal sealed class MapEditorScene : IScene
 
         Rectangle area = MapEditorLayout.InfoArea(WindowWidth, WindowHeight);
         float top = area.Y;
-        foreach (string line in MapEditorInfo.Describe(_settings.Text, _editor, _settings.GridCells, at.Column, at.Row).Take(_settings.InfoLines))
+        foreach (string line in MapEditorInfo.Describe(_settings.Text, _editor, _gridCells, at.Column, at.Row).Take(_settings.InfoLines))
         {
             _font.DrawLeft(_sprites, line, new Vector2(area.X, top), InfoTextSize, _settings.DimTextColor, area.Width);
             top += InfoLineHeight;

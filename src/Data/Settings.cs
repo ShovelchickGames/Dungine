@@ -224,6 +224,7 @@ internal sealed record PlaceholderSettings(
 
 /// <summary>AppData/DungeonCrawler/UI/DungeonCrawlerUI.json: the dungeon crawler's screen. Positions and sizes are in design pixels.</summary>
 /// <param name="Floor">The floor file the party starts on.</param>
+/// <param name="BlankFloor">The floor made if floor 1's file is the one to start on and is not there.</param>
 /// <param name="Question">The question in Game/Dialog.json that Esc and the window's Close button ask here.</param>
 /// <param name="DesignWidth">The width of the area the positions are written for, which scales to the window.</param>
 /// <param name="DesignHeight">The height of that area.</param>
@@ -241,7 +242,7 @@ internal sealed record PlaceholderSettings(
 /// <param name="Text">The words on the screen.</param>
 /// <param name="Keys">The keys and gamepad buttons that move the party.</param>
 internal sealed record DungeonSettings(
-    string Floor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
+    string Floor, BlankFloorSettings BlankFloor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
     Color PanelColor, Color PanelBorderColor, Color TextColor, Color DimTextColor, DungeonViewSettings View,
     DungeonLogSettings Log, DungeonPartySettings Party, DungeonCompassSettings Compass, DungeonDebugMapSettings DebugMap,
     DungeonText Text, DungeonKeys Keys)
@@ -262,11 +263,37 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: \"stoneTexture\" must name the wall image.");
         if (View.EditorCorner < 1)
             throw new InvalidDataException($"{file}: \"editorCorner\" must be above 0.");
+        if (string.IsNullOrWhiteSpace(BlankFloor.Name) || BlankFloor.Width < 1 || BlankFloor.Height < 1)
+            throw new InvalidDataException($"{file}: \"blankFloor\" needs a \"name\" and a \"width\" and \"height\" above 0.");
         if (Log.Lines < 1 || Party.Members.Length == 0)
             throw new InvalidDataException($"{file}: the log needs at least one line and the party at least one member.");
         return this;
     }
 }
+
+/// <summary>AppData/DungeonCrawler/Dungeon.json: the limits of a dungeon, which the crawler and the map editor share.</summary>
+/// <param name="MaxFloorSize">The most cells a floor can be across or down; the editor's square grid is this size.</param>
+internal sealed record DungeonLimits(int MaxFloorSize)
+{
+    /// <summary>The file inside AppData.</summary>
+    public const string File = "DungeonCrawler/Dungeon.json";
+
+    /// <summary>Reads and checks the limits.</summary>
+    /// <param name="data">The loader for the AppData files.</param>
+    /// <returns>The limits.</returns>
+    /// <exception cref="InvalidDataException">The file is wrong.</exception>
+    public static DungeonLimits Load(GameData data)
+    {
+        DungeonLimits limits = data.Load<DungeonLimits>(File);
+        return limits.MaxFloorSize >= 1 ? limits : throw new InvalidDataException($"{File}: \"maxFloorSize\" must be at least 1.");
+    }
+}
+
+/// <summary>The blank floor made when there is no floor 1.</summary>
+/// <param name="Name">The floor's name.</param>
+/// <param name="Width">The number of cells across.</param>
+/// <param name="Height">The number of cells down.</param>
+internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 
 /// <summary>The first-person view of the dungeon.</summary>
 /// <param name="X">The left edge.</param>
@@ -404,7 +431,8 @@ internal sealed record DungeonKeys(
 }
 
 /// <summary>AppData/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json: the Dungeon Crawler Map Editor shown in Design Mode. Sizes are fractions of the window.</summary>
-/// <param name="GridCells">The number of cells across and down the square grid.</param>
+/// <param name="WindowWidth">The width the window takes while the editor is open, if the desktop has room.</param>
+/// <param name="WindowHeight">The height the window takes while the editor is open, if the desktop has room.</param>
 /// <param name="FloorsFolder">The folder inside AppData whose floor files the floor list shows, and Save, the + and - buttons write to.</param>
 /// <param name="MobsFolder">The folder inside AppData with a folder for each mob, which a combat square picks from.</param>
 /// <param name="Question">The question in Game/Dialog.json that Esc and the window's Close button ask here.</param>
@@ -435,7 +463,7 @@ internal sealed record DungeonKeys(
 /// <param name="TextColor">The words.</param>
 /// <param name="DimTextColor">The floor's name and the cell information.</param>
 internal sealed record MapEditorSettings(
-    int GridCells, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
+    int WindowWidth, int WindowHeight, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
     float ButtonWidthFraction, float ButtonHeightFraction, float ButtonTextFraction, float LabelTextFraction,
     float InfoTextFraction, float FloorRowFraction, float LegendRowFraction, float PromptWidthFraction, int InfoLines, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
@@ -448,8 +476,8 @@ internal sealed record MapEditorSettings(
     /// <exception cref="InvalidDataException">A count or fraction is out of range.</exception>
     public MapEditorSettings Validate(string file)
     {
-        if (GridCells < 1)
-            throw new InvalidDataException($"{file}: \"gridCells\" must be at least 1.");
+        if (WindowWidth < 640 || WindowHeight < 480)
+            throw new InvalidDataException($"{file}: \"windowWidth\" and \"windowHeight\" must be at least 640 and 480.");
         if (ButtonWidthFraction is <= 0 or > 1 || ButtonHeightFraction is <= 0 or > 0.5f
             || ButtonTextFraction is <= 0 or > 1 || LabelTextFraction is <= 0 or > 0.2f || InfoTextFraction is <= 0 or > 0.2f
             || FloorRowFraction is <= 0 or > 0.2f || LegendRowFraction is <= 0 or > 0.2f || PromptWidthFraction is <= 0 or > 1

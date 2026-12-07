@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using TheVampireAndHisDog.Data;
 using TheVampireAndHisDog.Rules;
@@ -12,14 +12,13 @@ public class FloorLibraryTests
 {
     private const string Folder = "Floors";
 
-    // A temporary AppData with copies of the shipped floors 1 and 2.
-    private static (string Root, GameData Data) Shipped()
+    // A temporary AppData with two blank floors.
+    private static (string Root, GameData Data) TwoFloors()
     {
         string root = Directory.CreateTempSubdirectory().FullName;
         string folder = Directory.CreateDirectory(Path.Combine(root, Folder)).FullName;
-        string source = Path.Combine(AppContext.BaseDirectory, "AppData", "DungeonCrawler", "DungeonMap");
-        foreach (string name in new[] { "Floor01.json", "Floor02.json" })
-            File.Copy(Path.Combine(source, name), Path.Combine(folder, name));
+        foreach (int number in new[] { 1, 2 })
+            File.WriteAllText(Path.Combine(folder, FloorLibrary.FileName(number)), FloorLibrary.Blank(number, FloorLibrary.DefaultName(number)).ToJson());
 
         return (root, new GameData(root));
     }
@@ -51,11 +50,48 @@ public class FloorLibraryTests
         }
     }
 
+    /// <summary>A missing floor 1 is made blank at the size asked for, with its folder; a floor that is there, or any other floor, is left alone.</summary>
+    [Fact]
+    public void AMissingFirstFloorIsMadeAndAnExistingOneIsKept()
+    {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            using var data = new GameData(root);
+            var blank = new BlankFloorSettings("Level 1", 24, 24);
+
+            FloorLibrary.EnsureFirst(data, "Floors/Floor02.json", blank);
+            Assert.False(Directory.Exists(Path.Combine(root, Folder)));
+
+            FloorLibrary.EnsureFirst(data, "Floors/Floor01.json", blank);
+            DungeonFloorFile made = data.Load<DungeonFloorFile>("Floors/Floor01.json");
+            DungeonFloor floor = made.Validate("Floor01.json");
+            Assert.Equal((1, "Level 1", 24, 24), (floor.Number, floor.Name, floor.Width, floor.Height));
+            for (int y = 0; y < floor.Height; y++)
+            {
+                for (int x = 0; x < floor.Width; x++)
+                {
+                    Assert.Equal(DungeonCell.Floor, floor.CellAt(x, y));
+                    // Open everywhere but the outer edge, which a floor must close.
+                    Assert.Equal(y == 0 ? DungeonEdge.Wall : DungeonEdge.Open, floor.EdgeToward(x, y, Facing.North));
+                    Assert.Equal(x == 0 ? DungeonEdge.Wall : DungeonEdge.Open, floor.EdgeToward(x, y, Facing.West));
+                }
+            }
+
+            FloorLibrary.EnsureFirst(data, "Floors/Floor01.json", new BlankFloorSettings("Other", 4, 4));
+            Assert.Equal(made.ToJson(), data.Load<DungeonFloorFile>("Floors/Floor01.json").ToJson());
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
     /// <summary>The list is in order of floor number, with the names from the files.</summary>
     [Fact]
     public void ListIsInOrderOfNumber()
     {
-        (string root, GameData data) = Shipped();
+        (string root, GameData data) = TwoFloors();
         try
         {
             using (data)
@@ -77,7 +113,7 @@ public class FloorLibraryTests
     [Fact]
     public void InsertingAndRemovingRenumbersTheFloorsAfter()
     {
-        (string root, GameData data) = Shipped();
+        (string root, GameData data) = TwoFloors();
         try
         {
             using (data)
@@ -113,7 +149,7 @@ public class FloorLibraryTests
     [Fact]
     public void InsertAtTheEndAndRemoveMissingFloor()
     {
-        (string root, GameData data) = Shipped();
+        (string root, GameData data) = TwoFloors();
         try
         {
             using (data)

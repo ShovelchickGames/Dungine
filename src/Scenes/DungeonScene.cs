@@ -1,5 +1,5 @@
 // 261207_code
-// 261206_documentation
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -23,6 +23,7 @@ internal sealed class DungeonScene : IScene
 
     private readonly GraphicsDevice _device;
     private readonly DungeonSettings _settings;
+    private readonly int _maxFloorSize;
     private readonly GameData _data;
     private readonly Func<IScene> _leave;
     private bool _leaving;
@@ -101,14 +102,16 @@ internal sealed class DungeonScene : IScene
         _data = data;
         _debugMode = data.DebugMode;
         _settings = data.Load<DungeonSettings>(SettingsFile).Validate(SettingsFile);
-        _floor = data.Load<DungeonFloorFile>(_settings.Floor).Validate(_settings.Floor);
+        _maxFloorSize = DungeonLimits.Load(data).MaxFloorSize;
+        FloorLibrary.EnsureFirst(data, _settings.Floor, _settings.BlankFloor);
+        _floor = data.Load<DungeonFloorFile>(_settings.Floor).Validate(_settings.Floor, _maxFloorSize);
         if (resume is { } back)
         {
             string folder = Path.GetDirectoryName(_settings.Floor)!.Replace('\\', '/');
             string file = $"{folder}/{FloorLibrary.FileName(back.Floor)}";
             // The floor may have been removed in the editor; then the party starts where the settings say.
             if (File.Exists(data.AssetPath(file)))
-                _floor = data.Load<DungeonFloorFile>(file).Validate(file);
+                _floor = data.Load<DungeonFloorFile>(file).Validate(file, _maxFloorSize);
             else
                 resume = null;
         }
@@ -286,7 +289,7 @@ internal sealed class DungeonScene : IScene
             return;
         }
 
-        _floor = _data.Load<DungeonFloorFile>(file).Validate(file);
+        _floor = _data.Load<DungeonFloorFile>(file).Validate(file, _maxFloorSize);
         PrepareSigns();
         _floorNumber = _floor.Number;
         _position = _floor.Arrive(down ? DungeonCell.UpStairs : DungeonCell.DownStairs);

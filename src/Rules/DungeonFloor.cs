@@ -163,17 +163,20 @@ internal sealed record DungeonFloorFile(
 
     /// <summary>Checks the floor and reads it.</summary>
     /// <param name="file">The file named in an error.</param>
+    /// <param name="maxSize">The most cells the floor can be across or down (<c>maxFloorSize</c>); <see langword="null"/> for no limit.</param>
     /// <returns>The floor.</returns>
     /// <exception cref="InvalidDataException">
     /// The size or the map's shape is wrong, a character is not one the format knows, a corner is not <c>+</c>, the
     /// floor's outer edge is open, an edge beside a rock cell is not a wall, the start is in rock, or a warp does not join two cells.
     /// </exception>
-    public DungeonFloor Validate(string file)
+    public DungeonFloor Validate(string file, int? maxSize = null)
     {
         if (Floor < 1 || string.IsNullOrWhiteSpace(Name))
             throw new InvalidDataException($"{file}: a floor needs a \"floor\" number from 1 and a \"name\".");
         if (Width < 1 || Height < 1)
             throw new InvalidDataException($"{file}: \"width\" and \"height\" must be at least 1.");
+        if (Width > maxSize || Height > maxSize)
+            throw new InvalidDataException($"{file}: the floor is {Width} by {Height} cells; the most is {maxSize} by {maxSize}.");
         if (Map.Length != 2 * Height + 1)
             throw new InvalidDataException($"{file}: \"map\" has {Map.Length} rows; a floor {Height} cells high needs {2 * Height + 1}.");
 

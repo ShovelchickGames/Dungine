@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using TheVampireAndHisDog.Data;
@@ -14,30 +14,41 @@ public class MapEditorTests
 {
     private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
 
-    /// <summary>The shipped settings load, name a real folder of floors and a real question, and every floor fits the grid.</summary>
+    /// <summary>The shipped settings load, name a real question, and the blank floor fits the grid.</summary>
     [Fact]
-    public void ShippedEditorSettingsLoadAndEveryFloorFitsTheGrid()
+    public void ShippedEditorSettingsLoadAndTheBlankFloorFitsTheGrid()
     {
         using var data = new GameData(AppData);
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Validate("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
 
-        Assert.Equal(32, settings.GridCells);
+        int most = DungeonLimits.Load(data).MaxFloorSize;
+        Assert.Equal(24, most);
         Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
         Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Dialog.json").Dialogs.Keys);
-        string[] files = Directory.GetFiles(Path.Combine(AppData, settings.FloorsFolder), "*.json");
-        Assert.NotEmpty(files);
-        foreach (string file in files)
-        {
-            string name = $"{settings.FloorsFolder}/{Path.GetFileName(file)}";
-            DungeonFloor floor = data.Load<DungeonFloorFile>(name).Validate(name);
-            Assert.True(floor.Width <= settings.GridCells && floor.Height <= settings.GridCells, $"{name} does not fit the grid");
-        }
+        BlankFloorSettings blank = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").BlankFloor;
+        Assert.Equal((24, 24), (blank.Width, blank.Height));
+        Assert.True(blank.Width <= most && blank.Height <= most, "the blank floor does not fit the grid");
+    }
+
+    /// <summary>The editor's window is 1440 by 920, cut down only on a desktop too small for it.</summary>
+    [Fact]
+    public void EditorWindowIsItsSizeWhereTheDesktopHasRoom()
+    {
+        using var data = new GameData(AppData);
+        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        var wanted = new Point(settings.WindowWidth, settings.WindowHeight);
+
+        Assert.Equal(new Point(1440, 920), wanted);
+        Assert.Equal(wanted, WindowShape.Within(wanted, 1453, 920));
+        Assert.Equal(new Point(1280, 700), WindowShape.Within(wanted, 1280, 700));
+        Assert.Throws<InvalidDataException>(() => (settings with { WindowWidth = 100 }).Validate("editor.json"));
     }
 
     /// <summary>The grid is as tall as the window and centred across it, whatever the window's shape.</summary>
     [Theory]
     [InlineData(1280, 720)]
     [InlineData(1000, 700)]
+    [InlineData(1440, 920)]
     [InlineData(1921, 1080)]
     public void GridIsAsTallAsTheWindowAndCentred(int width, int height)
     {
@@ -208,38 +219,40 @@ public class MapEditorTests
         using var data = new GameData(AppData);
         MapEditorText text = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Text;
         MapEditorInfoText words = text.Info;
-        DungeonFloorFile file = data.Load<DungeonFloorFile>("DungeonCrawler/DungeonMap/Floor01.json");
+        DungeonFloorFile file = FloorLibrary.Blank(1, "Level 1") with { Warps = [new(new(2, 3), new(7, 8))] };
         var editor = FloorEditor.From(file);
-        int offset = (32 - editor.Height) / 2, across = (32 - editor.Width) / 2;
+        int offset = (24 - editor.Height) / 2, across = (24 - editor.Width) / 2;
 
-        List<string> start = MapEditorInfo.Describe(text, editor, 32, across + file.Start.X, offset + file.Start.Y);
+        List<string> start = MapEditorInfo.Describe(text, editor, 24, across + file.Start.X, offset + file.Start.Y);
         Assert.StartsWith($"{words.Cell} {file.Start.X}, {file.Start.Y}", start[0]);
         Assert.Contains($"{words.Start} {file.Start.Facing.ToString().ToUpperInvariant()}", start);
         Assert.Contains(start, line => line.StartsWith(words.North));
         Assert.Contains(start, line => line.StartsWith(words.South));
 
         DungeonWarp warp = file.Warps![0];
-        List<string> warps = MapEditorInfo.Describe(text, editor, 32, across + warp.From.X, offset + warp.From.Y);
+        List<string> warps = MapEditorInfo.Describe(text, editor, 24, across + warp.From.X, offset + warp.From.Y);
         Assert.Contains($"{words.Teleporter} {text.Panel.Start} 1", warps);
         Assert.Contains($"{words.Teleporter} {text.Panel.End} 1",
-            MapEditorInfo.Describe(text, editor, 32, across + warp.To.X, offset + warp.To.Y));
+            MapEditorInfo.Describe(text, editor, 24, across + warp.To.X, offset + warp.To.Y));
 
-        Assert.Equal([$"{words.Grid} 31, 0", words.Outside], MapEditorInfo.Describe(text, editor, 32, 31, 0));
-        Assert.Single(MapEditorInfo.Describe(text, null, 32, 3, 4));
-        Assert.True(MapEditorInfo.Describe(text, editor, 32, across, offset).Count <= data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").InfoLines);
+        Assert.Equal([$"{words.Grid} 23, 0", words.Outside], MapEditorInfo.Describe(text, editor, 24, 23, 0));
+        Assert.Single(MapEditorInfo.Describe(text, null, 24, 3, 4));
+        Assert.True(MapEditorInfo.Describe(text, editor, 24, across, offset).Count <= data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").InfoLines);
     }
 
     /// <summary>The options for a cell fit the area given them, do not overlap, and give each text box a tick box of its own.</summary>
-    [Fact]
-    public void OptionsPanelFitsItsAreaAndPairsTextBoxesWithTickBoxes()
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1440, 920)]
+    public void OptionsPanelFitsItsAreaAndPairsTextBoxesWithTickBoxes(int width, int height)
     {
         using var data = new GameData(AppData);
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
-        Rectangle area = MapEditorLayout.OptionsArea(1280, 720, settings.InfoLines * 720 * settings.InfoTextFraction * 1.3f);
+        Rectangle area = MapEditorLayout.OptionsArea(width, height, settings.InfoLines * height * settings.InfoTextFraction * 1.3f);
         (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.Text.Panel);
 
         Assert.True(rowHeight >= 12, $"a line of the options is only {rowHeight} pixels high");
-        Assert.True(area.Right <= 1280 && area.Bottom <= 720 && area.Width > 200);
+        Assert.True(area.Right <= width && area.Bottom <= height && area.Width > 200);
         Assert.All(widgets, widget => Assert.True(area.Contains(widget.Area), $"{widget.Label} {widget.Area} is outside {area}"));
         for (int i = 0; i < widgets.Count; i++)
             for (int j = i + 1; j < widgets.Count; j++)
@@ -258,17 +271,14 @@ public class MapEditorTests
         Assert.Equal(16, widgets.Count(widget => widget.Option.Contains(':') && widget.Option.Split(':')[0] is "door" or "hdoor" or "oneway" or "honeway"));
     }
 
-    /// <summary>A floor written with ToJson and loaded again is the same floor, and the shipped files are written the way they are now.</summary>
-    [Theory]
-    [InlineData("DungeonCrawler/DungeonMap/Floor01.json")]
-    [InlineData("DungeonCrawler/DungeonMap/Floor02.json")]
-    public void SavedFloorsLoadBackAndKeepTheShippedLayout(string name)
+    /// <summary>A floor written with ToJson and saved is loaded again as the same floor.</summary>
+    [Fact]
+    public void SavedFloorsLoadBackTheSame()
     {
-        using var data = new GameData(AppData);
-        DungeonFloorFile floor = data.Load<DungeonFloorFile>(name);
+        const string name = "DungeonCrawler/DungeonMap/Floor01.json";
+        DungeonFloorFile floor = FloorLibrary.Blank(1, "Level 1") with { Warps = [new(new(2, 3), new(7, 8))] };
         string json = floor.ToJson();
 
-        Assert.Equal(File.ReadAllText(Path.Combine(AppData, name)).ReplaceLineEndings("\n"), json);
         // Opening the floor in the editor and writing it back changes nothing, teleporters included.
         Assert.Equal(json, FloorEditor.From(floor).ToFile().ToJson());
         string folder = Path.Combine(Path.GetTempPath(), "TvhdSave-" + Guid.NewGuid().ToString("N"));
@@ -278,13 +288,8 @@ public class MapEditorTests
             using var temporary = new GameData(folder);
             temporary.WriteText(name, json);
             temporary.WriteText(name, json);
-            DungeonFloorFile loaded = temporary.Load<DungeonFloorFile>(name);
 
-            Assert.Equal(floor.Map, loaded.Map);
-            Assert.Equal(floor.Start, loaded.Start);
-            Assert.Equal(floor.Warps ?? [], loaded.Warps ?? []);
-            Assert.Equal((floor.Floor, floor.Name, floor.EntryMessage, floor.Width, floor.Height),
-                (loaded.Floor, loaded.Name, loaded.EntryMessage, loaded.Width, loaded.Height));
+            Assert.Equal(json, temporary.Load<DungeonFloorFile>(name).ToJson());
             Assert.Empty(Directory.GetFiles(Path.Combine(folder, "DungeonCrawler", "DungeonMap"), "*.saving"));
         }
         finally

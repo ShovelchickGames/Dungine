@@ -18,14 +18,12 @@ public class DungeonTests
     private static readonly DungeonFloor Corridor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
         ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+#+"]).Validate("test.json");
 
-    /// <summary>The shipped settings and floor load and are valid, and every file they name exists.</summary>
+    /// <summary>The shipped settings load and are valid, and every file they name exists.</summary>
     [Fact]
     public void ShippedDungeonLoads()
     {
         using var data = new GameData(AppData);
         DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("DungeonCrawler/UI/DungeonCrawlerUI.json");
-        data.Load<DungeonFloorFile>(settings.Floor).Validate(settings.Floor);
-
         Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.StoneTexture)));
         Assert.All(settings.Party.Members, member =>
@@ -55,13 +53,13 @@ public class DungeonTests
                 Assert.False(parts[i].Intersects(parts[j]), $"{parts[i]} overlaps {parts[j]}");
     }
 
-    /// <summary>The shipped map fits inside the debug map's area, and the party's marker and facing mark sit on its cell.</summary>
+    /// <summary>A blank floor fits inside the debug map's area, and the party's marker and facing mark sit on its cell.</summary>
     [Fact]
     public void DebugMapFitsItsAreaAndMarksThePartyAndItsFacing()
     {
         using var data = new GameData(AppData);
         DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json");
-        DungeonFloor floor = data.Load<DungeonFloorFile>(settings.Floor).Validate(settings.Floor);
+        DungeonFloor floor = FloorLibrary.Blank(1, "Level 1", settings.BlankFloor.Width, settings.BlankFloor.Height).Validate("blank");
 
         (Point origin, int cell) = DungeonLayout.MapCells(settings.DebugMap, floor.Width, floor.Height);
         var drawn = new Rectangle(origin.X, origin.Y, cell * floor.Width, cell * floor.Height);
@@ -75,19 +73,6 @@ public class DungeonTests
         Assert.True(mark.Center.X >= cellArea.Right - 1 && mark.Center.X <= cellArea.Right + 1);
         Assert.InRange(mark.Center.Y, cellArea.Center.Y - 1, cellArea.Center.Y + 1);
         Assert.True(DungeonLayout.FacingMark(origin, cell, position with { Facing = Facing.North }).Center.Y <= cellArea.Top + 1);
-    }
-
-    /// <summary>The party starts on Floor 1's up stair and can walk north from it.</summary>
-    [Fact]
-    public void PartyStartsOnTheUpStair()
-    {
-        using var data = new GameData(AppData);
-        DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json");
-        DungeonFloor floor = data.Load<DungeonFloorFile>(settings.Floor).Validate(settings.Floor);
-        var position = new DungeonPosition(floor.Start.X, floor.Start.Y, floor.Start.Facing);
-
-        Assert.Equal(DungeonCell.UpStairs, floor.CellAt(position.X, position.Y));
-        Assert.False(position.Apply(floor, DungeonMove.Forward).Blocked);
     }
 
     /// <summary>The party steps along open floor, is stopped by walls, and turns on the spot.</summary>

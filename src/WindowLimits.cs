@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -183,6 +183,26 @@ internal static class WindowLimits
         const int centeredOnDisplay = 0x2FFF0000;
         int at = centeredOnDisplay | Math.Max(0, SDL_GetWindowDisplayIndex(window));
         SDL_SetWindowPosition(window, at, at);
+    }
+
+    /// <summary>
+    /// Puts a window of a size in the middle of the part of its desktop that the task bar, menu bar and Dock leave free.
+    /// </summary>
+    /// <param name="window">The window's handle, from <c>Window.Handle</c>.</param>
+    /// <param name="width">The window's client width.</param>
+    /// <param name="height">The window's client height.</param>
+    public static void CenterInUsableArea(IntPtr window, int width, int height)
+    {
+        if (SDL_GetDisplayUsableBounds(Math.Max(0, SDL_GetWindowDisplayIndex(window)), out SdlRect area) != 0)
+        {
+            Center(window);
+            return;
+        }
+
+        // The position is the client area's, so the title bar needs room above it.
+        int titleBar = SDL_GetWindowBordersSize(window, out int top, out _, out _, out _) == 0 ? top : 0;
+        SDL_SetWindowPosition(window, area.X + Math.Max(0, (area.Width - width) / 2),
+            area.Y + Math.Max(titleBar, (area.Height - height) / 2));
     }
 
     private static SubclassProc? _aspectLock;

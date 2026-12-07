@@ -1,5 +1,6 @@
 {
-  "gridCells": 32,
+  "windowWidth": 1440,
+  "windowHeight": 920,
   "floorsFolder": "DungeonCrawler/DungeonMap",
   "mobsFolder": "Actor/Mob",
   "question": "leaveDungeon",

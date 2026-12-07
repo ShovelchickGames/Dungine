@@ -1,5 +1,5 @@
-// 261206_code
-// 261205_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -30,6 +30,13 @@ internal interface IScene : IDisposable
     /// smallest, in any ratio. The board's window keeps the board's ratio.
     /// </summary>
     bool FreeWindow => false;
+
+    /// <summary>
+    /// A size the window takes on this scene and keeps: it cannot be resized or made full screen there. When the scene
+    /// is left, the window goes back to the size and full screen it had. <see langword="null"/> for a scene with no size
+    /// of its own.
+    /// </summary>
+    Point? OwnWindowSize => null;
 
     /// <summary>
     /// True while the scene has something the quit key closes first, such as an enlarged card; the key then

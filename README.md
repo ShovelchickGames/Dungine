@@ -32,7 +32,7 @@ Version 0.2.3.0, the first iteration, closed on 2026-12-07. The next is *Dungine
 
 What is new in this game:
 
-- **The dungeon crawler.** The town's well leads to a first-person, grid-based dungeon of ten floors (20×20 cells each) with textured stone walls, doors, one-way doors and stairs. Count Vorhees and Jeffery walk it with the keys or a gamepad. Messages show on worn wooden signs and signposts, and torches on the walls flicker and light the stone round them. There is nothing to find or fight yet.
+- **The dungeon crawler.** The town's well leads to a first-person, grid-based dungeon (a blank 24×24 floor is made to start with; floors can be no larger) with textured stone walls, doors, one-way doors and stairs. Count Vorhees and Jeffery walk it with the keys or a gamepad. Messages show on worn wooden signs and signposts, and torches on the walls flicker and light the stone round them. There is nothing to find or fight yet.
 - **The Dungeon Crawler Map Editor**, in Design Mode (an empty `design.mode` file in the runtime `AppData/` folder): click the upper-left corner of the dungeon view to open it, and its CLOSE button to go back. It edits the floor files: doors, stairs, light sources, messages, keys, combats, teleporters and more.
 - **Title screen buttons:** NEW GAME, LOAD GAME, SETTINGS and QUIT. New Game shows an intro placeholder and then the town; Load Game and Settings are placeholders. Quit, Esc and the window's Close button ask before leaving.
 - **Count Vorhees is the player,** purple and white, with a 40-card Purple and White deck.

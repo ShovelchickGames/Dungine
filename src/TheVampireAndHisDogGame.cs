@@ -1,5 +1,5 @@
-// 261206_code
-// 261206_documentation
+// 261207_code
+// 261207_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -43,6 +43,8 @@ public class TheVampireAndHisDogGame : Game
     private bool _fullScreenWasDown;
     private Point _windowedSize;
     private Exception? _resizeError;
+    // What the window was before a scene with a size of its own took it: its size, and whether it was full screen.
+    private (Point Size, bool FullScreen)? _beforeOwnWindow;
     // Characters typed since the last update, which scenes with text boxes read.
     private readonly System.Text.StringBuilder _typed = new();
 
@@ -150,6 +152,60 @@ public class TheVampireAndHisDogGame : Game
         HookWindow();
     }
 
+    /// <summary>
+    /// Gives the window to a screen with a size of its own, such as the map editor: that size, or as much of it as the
+    /// desktop has room for, in the middle of the desktop. It stays that size: the window cannot be resized, maximized or
+    /// made full screen. The system's own full screen on macOS, if the player is already in it, is left as it is.
+    /// </summary>
+    /// <param name="wanted">The screen's size.</param>
+    private void OpenOwnWindow(Point wanted)
+    {
+        if (_nativeFullScreen)
+            return;
+
+        bool wasFullScreen = _fullScreen;
+        if (_fullScreen)
+            ToggleFullScreen();
+        _beforeOwnWindow = (Window.ClientBounds.Size, wasFullScreen);
+
+        Window.AllowUserResizing = false;
+        _largestWindow = default;
+        _freeWindow = false;
+        WindowLimits.SetMinimumSize(Window.Handle, 1, 1);
+        WindowLimits.LiftMaximumSize(Window.Handle);
+        (int desktopWidth, int desktopHeight) = WindowLimits.DesktopClientSize(Window.Handle);
+        Point size = WindowShape.Within(wanted, desktopWidth, desktopHeight);
+        _graphics.PreferredBackBufferWidth = size.X;
+        _graphics.PreferredBackBufferHeight = size.Y;
+        _graphics.ApplyChanges();
+        WindowLimits.CenterInUsableArea(Window.Handle, size.X, size.Y);
+    }
+
+    /// <summary>Gives the window back to the screen after one with a size of its own, as it was before that one.</summary>
+    /// <param name="next">The screen that follows, which is resizable.</param>
+    private void CloseOwnWindow(IScene next)
+    {
+        if (_beforeOwnWindow is not { } before)
+            return;
+
+        _beforeOwnWindow = null;
+        if (next.FreeWindow)
+            OpenFreeWindow();
+        else
+            OpenResizableWindow();
+
+        if (_nativeFullScreen)
+            return;
+
+        _graphics.PreferredBackBufferWidth = before.Size.X;
+        _graphics.PreferredBackBufferHeight = before.Size.Y;
+        _graphics.ApplyChanges();
+        _playWindowSize = before.Size;
+        WindowLimits.CenterInUsableArea(Window.Handle, before.Size.X, before.Size.Y);
+        if (before.FullScreen)
+            ToggleFullScreen(before.Size);
+    }
+
     /// <summary>Stops the window growing past the largest play window, except on macOS, where that would turn the green button into a zoom.</summary>
     private void LimitWindowSize()
     {
@@ -166,6 +222,7 @@ public class TheVampireAndHisDogGame : Game
         if (_fullScreen)
             ToggleFullScreen();
 
+        _beforeOwnWindow = null;
         Window.AllowUserResizing = false;
         _largestWindow = default;
         _freeWindow = false;
@@ -460,7 +517,7 @@ public class TheVampireAndHisDogGame : Game
             FitMaximizedWindow();
 
         bool fullScreenDown = _input.FullScreen.IsDown(keyboard, gamePad);
-        if (fullScreenDown && !_fullScreenWasDown && IsActive && _scene is { ResizableWindow: true })
+        if (fullScreenDown && !_fullScreenWasDown && IsActive && _scene is { ResizableWindow: true, OwnWindowSize: null })
             ToggleFullScreen();
         _fullScreenWasDown = fullScreenDown;
 
@@ -483,7 +540,15 @@ public class TheVampireAndHisDogGame : Game
 
             if (next != scene)
             {
-                if (next.ResizableWindow && !scene.ResizableWindow)
+                if (next.OwnWindowSize is { } ownSize)
+                {
+                    OpenOwnWindow(ownSize);
+                }
+                else if (scene.OwnWindowSize is not null && next.ResizableWindow)
+                {
+                    CloseOwnWindow(next);
+                }
+                else if (next.ResizableWindow && !scene.ResizableWindow)
                 {
                     if (next.FreeWindow)
                         OpenFreeWindow();
@@ -511,7 +576,7 @@ public class TheVampireAndHisDogGame : Game
         _skipWasDown = skipDown;
         // In full screen the drawing area is the display's, which ToggleFullScreen set; the system's own full screen on
         // macOS is the window's.
-        if ((!_fullScreen || _nativeFullScreen) && (_largestWindow.X > 0 || _freeWindow))
+        if ((!_fullScreen || _nativeFullScreen) && (_largestWindow.X > 0 || _freeWindow || _scene?.OwnWindowSize is not null))
             KeepDrawingAreaOnWindow();
         _clickWasDown = clickDown;
         _rightWasDown = rightDown;
