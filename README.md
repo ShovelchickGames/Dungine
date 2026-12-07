@@ -39,7 +39,7 @@ What is new in this game:
 
 What it carries from *TheLight*:
 
-- **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which reads "THE / VAMPIRE / AND HIS DOG" under VEIL / LOOM.
+- **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which shows "Dungine v0.2.3" centred in the standard UI font, with the menu buttons below it in the same font.
 - **The card game:** Magic-style combat, the twelve keywords, the card sets in `src/AppData/Set/` and Shards. During a match, Esc and Close ask whether to forfeit. The town does not lead to a match yet.
 - **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `src/AppData/Game/Voices.json`.
 - **TheLight's town**, as a placeholder: the intro placeholder opens it. Whether this game keeps it is open.

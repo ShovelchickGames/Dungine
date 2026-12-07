@@ -5,6 +5,7 @@ Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist i
 ## Facts agents tend to miss
 
 - The Vampire and his Dog is a C# .NET 11 MonoGame card game, the eighth in the series, set up on 2026-12-06 from TheLight 0.1.0.0; its first iteration closed at version 0.2.3.0 on 2026-12-07 and the current iteration, Dungine: Aragorn, is version 0.2.3.0, developed in this repository, `SCG/Dungine`. The code name is still `TheVampireAndHisDog`; the title screen reads "Dungine v0.2.3".
+- Retired iterations (such as 0.1.0 The Knight and 0.1.1 The Wizard) are in the `AlphaBetaVersions` repository, without Git history; their making-of stays here. See "Retired iterations" in the conventions file before retiring another.
 - Game-specific resources, data and information go in `src/AppData/*`; engine-specific ones go in the source code. Define a feature's data first, then have the code read it.
 - Keep the keyword names and rules (see the conventions file); the Everwoven are the main characters of Vielloom; the game spans many genres.
 - TheLight's town, characters, opponents and mobs came across as placeholders. New Game on the title screen leads to the intro placeholder and then the town (see `Game/Flow.json`); voices live in `src/Audio` and `AppData/Game/Voices.json`.

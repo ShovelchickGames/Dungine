@@ -2,7 +2,22 @@
 
 Copied from *TheLight* (which copied it from *Queen of the Darkness*, *The Lich King*, *The Dragon* and *The Rogue*), because `AGENTS.md` here does not contain it. Update this file when a convention changes.
 
-These games form a series that builds toward a complex card/RPG. *The Knight*, a simple card game, is the first, *The Wizard* is the second, *The Rogue* is the third, *The Dragon* is the fourth (its iteration closed at version 1.0 on 2026-12-03), *The Lich King* is the fifth (closed at version 1.0.0.0 on 2026-12-03), *Queen of the Darkness* is the sixth (closed at version 1.0.0.0 on 2026-12-05), *TheLight* is the seventh (its first iteration closed at version 0.1.0.0 on 2026-12-06), and *The Vampire and his Dog*, this game, is the eighth (set up on 2026-12-06 at version 0.1.0.0; its first iteration closed at version 0.2.3.0 on 2026-12-07, and the current iteration, Dungine: Aragorn, is version 0.2.3.0, developed in this repository, `SCG/Dungine`; the code name is still `TheVampireAndHisDog` and the title screen reads "Dungine v0.2.3"). *The Vampire and his Dog* builds on *TheLight*'s engine and content. Each game is its own MonoGame project; for now new development iterations stay in this Dungine repository. Copy this section into each new game and update it there when a convention changes. When an earlier game's repository is available, treat it as read-only reference unless the owner asks for a change to it.
+These games form a series that builds toward a complex card/RPG. *The Knight*, a simple card game, is the first, *The Wizard* is the second, *The Rogue* is the third, *The Dragon* is the fourth (its iteration closed at version 1.0 on 2026-12-03), *The Lich King* is the fifth (closed at version 1.0.0.0 on 2026-12-03), *Queen of the Darkness* is the sixth (closed at version 1.0.0.0 on 2026-12-05), *TheLight* is the seventh (its first iteration closed at version 0.1.0.0 on 2026-12-06), and *The Vampire and his Dog*, this game, is the eighth (set up on 2026-12-06 at version 0.1.0.0; its first iteration closed at version 0.2.3.0 on 2026-12-07, and the current iteration, Dungine: Aragorn, is version 0.2.3.0, developed in this repository, `SCG/Dungine`; the code name is still `TheVampireAndHisDog` and the title screen reads "Dungine v0.2.3"). *The Vampire and his Dog* builds on *TheLight*'s engine and content. Each game is its own MonoGame project; for now new development iterations stay in this Dungine repository. Copy this section into each new game and update it there when a convention changes. Treat an earlier game, whether in its own repository or retired (see below), as read-only reference unless the owner asks for a change to it.
+
+### Retired iterations
+
+- Old iterations live in [ShovelchickGames/AlphaBetaVersions](https://github.com/ShovelchickGames/AlphaBetaVersions), one `<version>-<Name>/` folder each (`0.1.0-TheKnight/`, `0.1.1-TheWizard/`), without Git history.
+- Each one's making-of lives in this repository, in `docs/making-of/<version>/`, and links to the game's files by GitHub URL: `https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/<version>-<Name>/<path>` (add `?raw=true` for an embedded image).
+- The main page, [`docs/making-of/README.md`](../docs/making-of/README.md), lists every version.
+
+To retire an iteration, when the owner asks:
+
+1. Check the old repository for uncommitted, untracked, unpushed and stashed work. If any history exists only locally, bundle it first (`git bundle create <file> --all`).
+2. Copy its tracked files at `HEAD` into `AlphaBetaVersions/<version>-<Name>/`, with no `.git` and no `.DS_Store`, and verify that the copy is byte-identical.
+3. Move its making-of into `docs/making-of/<version>/`, and leave no second copy in AlphaBetaVersions.
+4. Repoint links to the GitHub URLs, including the copy's own links into the making-of, and check that they resolve.
+5. Add the version's row to the main making-of page.
+6. Keep the original until the owner has pushed both repositories. Only the owner removes the old repository or folder. Deleting a GitHub repository loses its history unless it was bundled.
 
 ### Repository layout
 
