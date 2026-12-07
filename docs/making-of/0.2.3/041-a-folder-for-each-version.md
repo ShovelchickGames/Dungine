@@ -40,3 +40,5 @@ The copy's own `docs/making-of/` was then removed as a duplicate of `0.1.1/`, an
 *The Rogue* followed the same way: its making-of is `docs/making-of/0.1.2/`, and a copy of its other tracked files is in `0.1.2-TheRogue/` in AlphaBetaVersions. The owner had removed the old game repositories from GitHub by then, so the links to those repositories in this chapter no longer work, and *The Rogue*'s history is in its local folder and a local Git bundle.
 
 *The Dragon* followed: its making-of is `docs/making-of/0.1.3/`, and a copy of its other tracked files is in `0.1.3-TheDragon/` in AlphaBetaVersions. Its history is in its local folder and a local Git bundle.
+
+*The Lich King* followed: its making-of is `docs/making-of/0.1.4/`, and a copy of its other tracked files is in `0.1.4-TheLichKing/` in AlphaBetaVersions. Its history is also saved in a local Git bundle.
