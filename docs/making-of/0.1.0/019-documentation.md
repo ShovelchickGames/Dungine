@@ -11,7 +11,7 @@ With a game to play, make it possible for someone new to run it, understand its 
 ## What we did
 
 - **Code comments.** XML documentation comments were added or updated across `src/` and `tests/`. The one-line `Side` and `TurnPhase` enums were split so each value could have its own.
-- **A player's manual** in [`docs/man/`](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/man/README.md): running the game, controls, the rules as built and screenshots.
+- **A player's manual** in [`docs/man/`](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/man/README.md): running the game, controls, the rules as built and screenshots.
 - **The repository's front page.** The existing header and logo stay, with an overview, how to run and build, the layout and links added beneath.
 - **The journal.** The portrait frame fix is recorded as an update to [chapter 018](018-game-board.md).
 
@@ -22,7 +22,7 @@ With a game to play, make it possible for someone new to run it, understand its 
 
 ## Pictures and attachments
 
-None. The new screenshots are in the [manual](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/man/README.md).
+None. The new screenshots are in the [manual](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/man/README.md).
 
 ## Verification
 

@@ -11,10 +11,10 @@ Define the game in data and let the source code be the engine that runs it.
 
 ## What we did
 
-- Added [`src/AppData/`](https://github.com/ShovelchickGames/TheKnight/blob/main/src/AppData/README.md): window settings, controls, the studio intro's timing, colours and outline, the title screen layout and the Play button, all as JSON, plus the artwork.
+- Added [`src/AppData/`](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/src/AppData/README.md): window settings, controls, the studio intro's timing, colours and outline, the title screen layout and the Play button, all as JSON, plus the artwork.
 - Added `GameData`, which reads those files. A missing or misspelled setting stops the game with an error naming the file.
 - Moved the images out of the content pipeline. The game now loads the PNGs from `AppData/Images/`, and `Content.mgcb` is empty.
-- Moved the title art script to [`tools/`](https://github.com/ShovelchickGames/TheKnight/blob/main/tools/make-title-art.ps1). It now reads its wording, font and colours from `title-art.json`.
+- Moved the title art script to [`tools/`](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/tools/make-title-art.ps1). It now reads its wording, font and colours from `title-art.json`.
 - Recorded the rule in `AGENT.md`.
 
 ## Decisions and trade-offs

@@ -20,7 +20,7 @@ Open the game properly: the Shovelchick Games intro, a three second pause, a fad
 
 - **"After it ends"** means after the figure stops moving, at about 6.2 seconds. The title appears about 10.2 seconds after launch.
 - **"70% smaller"** means "THE" is drawn at 30% of the size of "KNIGHT".
-- **Title as images, not a sprite font.** Two PNGs trimmed to the letters make the 90% width exact and build the same on any machine. Changing the wording or font means regenerating them with [make-title-art.ps1](https://github.com/ShovelchickGames/TheKnight/blob/main/tools/make-title-art.ps1).
+- **Title as images, not a sprite font.** Two PNGs trimmed to the letters make the 90% width exact and build the same on any machine. Changing the wording or font means regenerating them with [make-title-art.ps1](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/tools/make-title-art.ps1).
 - **Georgia,** a serif that matches the look of the studio wordmark.
 
 ## Pictures and attachments

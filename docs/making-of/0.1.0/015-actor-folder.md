@@ -6,7 +6,7 @@
 
 ## The goal
 
-Give characters a place in [`AppData/`](https://github.com/ShovelchickGames/TheKnight/blob/main/src/AppData/README.md) before the first one is defined.
+Give characters a place in [`AppData/`](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/src/AppData/README.md) before the first one is defined.
 
 ## What we did
 
@@ -14,7 +14,7 @@ Added `src/AppData/Actor/` for heroes, villains, mobs and every other character.
 
 ## Decisions and trade-offs
 
-- **No character data yet.** What a character's file contains is still to be designed. The [character lore](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/lore/characters.md) is a likely starting point.
+- **No character data yet.** What a character's file contains is still to be designed. The [character lore](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/lore/characters.md) is a likely starting point.
 
 ## Pictures and attachments
 

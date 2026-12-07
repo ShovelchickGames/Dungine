@@ -15,7 +15,7 @@ Version 1.0: a studio intro, a title screen and a complete card battle between S
 ## Start the next game with
 
 1. A new repository with the same layout: repo-wide files at the root (`global.json`, `nuget.config`, `.config/dotnet-tools.json`, `.gitignore`, the `.slnx`), the project in `src/`, tests in `tests/`, scripts in `tools/`, and `docs/`.
-2. A copy of [`AGENT.md`](https://github.com/ShovelchickGames/TheKnight/blob/main/AGENT.md) and `agents/`. The "Series conventions" section holds the rules; update it there when one changes.
+2. A copy of [`AGENT.md`](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/AGENT.md) and `agents/`. The "Series conventions" section holds the rules; update it there when one changes.
 3. A new making-of journal from [`_TEMPLATE.md`](_TEMPLATE.md).
 
 ## Engine pieces to reuse

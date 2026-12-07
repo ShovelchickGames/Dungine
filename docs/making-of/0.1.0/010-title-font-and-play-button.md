@@ -12,7 +12,7 @@ Give the title a heavy, blocky look, and offer a way into the game.
 
 - The title changed from Georgia to Arial Black. "KNIGHT" is still 90% of the window width and "THE" is still 30% of its size.
 - Three seconds after the title appears, a "Play" button appears: white lettering on a black block, centred between the bottom of "KNIGHT" and the bottom of the screen.
-- The button image comes from the same script as the title words, [make-title-art.ps1](https://github.com/ShovelchickGames/TheKnight/blob/main/tools/make-title-art.ps1).
+- The button image comes from the same script as the title words, [make-title-art.ps1](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/tools/make-title-art.ps1).
 
 ## Decisions and trade-offs
 

@@ -29,7 +29,7 @@ For libraries, prefer a minimal verified usage example; for games, prioritize th
 
 ## MonoGame repositories
 
-Use [MonoGame Core](Agent-MonoGame-Core.md) to verify framework version, backend and target environment; consult [Content Pipeline](Agent-MonoGame-ContentPipeline.md) for asset build requirements and [Testing, Debugging and Deployment](Agent-MonoGame-TestingDebuggingAndDeployment.md) for supported distribution targets when relevant. Document only the prerequisites and steps the repository actually requires, including MGCB/tool restoration, native dependencies or asset availability if applicable. Distinguish the intended .NET 11/C# 15 baseline from confirmed project settings. Do not imply every backend or platform is supported. Explain missing or separately licensed assets and where users can legitimately obtain them; never invent download locations. Do not introduce game-specific setup details into a non-game README.
+Use [MonoGame Core](MonoGame-Core.agent.md) to verify framework version, backend and target environment; consult [Content Pipeline](MonoGame-ContentPipeline.agent.md) for asset build requirements and [Testing, Debugging and Deployment](MonoGame-TestingDebuggingAndDeployment.agent.md) for supported distribution targets when relevant. Document only the prerequisites and steps the repository actually requires, including MGCB/tool restoration, native dependencies or asset availability if applicable. Distinguish the intended .NET 11/C# 15 baseline from confirmed project settings. Do not imply every backend or platform is supported. Explain missing or separately licensed assets and where users can legitimately obtain them; never invent download locations. Do not introduce game-specific setup details into a non-game README.
 
 ## GitHub presentation and accessibility
 
@@ -55,4 +55,4 @@ Use these as reference entry points when accessible; verify current GitHub behav
 - [GitHub Blog: 5 tips for making your GitHub profile page accessible](https://github.blog/developer-skills/github/5-tips-for-making-your-github-profile-page-accessible/) — apply transferable accessibility principles to repository READMEs, not profile-specific branding requirements.
 - [Awesome README](https://github.com/matiassingers/awesome-readme) — examples of presentation and information architecture; select patterns appropriate to the project.
 
-<!-- 261205 -->
+<!-- 261207 -->

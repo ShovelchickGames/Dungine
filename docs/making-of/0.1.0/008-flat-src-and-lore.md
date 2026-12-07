@@ -16,11 +16,11 @@ Keep the repository simple while there is only one project, and start writing do
 
 | Document | What it holds |
 | --- | --- |
-| [Setting guide](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/lore/README.md) | The premise, proposed tone and opening, and links to the rest. |
-| [Canon record](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/lore/canon.md) | The owner's premise, missing portrait references and open decisions. |
-| [Characters](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/lore/characters.md) | Sir Roderick, Abbazagorath, King Earle and two proposed supporting characters. |
-| [Cravenwest and the mountain](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/lore/cravenwest.md) | Geography, people and customs. |
-| [Story chronology and cards](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/lore/story-and-cards.md) | The order of events and sample card text. |
+| [Setting guide](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/lore/README.md) | The premise, proposed tone and opening, and links to the rest. |
+| [Canon record](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/lore/canon.md) | The owner's premise, missing portrait references and open decisions. |
+| [Characters](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/lore/characters.md) | Sir Roderick, Abbazagorath, King Earle and two proposed supporting characters. |
+| [Cravenwest and the mountain](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/lore/cravenwest.md) | Geography, people and customs. |
+| [Story chronology and cards](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/lore/story-and-cards.md) | The order of events and sample card text. |
 
 ## Decisions and trade-offs
 
@@ -37,4 +37,4 @@ The solution builds from the repository root on Windows with zero warnings or er
 
 ## What's next
 
-Settle the open story decisions in the [canon record](https://github.com/ShovelchickGames/TheKnight/blob/main/docs/lore/canon.md).
+Settle the open story decisions in the [canon record](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/docs/lore/canon.md).

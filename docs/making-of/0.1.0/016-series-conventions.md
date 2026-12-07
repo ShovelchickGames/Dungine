@@ -10,7 +10,7 @@
 
 ## What we did
 
-Added a "Series conventions" section to [`AGENT.md`](https://github.com/ShovelchickGames/TheKnight/blob/main/AGENT.md) covering repository layout, AppData-first design, naming, this journal and shared code. It replaces the shorter data-driven note there.
+Added a "Series conventions" section to [`AGENT.md`](https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/0.1.0-TheKnight/AGENT.md) covering repository layout, AppData-first design, naming, this journal and shared code. It replaces the shorter data-driven note there.
 
 ## Decisions and trade-offs
 
