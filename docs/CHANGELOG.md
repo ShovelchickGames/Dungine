@@ -5,12 +5,21 @@
 
 Newest first. Each entry points to the making-of chapters that tell the story; the full list is in the [making-of index](making-of/README.md).
 
-## Version 0.3.0.0, in development
+## Version 0.3.0.0 (closed 2026-12-08)
 
-> Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; it was numbered 0.2.3.0 at first and became 0.3.0.0 on 2026-12-07, in `src/Dungine.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`. Items are done one at a time and each is checked on screen before the next; see the [roadmap](ROADMAP.md) for the plan and the [release notes](rn/rn0.3.md).
+> Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; it was numbered 0.2.3.0 at first and became 0.3.0.0 the same day, in `src/Dungine.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`. The build had no warnings and all 366 tests passed on 2026-12-08. Much of it has not been checked by hand; see [Known issues](KNOWN-ISSUES.md) and the [release notes](rn/rn0.3.md).
 
 ### Added
 
+- The exit sign throws small red reflections on its square's walls and ceiling that follow the swing ([0.3.0 chapter 037](making-of/0.3.0/037-localized-exit-reflections.md)), later made larger and brighter ([0.3.0 chapter 038](making-of/0.3.0/038-larger-exit-reflections.md)).
+- Four matching stone wall textures, chosen at random for each wall and saved with the floor ([0.3.0 chapter 033](making-of/0.3.0/033-stone-wall-variants.md)).
+- OUT squares have a red EXIT sign that hangs from the ceiling, swings and lights its surroundings ([0.3.0 chapter 031](making-of/0.3.0/031-swinging-exit-sign.md)).
+- Two more styles for the visible two-way door: rectangular oak and steel plate ([0.3.0 chapter 029](making-of/0.3.0/029-dungeon-door-styles.md)).
+- A mode announcer, made by code, speaks when debug or design mode is switched on, in a deep arena style (chapters [016](making-of/0.3.0/016-mode-announcer-voices.md) to [018](making-of/0.3.0/018-arena-announcer-style.md)).
+- Debug and design modes are switched on by clicking spots on the startup screens and last until the game exits; the marker files are gone. A key's tooltip names the door it opens ([0.3.0 chapter 015](making-of/0.3.0/015-intro-hotspots-and-session-modes.md)).
+- A key opens one door: the editor links them, a silver key lies on the floor, and the door stays locked without it ([0.3.0 chapter 013](making-of/0.3.0/013-map-editor-key-door-link.md)).
+- Teleporters are placed as pairs, work both ways and move the party ([0.3.0 chapter 006](making-of/0.3.0/006-map-editor-paired-teleporters.md)).
+- Map editor: tooltips, clickable icons, grid numbers, a floor dropdown, a Chest and new Seal, Pit and Chute art (chapters [003](making-of/0.3.0/003-map-editor-buttons-move-left.md) to [014](making-of/0.3.0/014-map-editor-icon-size-and-chest.md)).
 - Stepping onto a combat square in the dungeon opens the card game against its mob, then returns to the dungeon ([0.3.0 chapter 036](making-of/0.3.0/036-combat-squares-play-a-card-game.md)).
 - The entrance can allow leaving, and can have the hanging exit sign, lit and swinging as set ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
 - A COMPONENTS heading in the map editor's right column, and a light that circles what is selected ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
@@ -49,6 +58,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 - A floor can be at most 32×32 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`), and the map editor's grid and the floors its "+" button inserts are that size (chapters [035](making-of/0.2.3/035-floors-up-to-24.md) and [0.3.0 019](making-of/0.3.0/019-floors-up-to-32.md)).
 - The map editor opens in a 1440×920 window (`windowWidth` and `windowHeight` in its settings) that cannot be resized; closing it puts the window back as it was (chapters [033](making-of/0.2.3/033-the-editors-window.md) and [034](making-of/0.2.3/034-a-fixed-editor-window.md)).
 - Walls, doors and rock block torchlight; Darkness cells, and signs and signposts in them, show only what torches light; the floor and ceiling are drawn cell by cell ([chapter 028](making-of/0.2.3/028-aragorn-starts.md)).
+- The agent instruction files are in `.github/agents/`, and `AGENT.md` is deleted ([0.3.0 chapter 023](making-of/0.3.0/023-agent-files-move.md)).
 - The version is 0.3.0.0 ([0.3.0 chapter 001](making-of/0.3.0/001-version-0-3-0.md)).
 - The title screen shows "Dungine v0.3.0" as one centred line of text in the standard UI font, in place of the title images, and the window's title bar reads "Dungine 0.3.0" (chapters [029](making-of/0.2.3/029-title-screen.md) and [031](making-of/0.2.3/031-plain-title.md)).
 
@@ -63,10 +73,6 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 - The ten floors carried over from the first iteration.
 - The lore documents in `docs/lore/`; the folder stays, empty ([0.3.0 chapter 024](making-of/0.3.0/024-the-lore-is-removed.md)).
 - Elevators: the elevator cells on floors 1 to 9 are ordinary floor, and the `E` cell kind is gone from the floor format and the map editor ([chapter 030](making-of/0.2.3/030-no-more-elevators.md)).
-
-### Planned, in order
-
-Done: walls block torchlight and torches light Darkness cells (confirmed on screen by the owner), the old Elevator cells are removed, the floor list scrolls, the unchecked 0.2.3 work has had its on-screen pass, and the editor saves floors to `src/AppData/`. All five planned items are done.
 
 ## Version 0.2.3.0 (first iteration, closed 2026-12-07)
 

@@ -10,7 +10,7 @@ Use `docs/lore/` for lore documents when authorized. Use this specialist for lor
 
 ## Sources and canon
 
-- Start with the owner's current instructions and approved lore in `docs/lore/`. For existing lore, find the owning entry and check its status before editing.
+- Start with the owner's current instructions and approved lore in `docs/lore/`. For existing lore, find the owning entry and check its status before editing. `docs/lore/` is currently empty (the owner removed its documents on 2026-12-08), so there is no approved lore to start from; do not restore the removed documents unless the owner asks.
 - Consult relevant character files and other shipped game data for names and depictions. Use making-of documents for historical context. A shipped depiction may show what players see without establishing the complete backstory. A historical note describes its own version.
 - Cite the file path and section or data field for established facts. For owner decisions made in conversation, record the date and decision, and link the discussion if a durable link is available. Clearly identify claims that cannot be verified from the available sources.
 - Mark entries or individual claims as **Canon**, **Proposed**, **Open**, or **Superseded**. Promote new material to Canon only with explicit owner approval. Mark a mixed-status page by entry or claim so approved material stays distinguishable from drafts.
@@ -37,4 +37,4 @@ For multiple worlds, identify the calendar or frame of reference for each dated 
 4. Check continuity across names and aliases, chronology, geography, relationships, character knowledge, and setting constraints. Check Markdown links and cross-references. For a canon update, identify related entries affected by the decision and update the authorized ones together.
 5. Report the documents drafted or updated, sources checked, proposed lore awaiting approval, and unresolved contradictions. For review-only requests, report findings without edits.
 
-<!-- 261207 -->
+<!-- 261208 -->

@@ -28,20 +28,20 @@ Dungine is a game from Shovelchick Games, grown from *The Vampire and his Dog*, 
 
 ## Status
 
-Version 0.2.3.0, the first iteration, closed on 2026-12-07. Dungine 0.3.0 is in development in this repository. The game does not have its own story, characters or mechanics yet; what it has is *TheLight*'s engine and content under the new name, and the first game style, a dungeon crawler, with the tools to make its floors.
+Dungine 0.3.0 (version 0.3.0.0) closed on 2026-12-08; the iteration before it closed as 0.2.3.0 on 2026-12-07. The game does not have its own story or characters yet: it runs on *TheLight*'s engine and content, plus the first game style, a dungeon crawler, with the tools to make its floors.
 
 What is new in this game:
 
-- **The dungeon crawler.** The town's well leads to a first-person, grid-based dungeon (floors can be up to 32×32) with textured stone walls, doors, one-way doors and stairs. Count Vorhees and Jeffery walk it with the keys or a gamepad. Messages show on worn wooden signs and signposts, and torches on the walls flicker and light the stone round them. There is nothing to find or fight yet.
-- **The Dungeon Crawler Map Editor**, in Design Mode (click the left torch on the Powered by Dungine startup screen): click the upper-left corner of the dungeon view to open it, and its CLOSE button to go back. It edits the floor files: doors, stairs, light sources, messages, keys, combats, teleporters and more.
+- **The dungeon crawler.** The town's well leads to a first-person, grid-based dungeon (floors can be up to 32×32) with textured stone walls, three door styles, one-way doors, locked doors and keys, teleporters, stairs, an entrance and exits with a swinging EXIT sign, wooden signs and flickering torches. Stepping onto a combat square opens the card game, then returns you to the dungeon. Three floors are in the repository.
+- **The Dungeon Crawler Map Editor**, in Design Mode (click the left torch on the Powered by Dungine startup screen): click the upper-left corner of the dungeon view to open it. It edits floors up to 32×32, floors 1 to 99, with zoom, drag, a mini-map, click-a-square or pick-an-option-first editing, darkness painting and one SAVE for every changed floor.
 - **Title screen buttons:** NEW GAME, LOAD GAME, SETTINGS and QUIT. New Game shows an intro placeholder and then the town; Load Game and Settings are placeholders. Quit, Esc and the window's Close button ask before leaving.
 - **Count Vorhees is the player,** purple and white, with a 40-card Purple and White deck.
 
 What it carries from *TheLight*:
 
 - **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which shows "Dungine v0.3.0" centred in the standard UI font, with the menu buttons below it in the same font.
-- **The card game:** Magic-style combat, the twelve keywords, the card sets in `src/AppData/Set/` and Shards. During a match, Esc and Close ask whether to forfeit. The town does not lead to a match yet.
-- **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `src/AppData/Game/Voices.json`, and a hand-tuned announcer in `src/AppData/Game/Announcer.json`.
+- **The card game:** Magic-style combat, the twelve keywords, the card sets in `src/AppData/Set/` and Shards. During a match, Esc and Close ask whether to forfeit. A match starts from a combat square in the dungeon.
+- **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `src/AppData/Game/Voices.json`, and a hand-tuned arena announcer, which calls out debug and design modes, in `src/AppData/Game/Announcer.json`.
 - **TheLight's town**, as a placeholder: the intro placeholder opens it. Whether this game keeps it is open.
 
 ## Build and run from source
@@ -54,7 +54,7 @@ dotnet test src/Dungine.slnx
 dotnet run --project src/Dungine.csproj
 ```
 
-On 2026-12-07 the build had no warnings and all 296 tests passed (on macOS arm64); see the [making-of](docs/making-of/README.md) for the story. `dotnet publish` makes a self-contained executable with `AppData.pak` beside it; choose the platform with `-r win-x64`, `-r osx-arm64` or `-r osx-x64`.
+On 2026-12-08 the build had no warnings and all 366 tests passed (on macOS arm64); see the [making-of](docs/making-of/README.md) for the story. `dotnet publish` makes a self-contained executable with `AppData.pak` beside it; choose the platform with `-r win-x64`, `-r osx-arm64` or `-r osx-x64`.
 
 ## Where things are
 

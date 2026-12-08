@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 039.
+Numbering starts at 001 for each version. The next free number is 040.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -59,3 +59,4 @@ Numbering starts at 001 for each version. The next free number is 039.
 | 036 | 2026-12-08 | [Combat squares play a card game](036-combat-squares-play-a-card-game.md) | Stepping onto a combat square opens the card board; the dungeon carries on afterwards. |
 | 037 | 2026-12-08 | [Localized exit reflections](037-localized-exit-reflections.md) | Small red patches on walls and ceiling follow the bulb as it swings. |
 | 038 | 2026-12-08 | [Larger exit reflections](038-larger-exit-reflections.md) | The red wall and ceiling patches are wider, taller and brighter. |
+| 039 | 2026-12-08 | [Closing 0.3.0](039-closing-0-3-0.md) | The documents are brought up to date and the iteration closes. |

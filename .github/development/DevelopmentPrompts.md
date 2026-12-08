@@ -2,6 +2,8 @@ Dungine: Development interation prompts
 
 ## Starting a new development iteration
 
+> Switch to Haiku 5.5 for this prompt.
+
 ```text
 We are starting a new development iteration.
 
@@ -10,6 +12,8 @@ We are starting a new development iteration.
 ```
 
 ## Ending a new development iteration
+
+> Switch to Haiku 5.5 for this prompt.
 
 ```text
 We are coming the end of this development iteration.
@@ -22,13 +26,15 @@ We are coming the end of this development iteration.
 - Update the following documentation/information:
   `Dungine/README.md`
   `Dungine/docs/making-of/%VERSION_NUMBER%/*`
-  `DUNGINE/docs/man/*`
+  `Dungine/docs/man/*`
   `Dungine/docs/rn/rn$VERSION_NUMBER%.md`
-  `DUNGINE/docs/CHANGELOG.md`
-  `DUNGINE/docs/KNOWN-ISSUES.md`
+  `Dungine/docs/CHANGELOG.md`
+  `Dungine/docs/KNOWN-ISSUES.md`
 ```
 
 ## Code review
+
+> Switch to Opus 5.5 for this prompt when finalizing a major version (e.g., "0.4.0")
 
 ```text
 Let's do a code review!

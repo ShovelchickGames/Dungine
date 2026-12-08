@@ -1,9 +1,19 @@
 <!-- 261206_code -->
-<!-- 261207_documentation -->
+<!-- 261208_documentation -->
 
 # Dungine: Known issues
 
-Last updated 2026-12-07 (Dungine 0.3.0, in development).
+Last updated 2026-12-08, when Dungine 0.3.0 closed.
+
+## Map editor
+
+- **The window's Close button does not warn about unsaved floor edits.** It asks only whether to leave. CLOSE and Esc do ask about them.
+- **Mac Quit discards unsaved floor edits.** Quit Dungine, Cmd+Q and the Dock's Quit exit at once, without asking.
+- **The mini-map is small.** Its cells are 4 or 5 pixels, so single squares are hard to see, and clicking it does nothing.
+
+## Not checked by hand
+
+Most of 0.3.0 was checked by tests and offscreen pictures, not by playing. Not confirmed on the live screen: the wheel zoom, leaving by an exit, the three door styles, the four wall textures, the EXIT sign and its reflections in motion, the return question at the entrance, the Delete key, and a full card game started from a combat square. Quick-tap clicks were fixed for the likely cause ([chapter 034](making-of/0.3.0/034-quick-taps-and-the-entrance-boxes.md)) and await the owner's check. The announcer is for the owner's ear to judge.
 
 ## Seen only in captured frames
 
@@ -15,22 +25,32 @@ Left as they are by the owner for now: in the editor, long legend labels are dra
 
 ## Dungeon
 
-- **Most cells do nothing in the crawler.** Floors can hold hidden doors, seals, keys, turn directions, combats, special events, warps, pits and chutes, and the editor sets and saves them, but the crawler uses only walls, doors, one-way doors, stairs, messages and torches. Hidden doors act and look like ordinary doors, and in the view a one-way door looks like a two-way one from both sides.
+- **Several cell options do nothing in the crawler.** Hidden doors look and act like ordinary doors, and magic seals, pits, chutes, rotators, chests and special events can be placed and saved but have no effect. In the view a one-way door looks like a two-way one from both sides.
+- **Dungeon fights are basic.** There is no fleeing, each fight starts with full life, and won squares fight again after leaving the dungeon or opening the map editor. Keys held are also forgotten, since nothing is saved.
 - **Torchlight is approximate.** Each wall, floor and ceiling of a cell has one brightness, so the light changes in steps. A torch shows only on a side that is a wall.
 - **A published game outside the source tree keeps its floors to itself**, in the `AppData/` folder it unpacked, which a later version does not refresh.
 - **Floor files left in a build's `AppData/` are no longer read** when there is a source tree; the source's floors are.
 - **Coming back from the editor** makes a new dungeon screen on the same floor and square: the message log starts empty again.
-- The dungeon is a basic interface: nothing to find, fight or open, no map outside debug mode and no saving of where the party is. The party boxes show portraits and names only.
+- The dungeon is a basic interface: no map outside debug mode and no saving of where the party is. The party boxes show portraits and names only.
 
 ## Carried over from TheLight
 
-- **New Game opens TheLight's town**, and the town does not lead to a match. The town, its people and the Zombies, Rats and Bats are *TheLight*'s, kept as placeholders.
+- **New Game opens TheLight's town.** The town, its people and the Zombies, Rats and Bats are *TheLight*'s, kept as placeholders. The only way into a match is a combat square in the dungeon.
 - Count Vorhees, the player, has no voice or lines yet, so clicking his portrait on the board says nothing.
 - Load Game and Settings buttons do nothing. There is no saving yet, so there is nothing to load.
 - The six colour circles beside the player's counters stay dim: nothing lights them yet.
 - The Charm and Relic card types have no rules; no card may use them. Exile and Mulligan are still open.
 - Nobody has listened to the voices as they stand; they were set by reasoning and measurement, not by ear.
 - *TheLight*'s list of town rendering that was never checked live still applies; see its `docs/KNOWN-ISSUES.md`.
+
+## Repository and tests
+
+- The README still shows *The Vampire and his Dog*'s two logos.
+- One card-match test failed once on 2026-12-08 and passed on later runs ([chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
+
+## Deferred
+
+- Comparing the announcer with a neural text-to-speech voice (Kokoro) is on the back burner.
 
 ## Platform
 

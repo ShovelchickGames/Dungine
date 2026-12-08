@@ -1,5 +1,5 @@
 <!-- 261206_code -->
-<!-- 261207_documentation -->
+<!-- 261208_documentation -->
 
 # Dungine: Troubleshooting
 
@@ -25,7 +25,7 @@ On the Powered by Dungine screen (the second startup screen) click the left torc
 
 ## No sound
 
-With no audio device the game stays quiet. Town ambience pauses when the window loses focus. Voices play only when a portrait on the card board is clicked.
+With no audio device the game stays quiet. Town ambience pauses when the window loses focus. Character voices play only when a portrait on the card board is clicked, and the announcer speaks only when debug or design mode is switched on.
 
 ## A voice mispronounces a word
 
@@ -33,11 +33,11 @@ Add the word to `AppData/Game/Pronunciations.json`, spelled out sound by sound (
 
 ## New Game opens the town, not a match
 
-That is how *TheLight* left it, and this game has not changed it yet. See [Known issues](KNOWN-ISSUES.md).
+That is how *TheLight* left it. To play a match, go down the town's well and step onto a combat square. See [Known issues](KNOWN-ISSUES.md).
 
 ## Esc asks a question I did not expect
 
-Esc and the window's Close button ask the screen's own question: exit on the title screen, leave town in the town, forfeit on the card board.
+Esc and the window's Close button ask the screen's own question: exit on the title screen, leave town in the town, leave the dungeon in the dungeon (a fight included). In the map editor, Esc first closes what is open, then asks about unsaved edits; the window's Close button does not. On a Mac, Quit Dungine and Cmd+Q exit without asking.
 
 ## My edits to a floor are not in the project
 

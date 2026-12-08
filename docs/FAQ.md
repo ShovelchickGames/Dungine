@@ -5,15 +5,15 @@
 
 ## What is Dungine?
 
-A game from Shovelchick Games, grown from *The Vampire and his Dog*, game 8 in its series, and built on the engine and content of *TheLight* 0.1.0.0. Its first iteration closed at version 0.2.3.0; the current one is Dungine 0.3.0. See the [README](../README.md).
+A game from Shovelchick Games, grown from *The Vampire and his Dog*, game 8 in its series, and built on the engine and content of *TheLight* 0.1.0.0. Its first iteration closed at version 0.2.3.0, and Dungine 0.3.0 closed on 2026-12-08. See the [README](../README.md).
 
-## Who are the vampire and his dog?
+## What is the story?
 
 Not decided yet.
 
 ## Can I play a match?
 
-The card game works as it did in *TheLight*, but New Game opens *TheLight*'s town, which does not lead to a match. The [manual](man/README.md#the-card-game) shows how to point the game at the board.
+Yes. Step onto a combat square in the dungeon and the card game opens against its mob. The town does not lead to a match. See the [manual](man/README.md#the-card-game).
 
 ## Where is the game's data?
 
@@ -21,7 +21,7 @@ In `src/AppData/`. It defines the game; the source is the engine. See the [AppDa
 
 ## What can I do in the dungeon?
 
-Walk its floors (a blank first floor is made if there is none), and take the stairs and read the signs you add in the map editor. There is nothing to find or fight yet. The [manual](man/README.md#the-dungeon) has the keys.
+Walk its floors, take stairs and exits, pick up keys and open their doors, use teleporters, read signs and fight on combat squares. The [manual](man/README.md#the-dungeon) has the keys.
 
 ## How do I edit the dungeon's floors?
 
