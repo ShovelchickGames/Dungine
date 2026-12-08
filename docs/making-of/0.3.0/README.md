@@ -1,5 +1,5 @@
 <!-- 261207_code -->
-<!-- 261207_documentation -->
+<!-- 261208_documentation -->
 
 # The Making of Dungine 0.3.0
 
@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 019.
+Numbering starts at 001 for each version. The next free number is 020.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -39,3 +39,4 @@ Numbering starts at 001 for each version. The next free number is 019.
 | 016 | 2026-12-07 | [Spoken mode announcements](016-mode-announcer-voices.md) | Debug and design modes announce themselves in two code-made announcer voices, once. |
 | 017 | 2026-12-07 | [One announcer voice](017-one-announcer-voice.md) | Both mode lines are spoken by one hand-tuned formant announcer with a hall echo. |
 | 018 | 2026-12-07 | [An arena announcer style](018-arena-announcer-style.md) | The announcer gains a deep, growling fighting-game style; the earlier voice stays as `Classic`. |
+| 019 | 2026-12-08 | [Floors up to 32×32](019-floors-up-to-32.md) | A floor can be 32×32; the editor grid, the blank floor and floors inserted with "+" follow. |

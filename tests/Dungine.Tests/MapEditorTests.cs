@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261207_documentation
 
 using Dungine.Data;
@@ -22,11 +22,11 @@ public class MapEditorTests
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Validate("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
 
         int most = DungeonLimits.Load(data).MaxFloorSize;
-        Assert.Equal(24, most);
+        Assert.Equal(32, most);
         Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
         Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Dialog.json").Dialogs.Keys);
         BlankFloorSettings blank = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").BlankFloor;
-        Assert.Equal((24, 24), (blank.Width, blank.Height));
+        Assert.Equal((32, 32), (blank.Width, blank.Height));
         Assert.True(blank.Width <= most && blank.Height <= most, "the blank floor does not fit the grid");
     }
 
@@ -71,8 +71,8 @@ public class MapEditorTests
         Assert.Equal(outer.X + settings.GridNumberMargin, grid.X);
         Assert.Equal(outer.Right - settings.GridNumberMargin, grid.Right);
         Assert.True(grid.Y >= settings.GridNumberMargin && grid.Bottom + settings.GridNumberMargin <= settings.WindowHeight);
-        // A 24-cell grid keeps cells big enough for two-digit numbers.
-        Assert.True(grid.Width / 24 >= settings.GridNumberTextFraction * settings.WindowHeight * 2);
+        // A 32-cell grid keeps cells big enough for two-digit numbers.
+        Assert.True(grid.Width / 32 >= settings.GridNumberTextFraction * settings.WindowHeight * 2);
     }
 
     /// <summary>The cells tile the grid exactly, with no gaps or overlaps, even when the grid is not a multiple of 32.</summary>
@@ -237,7 +237,7 @@ public class MapEditorTests
         using var data = new GameData(AppData);
         MapEditorText text = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Text;
         MapEditorInfoText words = text.Info;
-        DungeonFloorFile file = FloorLibrary.Blank(1, "Level 1") with { Warps = [new(new(2, 3), new(7, 8))] };
+        DungeonFloorFile file = FloorLibrary.Blank(1, "Level 1", 20, 20) with { Warps = [new(new(2, 3), new(7, 8))] };
         var editor = FloorEditor.From(file);
         int offset = (24 - editor.Height) / 2, across = (24 - editor.Width) / 2;
 
@@ -329,7 +329,7 @@ public class MapEditorTests
     }
 
     private static int IconSideAt(int width, int height, MapEditorSettings settings) =>
-        MapEditorLayout.Cell(MapEditorLayout.Grid(width, height, settings.GridNumberMargin), 24, 0, 0).Width;
+        MapEditorLayout.Cell(MapEditorLayout.Grid(width, height, settings.GridNumberMargin), 32, 0, 0).Width;
 
     /// <summary>The stairs up stand right of the hidden two-way door's block and the stairs down right of the hidden one-way door's, in its middle line.</summary>
     [Fact]
@@ -353,7 +353,7 @@ public class MapEditorTests
     public void SavedFloorsLoadBackTheSame()
     {
         const string name = "DungeonCrawler/DungeonMap/Floor01.json";
-        DungeonFloorFile floor = FloorLibrary.Blank(1, "Level 1") with { Warps = [new(new(2, 3), new(7, 8))] };
+        DungeonFloorFile floor = FloorLibrary.Blank(1, "Level 1", 20, 20) with { Warps = [new(new(2, 3), new(7, 8))] };
         string json = floor.ToJson();
 
         // Opening the floor in the editor and writing it back changes nothing, teleporters included.

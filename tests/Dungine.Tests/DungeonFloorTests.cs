@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261207_documentation
 
 using Dungine.Rules;
@@ -15,17 +15,17 @@ public class DungeonFloorTests
 
     /// <summary>A floor over the largest size, either way, is refused, naming the file; one at that size is not.</summary>
     [Theory]
-    [InlineData(24, 24, true)]
-    [InlineData(25, 24, false)]
-    [InlineData(24, 25, false)]
+    [InlineData(32, 32, true)]
+    [InlineData(33, 32, false)]
+    [InlineData(32, 33, false)]
     public void FloorsOverTheLargestSizeAreRefused(int width, int height, bool allowed)
     {
         DungeonFloorFile floor = FloorLibrary.Blank(1, "Big", width, height);
 
         if (allowed)
-            floor.Validate("Floor.json", 24);
+            floor.Validate("Floor.json", 32);
         else
-            Assert.Contains("Floor.json", Assert.Throws<InvalidDataException>(() => floor.Validate("Floor.json", 24)).Message);
+            Assert.Contains("Floor.json", Assert.Throws<InvalidDataException>(() => floor.Validate("Floor.json", 32)).Message);
     }
 
     /// <summary>One-way doors pass the party only one way.</summary>

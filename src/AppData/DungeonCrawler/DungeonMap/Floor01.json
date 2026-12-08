@@ -60,7 +60,8 @@
     { "x": 4, "y": 5, "message": "werwer", "comment": "" },
     { "x": 5, "y": 8, "message": ">>>" },
     { "x": 8, "y": 14, "keyDoor": { "x": 10, "y": 8, "side": "West" } },
-    { "x": 18, "y": 14, "magicSeal": true }
+    { "x": 18, "y": 14, "magicSeal": true },
+    { "x": 0, "y": 23, "torches": "SW" }
   ],
   "warps": [
     { "from": { "x": 4, "y": 6 }, "to": { "x": 16, "y": 6 } }

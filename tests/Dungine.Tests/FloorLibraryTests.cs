@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261207_documentation
 
 using Dungine.Data;
@@ -18,7 +18,7 @@ public class FloorLibraryTests
         string root = Directory.CreateTempSubdirectory().FullName;
         string folder = Directory.CreateDirectory(Path.Combine(root, Folder)).FullName;
         foreach (int number in new[] { 1, 2 })
-            File.WriteAllText(Path.Combine(folder, FloorLibrary.FileName(number)), FloorLibrary.Blank(number, FloorLibrary.DefaultName(number)).ToJson());
+            File.WriteAllText(Path.Combine(folder, FloorLibrary.FileName(number)), FloorLibrary.Blank(number, FloorLibrary.DefaultName(number), 20, 20).ToJson());
 
         return (root, new GameData(root));
     }
@@ -27,7 +27,7 @@ public class FloorLibraryTests
     [Fact]
     public void BlankFloorIsValidAndRoundTrips()
     {
-        DungeonFloorFile blank = FloorLibrary.Blank(3, "Level 3");
+        DungeonFloorFile blank = FloorLibrary.Blank(3, "Level 3", 20, 20);
         blank.Validate("blank");
         FloorEditor floor = FloorEditor.From(blank);
         string root = Directory.CreateTempSubdirectory().FullName;
@@ -121,11 +121,11 @@ public class FloorLibraryTests
                 string first = File.ReadAllText(Path.Combine(root, Folder, "Floor01.json"));
                 string second = File.ReadAllText(Path.Combine(root, Folder, "Floor02.json"));
 
-                FloorEntry added = FloorLibrary.Insert(data, Folder, 1);
+                FloorEntry added = FloorLibrary.Insert(data, Folder, 1, 32);
 
                 Assert.Equal(2, added.Number);
                 Assert.Equal(first, File.ReadAllText(Path.Combine(root, Folder, "Floor01.json")));
-                Assert.Equal(FloorLibrary.Blank(2, "Level 2").ToJson(), File.ReadAllText(Path.Combine(root, Folder, "Floor02.json")));
+                Assert.Equal(FloorLibrary.Blank(2, "Level 2", 32, 32).ToJson(), File.ReadAllText(Path.Combine(root, Folder, "Floor02.json")));
                 DungeonFloorFile moved = data.Load<DungeonFloorFile>("Floors/Floor03.json");
                 Assert.Equal((3, "Level 3"), (moved.Floor, moved.Name));
                 Assert.Equal(second.Replace("\"floor\": 2", "\"floor\": 3").Replace("Level 2", "Level 3"), File.ReadAllText(Path.Combine(root, Folder, "Floor03.json")));
@@ -154,7 +154,7 @@ public class FloorLibraryTests
         {
             using (data)
             {
-                Assert.Equal("Floors/Floor03.json", FloorLibrary.Insert(data, Folder, 2).File);
+                Assert.Equal("Floors/Floor03.json", FloorLibrary.Insert(data, Folder, 2, 32).File);
                 Assert.Throws<InvalidDataException>(() => FloorLibrary.Remove(data, Folder, 9));
                 Assert.Equal(3, FloorLibrary.List(data, Folder).Count);
             }

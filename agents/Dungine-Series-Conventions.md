@@ -96,8 +96,8 @@ The game is defined by [`src/AppData/`](../src/AppData/README.md); the source co
 
 - The game will have several styles of play. The first is a first-person, grid-based dungeon crawler: `DungeonScene` in `src/Scenes/`, reached from the dungeon intro (the town's well, then [CONTINUE]). The card board stays in the code for later.
 - Its screen is set in `DungeonCrawler/UI/DungeonCrawlerUI.json` (layout in design pixels of 1280×720, colours, words, keys, party) and its floors in `DungeonCrawler/DungeonMap/Floor<NN>.json` (walls, doors and one-way doors between cells; format in `src/AppData/README.md`; `floor` in `DungeonCrawlerUI.json` names the one the crawler starts on). Movement is `DungeonPosition` in `src/Rules/Dungeon.cs` and the floor is `DungeonFloor` in `src/Rules/DungeonFloor.cs`; the perspective is `DungeonViewGeometry`, which needs only numbers, so both are tested without a graphics device.
-- In a build or publish inside the source tree, the map editor saves floors to `src/AppData/DungeonCrawler/DungeonMap/Floor<NN>.json`. If `Floor01.json` is missing when the dungeon starts, a blank 24×24 floor is created (`blankFloor` in `DungeonCrawlerUI.json`).
-- A floor is at most 24×24 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`). There are no Elevator squares: they were removed.
+- In a build or publish inside the source tree, the map editor saves floors to `src/AppData/DungeonCrawler/DungeonMap/Floor<NN>.json`. If `Floor01.json` is missing when the dungeon starts, a blank 32×32 floor is created (`blankFloor` in `DungeonCrawlerUI.json`).
+- A floor is at most 32×32 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`). There are no Elevator squares: they were removed.
 - The map editor's window is fixed at 1440×920 while it is open (`windowWidth` and `windowHeight` in `DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json`).
 - The genre's well-known games are references for how it plays only: its layout, art and names are this game's own.
 

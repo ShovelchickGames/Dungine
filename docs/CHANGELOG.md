@@ -1,5 +1,5 @@
 <!-- 261206_code -->
-<!-- 261207_documentation -->
+<!-- 261208_documentation -->
 
 # Dungine: Changelog
 
@@ -12,7 +12,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 ### Added
 
 - The map editor's floor list scrolls when the floors do not all fit (more than 24): the mouse wheel over the list, or its scroll bar. The floor on the grid stays in view when floors are inserted or removed ([chapter 037](making-of/0.2.3/037-a-scrolling-floor-list.md)).
-- A blank 24×24 floor 1 is made and saved when the dungeon starts without one; its name and size are `blankFloor` in `DungeonCrawlerUI.json` ([chapter 032](making-of/0.2.3/032-a-blank-first-floor.md)).
+- A blank 32×32 floor 1 is made and saved when the dungeon starts without one; its name and size are `blankFloor` in `DungeonCrawlerUI.json` ([chapter 032](making-of/0.2.3/032-a-blank-first-floor.md)).
 
 ### Changed
 
@@ -23,7 +23,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 - The map editor saves floors to `src/AppData/DungeonCrawler/DungeonMap/`, and the dungeon plays them from there, whenever the game runs from a build or publish inside the source tree; otherwise it uses its own `AppData/` and says so ([chapter 040](making-of/0.2.3/040-floors-in-the-source.md)).
 - The title screen's menu buttons are in the standard UI font ([chapter 036](making-of/0.2.3/036-standard-font-buttons.md)).
 - The "+" and "-" of the editor's floor list are narrower, so the floor names can be read ([chapter 037](making-of/0.2.3/037-a-scrolling-floor-list.md)).
-- A floor can be at most 24×24 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`), and the map editor's grid is that size ([chapter 035](making-of/0.2.3/035-floors-up-to-24.md)).
+- A floor can be at most 32×32 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`), and the map editor's grid and the floors its "+" button inserts are that size (chapters [035](making-of/0.2.3/035-floors-up-to-24.md) and [0.3.0 019](making-of/0.3.0/019-floors-up-to-32.md)).
 - The map editor opens in a 1440×920 window (`windowWidth` and `windowHeight` in its settings) that cannot be resized; closing it puts the window back as it was (chapters [033](making-of/0.2.3/033-the-editors-window.md) and [034](making-of/0.2.3/034-a-fixed-editor-window.md)).
 - Walls, doors and rock block torchlight; Darkness cells, and signs and signposts in them, show only what torches light; the floor and ceiling are drawn cell by cell ([chapter 028](making-of/0.2.3/028-aragorn-starts.md)).
 - The version is 0.3.0.0 ([0.3.0 chapter 001](making-of/0.3.0/001-version-0-3-0.md)).

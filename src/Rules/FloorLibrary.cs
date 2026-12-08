@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Data;
 
@@ -18,9 +18,6 @@ internal sealed record FloorEntry(string File, int Number, string Name);
 /// </summary>
 internal static class FloorLibrary
 {
-    /// <summary>The width and height of a blank floor, in cells.</summary>
-    public const int BlankSize = 20;
-
     /// <summary>The name of the file for a floor number.</summary>
     /// <param name="number">The floor's number.</param>
     /// <returns>The file's name, such as <c>Floor03.json</c>.</returns>
@@ -67,7 +64,7 @@ internal static class FloorLibrary
     /// <param name="width">The number of cells across.</param>
     /// <param name="height">The number of cells down.</param>
     /// <returns>The floor.</returns>
-    public static DungeonFloorFile Blank(int number, string name, int width = BlankSize, int height = BlankSize)
+    public static DungeonFloorFile Blank(int number, string name, int width, int height)
     {
         string[] map = new string[2 * height + 1];
         for (int row = 0; row < map.Length; row++)
@@ -109,16 +106,17 @@ internal static class FloorLibrary
     /// <param name="data">The loader for the AppData files.</param>
     /// <param name="folder">The folder inside AppData.</param>
     /// <param name="after">The number of the floor to insert below; 0 to insert at the top.</param>
+    /// <param name="size">The new floor's width and height, in cells.</param>
     /// <returns>The new floor.</returns>
     /// <exception cref="IOException">A file cannot be written, or a file already has the name a floor would be moved to.</exception>
     /// <exception cref="InvalidDataException">A floor file cannot be read.</exception>
-    public static FloorEntry Insert(GameData data, string folder, int after)
+    public static FloorEntry Insert(GameData data, string folder, int after, int size)
     {
         foreach (FloorEntry entry in List(data, folder).Where(entry => entry.Number > after).OrderByDescending(entry => entry.Number))
             Move(data, folder, entry, entry.Number + 1);
 
         int number = after + 1;
-        DungeonFloorFile blank = Blank(number, DefaultName(number));
+        DungeonFloorFile blank = Blank(number, DefaultName(number), size, size);
         string file = $"{folder}/{FileName(number)}";
         if (File.Exists(data.AssetPath(file)))
             throw new IOException($"{file} is already there.");

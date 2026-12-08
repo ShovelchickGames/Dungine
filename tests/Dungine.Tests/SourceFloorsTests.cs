@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261207_documentation
 
 using Dungine.Data;
@@ -49,7 +49,7 @@ public sealed class SourceFloorsTests : IDisposable
         FloorLibrary.EnsureFirst(data, First, BlankFloor);
         Assert.Equal(24, data.Load<DungeonFloorFile>(First).Width);
         Assert.True(File.Exists(Path.Combine(source, First)));
-        FloorLibrary.Insert(data, Folder, 1);
+        FloorLibrary.Insert(data, Folder, 1, 24);
         Assert.Equal(2, FloorLibrary.List(data, Folder).Count);
         FloorLibrary.Remove(data, Folder, 1);
         Assert.Equal([First], FloorLibrary.List(data, Folder).Select(floor => floor.File));

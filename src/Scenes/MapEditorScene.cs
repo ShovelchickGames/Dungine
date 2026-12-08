@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261207_documentation
 
 using Dungine.Data;
@@ -569,7 +569,7 @@ internal sealed class MapEditorScene : IScene
         int? shown = _editor?.Number;
         try
         {
-            FloorLibrary.Insert(_data, _settings.FloorsFolder, entry.Number);
+            FloorLibrary.Insert(_data, _settings.FloorsFolder, entry.Number, _gridCells);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
         {
