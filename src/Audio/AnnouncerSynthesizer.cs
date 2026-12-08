@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using static Dungine.Audio.SynthesisMath;
 
@@ -70,12 +70,88 @@ internal static class AnnouncerSynthesizer
 
         AnnouncerStyle style = settings.Styles[settings.Style];
         AnnouncerSegment[] segments = [.. words.SelectMany(word => Styled(settings.Words[word], style))];
-        int rate = settings.SampleRate;
+        return Render(segments, style, settings.SampleRate, settings.Volume);
+    }
+
+    /// <summary>Renders story text through the same vocal tract as the mode announcements.</summary>
+    internal static short[] RenderNarration(string text, VoiceProfile voice, VoiceSettings settings, Lexicon lexicon)
+    {
+        // A gentle low-pass softens the close-miked voice. The arena echo and rasp stay off.
+        var style = new AnnouncerStyle(Breath: voice.NoiseFraction, Jitter: voice.Jitter,
+            Drive: 0.65f, EchoMix: 0, EchoSeconds: 0, FormantScale: voice.FormantScale, SpeakerHertz: 3600);
+        var units = new SpeechUnit[LetterToSound.MostUnits(text.Length)];
+        int count = LetterToSound.Translate(text, units, lexicon);
+        ReadOnlySpan<SpeechUnit> speech = units.AsSpan(0, count);
+        var segments = new List<AnnouncerSegment>(count);
+        for (int i = 0; i < count; i++)
+        {
+            SpeechUnit unit = speech[i];
+            if (unit.Kind != UnitKind.Sound)
+            {
+                if (unit.Kind == UnitKind.WordGap && i > 0 && speech[i - 1].Kind == UnitKind.SentenceGap)
+                    continue;
+                bool clause = i > 0 && speech[i - 1].Ending == PhraseEnding.Continue;
+                float gap = unit.Kind == UnitKind.WordGap ? voice.WordGapSeconds
+                    : voice.SentenceGapSeconds * (clause ? 0.45f : 1f);
+                // Join voiced sounds across ordinary word boundaries.
+                if (unit.Kind == UnitKind.WordGap && i > 0 && i + 1 < count
+                    && IsVoiced(speech[i - 1]) && IsVoiced(speech[i + 1]))
+                    continue;
+                if (gap > 0)
+                    segments.Add(new AnnouncerSegment(gap * 1000, BlendMilliseconds: 16));
+                continue;
+            }
+
+            FormantSynthesizer.Phone phone = FormantSynthesizer.PhoneOf(unit.Phoneme);
+            float duration = 1000 * voice.SyllableSeconds * FormantSynthesizer.Lengthening(speech, i);
+            float pitch = FormantSynthesizer.PitchFor(unit, voice);
+            float level = phone.Voicing * phone.Loudness;
+            if (LetterToSound.IsVowel(unit.Phoneme))
+            {
+                // Reduced syllables sit closer to a quiet schwa. Stress comes from both level and pitch.
+                if (unit.Stress == SpeechStress.Reduced)
+                {
+                    phone = phone with
+                    {
+                        First = float.Lerp(phone.First, 500, 0.35f),
+                        Second = float.Lerp(phone.Second, 1500, 0.35f),
+                    };
+                    level *= 0.72f;
+                }
+                else if (unit.Stress == SpeechStress.Normal)
+                {
+                    level *= 0.90f;
+                }
+            }
+
+            // One broad rise and fall per phrase keeps the contour from stepping up on every stressed word.
+            pitch *= 1 + 0.09f * MathF.Sin(MathF.PI * unit.PhraseProgress);
+            level *= 1 - 0.12f * unit.PhraseProgress;
+            float closure = duration * phone.Closed;
+            float nasal = unit.Phoneme is Phoneme.M or Phoneme.N or Phoneme.NG ? 450 : 0;
+            if (closure > 0)
+                segments.Add(new AnnouncerSegment(closure, BlendMilliseconds: 12, Pitch: pitch, Voice: 0.10f * level));
+
+            segments.Add(new AnnouncerSegment(duration - closure, phone.Glide * 1000, pitch,
+                phone.First * voice.FormantScale, phone.Second * voice.FormantScale, phone.Third * voice.FormantScale,
+                level, phone.Hiss * voice.ConsonantNoiseScale, phone.HissHertz, nasal));
+        }
+
+        return Render([.. segments], style, settings.SampleRate, settings.Volume * voice.Volume);
+    }
+
+    /// <summary>Checks whether a speech unit can carry voicing across a word boundary.</summary>
+    private static bool IsVoiced(SpeechUnit unit) =>
+        unit.Kind == UnitKind.Sound && FormantSynthesizer.PhoneOf(unit.Phoneme) is { Voicing: > 0, Closed: 0 };
+
+    /// <summary>Runs a prepared score through the vocal tract and applies its playback style.</summary>
+    private static short[] Render(AnnouncerSegment[] segments, AnnouncerStyle style, int rate, float volume)
+    {
         int spoken = segments.Sum(segment => Samples(segment.Milliseconds, rate));
         float tail = style.EchoSeconds + (style.SlapMix > 0 ? 3 * style.SlapMilliseconds / 1000 : 0);
         var sound = new float[spoken + (int)(tail * rate)];
         Speak(style, rate, segments, sound.AsSpan(0, spoken));
-        Finish(style, rate, settings.Volume, sound);
+        Finish(style, rate, volume, sound);
 
         var samples = new short[sound.Length];
         for (int i = 0; i < sound.Length; i++)

@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261205_documentation
 
 using static Dungine.Audio.SynthesisMath;
@@ -382,6 +382,7 @@ internal static class FormantSynthesizer
             float step = 1 - MathF.Exp(-1 / (MathF.Max(target.Glide, 0.001f) * sampleRate));
             float scale = voice.FormantScale;
             float breathLevel = voice.NoiseFraction * BreathShare;
+            float consonantGain = HissMakeUp * voice.ConsonantNoiseScale;
             float jitter = voice.Jitter;
             int closed = (int)(target.Closed * destination.Length);
             float progressStep = 1f / destination.Length;
@@ -429,7 +430,7 @@ internal static class FormantSynthesizer
                 float vowelSound = VowelMakeUp * (_first.Next(source) + SecondWeight * _second.Next(source) + ThirdWeight * _third.Next(source)
                     + FourthWeight * _fourth.Next(source) + FifthWeight * _fifth.Next(source));
                 _noise = NextNoise(_noise);
-                float hiss = HissMakeUp * _hissAmount * _hiss.Next(NoiseFrom(_noise));
+                float hiss = consonantGain * _hissAmount * _hiss.Next(NoiseFrom(_noise));
                 destination[i] = (short)MathF.Round(MathF.Tanh(vowelSound + hiss) * level * short.MaxValue);
             }
         }

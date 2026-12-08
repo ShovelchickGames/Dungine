@@ -86,7 +86,7 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
             SceneId.StudioIntro => new StudioIntroScene(device, data, Next),
             SceneId.DungineIntro => new DungineIntroScene(device, data, Next),
             SceneId.Title => new TitleScene(device, data, Next),
-            SceneId.Intro => new PlaceholderScene(device, data, "Game/Intro/Intro.json", Next),
+            SceneId.Intro => new DudeburgIntroScene(device, data, Next),
             SceneId.Town => new TownScene(device, data, EnterDungeon),
             SceneId.Board => new GameBoardScene(device, data),
             _ => throw new InvalidDataException($"Game/Flow.json names an unknown screen: {flow.Scenes[index]}."),

@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261207_documentation
 
 using Dungine.Data;
@@ -24,7 +24,7 @@ public class TitleMenuTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         TitleSettings title = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
 
-        Assert.Equal("Dungine v0.3.0", title.Title);
+        Assert.Equal("Dungine v0.3.1", title.Title);
         Assert.Equal("Game/Fonts/UiFont.json", title.TitleFont);
         Assert.InRange(title.TitleHeightFraction, 0.05f, 0.3f);
         Assert.InRange(title.MaxTitleWidthFraction, 0.5f, 1f);

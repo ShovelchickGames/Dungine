@@ -227,7 +227,7 @@ internal sealed record MenuButtonsSettings(
     string Font, float DelaySeconds, float HeightFraction, float MaxSpaceFraction, float GapFraction,
     float MaxRowWidthFraction, Color Fill, Color TextColor, MenuButton[] Buttons);
 
-/// <summary>A screen that holds a line of words and a button, until the real screen is made: Game/Intro/Intro.json and Game/DungeonIntro/DungeonIntro.json.</summary>
+/// <summary>A placeholder with a line of words and a button, used by Game/DungeonIntro/DungeonIntro.json.</summary>
 /// <param name="Font">The font file of the words.</param>
 /// <param name="Message">The words shown in the middle of the window.</param>
 /// <param name="BackgroundColor">The window's colour.</param>

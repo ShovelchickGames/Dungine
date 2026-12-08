@@ -5,6 +5,12 @@
 
 Newest first. Each entry points to the making-of chapters that tell the story; the full list is in the [making-of index](making-of/README.md).
 
+## Version 0.3.1.0 (opened 2026-12-08)
+
+### Changed
+
+- The version is 0.3.1.0; the title screen reads "Dungine v0.3.1" and the title bar "Dungine 0.3.1" ([0.3.1 chapter 001](making-of/0.3.1/001-opening-0-3-1.md)).
+
 ## Version 0.3.0.0 (closed 2026-12-08)
 
 > Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; it was numbered 0.2.3.0 at first and became 0.3.0.0 the same day, in `src/Dungine.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`. The build had no warnings and all 366 tests passed on 2026-12-08. Much of it has not been checked by hand; see [Known issues](KNOWN-ISSUES.md) and the [release notes](rn/rn0.3.md).

@@ -21,6 +21,7 @@ The series began with *The Knight*, a simple card game. Each game has been its o
 | 0.2.2 | The Vampire and his Dog (its iteration closed as version 0.2.3.0) | 2026-12-06 to 2026-12-07 | [The Making of The Vampire and his Dog](0.2.2/README.md) |
 | 0.2.3 | Dungine: Aragorn | 2026-12-07 | [The Making of Dungine: Aragorn](0.2.3/README.md) |
 | 0.3.0 | Dungine | 2026-12-07 to 2026-12-08 | [The Making of Dungine 0.3.0](0.3.0/README.md) |
+| 0.3.1 | Dungine | 2026-12-08 onward | [The Making of Dungine 0.3.1](0.3.1/README.md) |
 
 ## Future versions
 

@@ -3,6 +3,25 @@
   "volume": 0.6,
   "captionLingerSeconds": 1.5,
   "voices": {
+    "DudeburgNarrator": {
+      "engine": "Formant",
+      "formantScale": 0.94,
+      "basePitchHertz": 108,
+      "pitchVariance": 0.026,
+      "waveform": "Sawtooth",
+      "syllableSeconds": 0.074,
+      "wordGapSeconds": 0.026,
+      "sentenceGapSeconds": 0.48,
+      "vowelStrength": 0.85,
+      "noiseFraction": 0,
+      "glide": 0.08,
+      "volume": 0.92,
+      "seed": 31,
+      "declination": 0.19,
+      "accent": 0.13,
+      "jitter": 0.005,
+      "consonantNoiseScale": 0.045
+    },
     "Zombie": {
       "engine": "Formant",
       "formantScale": 0.85,

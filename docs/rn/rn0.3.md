@@ -3,7 +3,11 @@
 
 # Dungine: Version 0.3 release notes
 
-The story is in the making-of ([0.3.0](../making-of/0.3.0/README.md), and [0.2.3](../making-of/0.2.3/README.md) for the work before it); the list of changes is in the [changelog](../CHANGELOG.md).
+The story is in the making-of ([0.3.1](../making-of/0.3.1/README.md), [0.3.0](../making-of/0.3.0/README.md), and [0.2.3](../making-of/0.2.3/README.md) for the work before it); the list of changes is in the [changelog](../CHANGELOG.md).
+
+## Version 0.3.1.0 (in progress)
+
+Opened on 2026-12-08. The title screen reads "Dungine v0.3.1" and the title bar "Dungine 0.3.1".
 
 ## Version 0.3.0.0 (2026-12-08)
 

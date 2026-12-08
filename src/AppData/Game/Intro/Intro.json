@@ -1,10 +1,10 @@
 {
+  "script": "DungeonCrawler/Town/Intro/Narrator.md",
   "font": "Game/Fonts/UiFont.json",
-  "message": "INTRO PLACEHOLDER",
-  "backgroundColor": "#000000",
+  "title": "Dudeburg",
+  "skipText": "[SKIP]",
+  "backgroundColor": "#13110F",
   "textColor": "#F0EADB",
-  "messageHeightFraction": 0.07,
-  "buttonText": "[CONTINUE]",
-  "buttonHeightFraction": 0.05,
-  "buttonBottomFraction": 0.08
+  "headingColor": "#D9B986",
+  "voice": "DudeburgNarrator"
 }

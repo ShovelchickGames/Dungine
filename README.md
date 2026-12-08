@@ -5,7 +5,7 @@
 
   <h1>Dungine</h1>
 
-  <h4>Dungine v0.3.0</h4>
+  <h4>Dungine v0.3.1</h4>
 
 </div>
 
@@ -28,7 +28,7 @@ Dungine is a game from Shovelchick Games, grown from *The Vampire and his Dog*, 
 
 ## Status
 
-Dungine 0.3.0 (version 0.3.0.0) closed on 2026-12-08; the iteration before it closed as 0.2.3.0 on 2026-12-07. The game does not have its own story or characters yet: it runs on *TheLight*'s engine and content, plus the first game style, a dungeon crawler, with the tools to make its floors.
+Dungine 0.3.1 (version 0.3.1.0) opened on 2026-12-08, after 0.3.0 closed that day; the iteration before it closed as 0.2.3.0 on 2026-12-07. The game does not have its own story or characters yet: it runs on *TheLight*'s engine and content, plus the first game style, a dungeon crawler, with the tools to make its floors.
 
 What is new in this game:
 
@@ -39,7 +39,7 @@ What is new in this game:
 
 What it carries from *TheLight*:
 
-- **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which shows "Dungine v0.3.0" centred in the standard UI font, with the menu buttons below it in the same font.
+- **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which shows "Dungine v0.3.1" centred in the standard UI font, with the menu buttons below it in the same font.
 - **The card game:** Magic-style combat, the twelve keywords, the card sets in `src/AppData/Set/` and Shards. During a match, Esc and Close ask whether to forfeit. A match starts from a combat square in the dungeon.
 - **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `src/AppData/Game/Voices.json`, and a hand-tuned arena announcer, which calls out debug and design modes, in `src/AppData/Game/Announcer.json`.
 - **TheLight's town**, as a placeholder: the intro placeholder opens it. Whether this game keeps it is open.
