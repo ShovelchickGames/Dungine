@@ -104,6 +104,8 @@
   "leftColumnTextColor": "#2A211C",
   "tooltipColor": "#F0EADB",
   "tooltipTextColor": "#2A211C",
+  "iconOutlineColor": "#000000",
+  "compassPerRow": 2,
   "infoLines": 7,
   "panelTextFraction": 0.64,
   "selectedColor": "#C9A24B",

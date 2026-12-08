@@ -256,7 +256,7 @@ public class MapEditorTests
         using var data = new GameData(AppData);
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
         Rectangle area = MapEditorLayout.OptionsArea(width, height, settings.InfoLines * height * settings.InfoTextFraction * 1.3f);
-        (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.Text.Panel);
+        (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.Text.Panel, settings.CompassPerRow);
 
         Assert.True(rowHeight >= 12, $"a line of the options is only {rowHeight} pixels high");
         Assert.True(area.Right <= width && area.Bottom <= height && area.Width > 200);
@@ -276,7 +276,7 @@ public class MapEditorTests
         });
         // Every icon has a tooltip, and the options that are clicked on their icon have no tick box of their own.
         Assert.All(widgets.Where(widget => widget.Icon is not null), widget => Assert.True(settings.Text.Tooltips.ContainsKey(widget.Icon!.Key), widget.Icon!.Key));
-        string[] clicked = [FloorOptions.StairsUp, FloorOptions.StairsDown, FloorOptions.Teleporter, FloorOptions.Darkness, FloorOptions.MagicSeal, FloorOptions.Pit, FloorOptions.Chute, FloorOptions.RotatorClockwise,
+        string[] clicked = [FloorOptions.Inaccessible, FloorOptions.StairsUp, FloorOptions.StairsDown, FloorOptions.Teleporter, FloorOptions.Darkness, FloorOptions.MagicSeal, FloorOptions.Pit, FloorOptions.Chute, FloorOptions.RotatorClockwise,
             FloorOptions.RotatorCounterClockwise, FloorOptions.Key, FloorOptions.Combat];
         Assert.All(clicked, option =>
         {
@@ -286,12 +286,20 @@ public class MapEditorTests
         // Each side of a light source has room beside its box for its letter, as the doors' sides do.
         PanelWidget[] lights = [.. widgets.Where(widget => widget.Option.StartsWith(FloorOptions.LightSource + ":"))];
         Assert.Equal(4, lights.Length);
-        Assert.All(lights, widget => Assert.True(widget.Area.Width >= 1.4 * rowHeight));
-        // Each line starts with its icon, and the window's options take exactly the lines set aside for them.
-        Assert.All(widgets.GroupBy(widget => widget.Area.Y), line => Assert.Equal(PanelWidgetKind.Icon, line.First().Kind));
-        Assert.Equal(MapEditorLayout.OptionRows, widgets.Select(widget => widget.Area.Y).Distinct().Count());
-        // Every door option is offered for each of the four sides.
-        Assert.Equal(16, widgets.Count(widget => widget.Option.Contains(':') && widget.Option.Split(':')[0] is "door" or "hdoor" or "oneway" or "honeway"));
+        Assert.All(lights, widget => Assert.True(widget.Area.Width >= rowHeight));
+        // Pit, chute and both rotators share a line, and the window's options take exactly the lines set aside for them.
+        string[] together = [FloorOptions.Pit, FloorOptions.Chute, FloorOptions.RotatorClockwise, FloorOptions.RotatorCounterClockwise];
+        Assert.Single(widgets.Where(widget => together.Contains(widget.Option)).Select(widget => widget.Area.Y).Distinct());
+        Assert.Equal(MapEditorLayout.OptionRows(settings.CompassPerRow), widgets.Select(widget => widget.Area.Y).Distinct().Count());
+        // Each compass has its north box above its icon's column, south below, west left and east right.
+        Assert.All([FloorOptions.VisibleDoor, FloorOptions.HiddenDoor, FloorOptions.VisibleOneWay, FloorOptions.HiddenOneWay, FloorOptions.LightSource], kind =>
+        {
+            Rectangle Side(Facing side) => widgets.Single(widget => widget.Option == FloorOptions.ForSide(kind, side)).Area;
+            Rectangle north = Side(Facing.North), east = Side(Facing.East), south = Side(Facing.South), west = Side(Facing.West);
+            Assert.Equal(north.X, south.X);
+            Assert.Equal(west.Y, east.Y);
+            Assert.True(north.Bottom <= west.Y && west.Bottom <= south.Y && west.Right <= north.X && north.Right <= east.X);
+        });
     }
 
     /// <summary>A floor written with ToJson and saved is loaded again as the same floor.</summary>

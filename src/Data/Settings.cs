@@ -467,6 +467,8 @@ internal sealed record DungeonKeys(
 /// <param name="DimTextColor">The floor's name and the cell information.</param>
 /// <param name="LeftColumnColor">The background of the space left of the grid (off-white).</param>
 /// <param name="LeftColumnTextColor">The words on the left column's background: the message and the floors not shown.</param>
+/// <param name="IconOutlineColor">The 1-pixel outline round each icon of the options.</param>
+/// <param name="CompassPerRow">How many compass blocks (an icon with its N, E, S and W tick boxes round it) stand side by side in the options; 1 or more.</param>
 /// <param name="TooltipColor">The box of a tooltip.</param>
 /// <param name="TooltipTextColor">The words of a tooltip.</param>
 internal sealed record MapEditorSettings(
@@ -476,7 +478,7 @@ internal sealed record MapEditorSettings(
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
     Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color RightColumnColor, Color LeftColumnTextColor,
-    Color TooltipColor, Color TooltipTextColor)
+    Color TooltipColor, Color TooltipTextColor, Color IconOutlineColor, int CompassPerRow)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -484,6 +486,8 @@ internal sealed record MapEditorSettings(
     /// <exception cref="InvalidDataException">A count or fraction is out of range.</exception>
     public MapEditorSettings Validate(string file)
     {
+        if (CompassPerRow is < 1 or > 3)
+            throw new InvalidDataException($"{file}: \"compassPerRow\" must be from 1 to 3.");
         if (WindowWidth < 640 || WindowHeight < 480)
             throw new InvalidDataException($"{file}: \"windowWidth\" and \"windowHeight\" must be at least 640 and 480.");
         if (ButtonWidthFraction is <= 0 or > 1 || ButtonHeightFraction is <= 0 or > 0.5f

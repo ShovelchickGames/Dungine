@@ -127,7 +127,7 @@ internal sealed class MapEditorScene : IScene
 
     /// <summary>The widgets of the options for the selected cell, and the height of one line of them.</summary>
     private (List<PanelWidget> Widgets, int RowHeight) Options => MapEditorLayout.PanelWidgets(
-        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight, _settings.InfoLines * InfoLineHeight), _settings.Text.Panel);
+        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight, _settings.InfoLines * InfoLineHeight), _settings.Text.Panel, _settings.CompassPerRow);
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
@@ -810,7 +810,7 @@ internal sealed class MapEditorScene : IScene
             {
                 case PanelWidgetKind.Icon:
                     int iconSide = Math.Max(2, Math.Min((int)(rowHeight * 0.8f), widget.Area.Width));
-                    var swatch = new Rectangle(widget.Area.X + 2, widget.Area.Center.Y - iconSide / 2, iconSide, iconSide);
+                    var swatch = new Rectangle(widget.Area.Center.X - iconSide / 2, widget.Area.Center.Y - iconSide / 2, iconSide, iconSide);
                     _art.Rect(_sprites, swatch, _settings.GridColor);
                     if (widget.Icon!.Tile != EditorTile.Empty)
                         _art.DrawSwatchTile(_sprites, swatch, widget.Icon.Tile);
@@ -825,6 +825,9 @@ internal sealed class MapEditorScene : IScene
                         else if (_prompt is null && swatch.Contains(_pointer))
                             _rounded.Outline(_sprites, swatch, 0, 2, _settings.HoverColor);
                     }
+
+                    // The thin outline goes last, so it stays on the edge over the selected and hover outlines.
+                    _rounded.Outline(_sprites, swatch, 0, 1, _settings.IconOutlineColor);
 
                     break;
                 case PanelWidgetKind.Check:
@@ -1245,21 +1248,32 @@ internal static class MapEditorLayout
     /// <summary>The least width, in the weights of a line's widgets, a line is shared over, so an icon with no tick box does not stretch across the panel.</summary>
     private const float IconRowWeight = 4.6f;
 
+    /// <summary>The compass blocks: the four kinds of door and the light source.</summary>
+    private const int CompassBlocks = 5;
+
+    /// <summary>The lines of the options that are not part of a compass block.</summary>
+    private const int PlainRows = 11;
+
     /// <summary>The number of lines the options for a cell take.</summary>
-    public const int OptionRows = 18;
+    /// <param name="compassPerRow">How many compass blocks stand side by side.</param>
+    /// <returns>Three lines for each row of compass blocks, and the other lines.</returns>
+    public static int OptionRows(int compassPerRow) => 3 * ((CompassBlocks + compassPerRow - 1) / compassPerRow) + PlainRows;
 
     /// <summary>
-    /// Lays out the options for a cell, one line to each: its icon, then its tick boxes. The four kinds of door and the light
-    /// source have a tick box for each side, the others one tick box, and a message, comment, key, combat and teleporter a
-    /// text box or list as well. The darkness, magic seal, pit, chute, rotators, key and combat have no tick box: their icon is clicked. The lines share the height of the area equally.
+    /// Lays out the options for a cell. The four kinds of door and the light source are a compass: the icon in the middle, with
+    /// the tick boxes of north above it, south below it, west left of it and east right of it, and <paramref name="compassPerRow"/>
+    /// of them side by side. The other lines are one icon, or several, then any tick box, text box or list. The stairs, darkness,
+    /// magic seal, inaccessible, pit, chute, rotators, key, combat and teleporter have no tick box: their icon is clicked.
+    /// The lines share the height of the area equally.
     /// </summary>
     /// <param name="area">The area for the options.</param>
     /// <param name="words">The words on them.</param>
+    /// <param name="compassPerRow">How many compass blocks stand side by side.</param>
     /// <returns>The widgets, and the height of one line.</returns>
-    public static (List<PanelWidget> Widgets, int RowHeight) PanelWidgets(Rectangle area, MapEditorPanelText words)
+    public static (List<PanelWidget> Widgets, int RowHeight) PanelWidgets(Rectangle area, MapEditorPanelText words, int compassPerRow)
     {
         var widgets = new List<PanelWidget>();
-        int rowHeight = Math.Max(1, area.Height / OptionRows);
+        int rowHeight = Math.Max(1, area.Height / OptionRows(compassPerRow));
         int row = 0;
 
         void Row(params (PanelWidgetKind Kind, string Option, string Label, float Weight, PanelIcon? Icon)[] parts)
@@ -1287,8 +1301,39 @@ internal static class MapEditorLayout
         (PanelWidgetKind, string, string, float, PanelIcon?) Box(PanelWidgetKind kind, string option, float weight) =>
             (kind, option, "", weight, null);
 
-        void Sides(PanelIcon icon, string kind) =>
-            Row([Icon(icon), .. Enum.GetValues<Facing>().Select(side => Check(FloorOptions.ForSide(kind, side), words.SideOf(side)))]);
+        var pending = new List<(PanelIcon Icon, string Kind)>();
+
+        // Compass blocks wait until a row of them is full, then are laid out three lines high, side by side.
+        void Sides(PanelIcon icon, string kind)
+        {
+            pending.Add((icon, kind));
+            if (pending.Count == compassPerRow)
+                FlushCompass();
+        }
+
+        void FlushCompass()
+        {
+            if (pending.Count == 0)
+                return;
+
+            const float gap = 0.5f;
+            float unit = area.Width / (compassPerRow * 3 + (compassPerRow - 1) * gap);
+            int y = area.Y + row * rowHeight;
+            for (int block = 0; block < pending.Count; block++)
+            {
+                (PanelIcon icon, string kind) = pending[block];
+                int x = area.X + (int)(block * 3 * unit + block * gap * unit);
+                Rectangle Slot(int column, int line) => new(x + (int)(column * unit), y + line * rowHeight, (int)unit, rowHeight);
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.North), words.SideOf(Facing.North), Slot(1, 0), null));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.West), words.SideOf(Facing.West), Slot(0, 1), null));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Icon, "", "", Slot(1, 1), icon));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.East), words.SideOf(Facing.East), Slot(2, 1), null));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.South), words.SideOf(Facing.South), Slot(1, 2), null));
+            }
+
+            pending.Clear();
+            row += 3;
+        }
 
         PanelIcon Tile(string key, EditorTile tile) => new(key, tile);
 
@@ -1296,14 +1341,15 @@ internal static class MapEditorLayout
         Sides(new PanelIcon("hiddenDoor", EditorTile.Empty, DungeonEdge.Door, true), FloorOptions.HiddenDoor);
         Sides(new PanelIcon("visibleOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth), FloorOptions.VisibleOneWay);
         Sides(new PanelIcon("hiddenOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth, true), FloorOptions.HiddenOneWay);
-        Row(Icon(Tile("stairsUp", EditorTile.StairsUp), FloorOptions.StairsUp), Icon(Tile("stairsDown", EditorTile.StairsDown), FloorOptions.StairsDown));
+        FlushCompass();
         Sides(Tile("lightSource", EditorTile.LightSource), FloorOptions.LightSource);
+        FlushCompass();
+        Row(Icon(Tile("stairsUp", EditorTile.StairsUp), FloorOptions.StairsUp), Icon(Tile("stairsDown", EditorTile.StairsDown), FloorOptions.StairsDown));
         Row(Icon(Tile("darkness", EditorTile.Darkness), FloorOptions.Darkness));
         Row(Icon(Tile("magicSeal", EditorTile.MagicSeal), FloorOptions.MagicSeal));
-        Row(Icon(Tile("inaccessible", EditorTile.Inaccessible)), Check(FloorOptions.Inaccessible));
-        Row(Icon(Tile("pit", EditorTile.Pit), FloorOptions.Pit));
-        Row(Icon(Tile("chute", EditorTile.Chute), FloorOptions.Chute));
-        Row(Icon(Tile("rotatorClockwise", EditorTile.RotatorClockwise), FloorOptions.RotatorClockwise),
+        Row(Icon(Tile("inaccessible", EditorTile.Inaccessible), FloorOptions.Inaccessible));
+        Row(Icon(Tile("pit", EditorTile.Pit), FloorOptions.Pit), Icon(Tile("chute", EditorTile.Chute), FloorOptions.Chute),
+            Icon(Tile("rotatorClockwise", EditorTile.RotatorClockwise), FloorOptions.RotatorClockwise),
             Icon(Tile("rotatorCounterClockwise", EditorTile.RotatorCounterClockwise), FloorOptions.RotatorCounterClockwise));
         Row(Icon(Tile("messageSign", EditorTile.Message)), Icon(Tile("messagePost", EditorTile.MessagePost)), Check(FloorOptions.Message, "", 1), Box(PanelWidgetKind.Text, FloorOptions.Message, 4));
         Row(Icon(Tile("comment", EditorTile.Comment)), Check(FloorOptions.Comment, "", 1.4f), Box(PanelWidgetKind.Text, FloorOptions.Comment, 4));
