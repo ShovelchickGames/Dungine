@@ -119,7 +119,6 @@
     "doorColor": "#E02020",
     "hiddenDoorColor": "#2F6BFF",
     "twoWayLength": 13.5,
-    "oneWayLength": 6,
     "arrowheadLength": 4.5,
     "arrowheadHalfWidth": 3,
     "stairsColor": "#A8F0A8",

@@ -276,8 +276,8 @@ internal sealed class MapEditorArt : IDisposable
 
     /// <summary>
     /// Draws one edge of a cell on its boundary line. A wall is a bright line. A door is the same line with its middle
-    /// half in the door's colour, and across that middle a short line with an arrowhead at each end for a two-way door or
-    /// one arrowhead, the way the door opens, for a one-way door; a hidden door is in another colour.
+    /// half in the door's colour, and across that middle a line of the same length with an arrowhead at each end for a two-way
+    /// door or at one end, the way the door opens, for a one-way door; a hidden door is in another colour.
     /// </summary>
     /// <param name="sprites">A sprite batch that has begun.</param>
     /// <param name="start">The top left end of the edge.</param>
@@ -329,7 +329,8 @@ internal sealed class MapEditorArt : IDisposable
         // A door opens through its edge; if the file says otherwise, the arrow still crosses the line.
         float side = Vector2.Dot(opens, across);
         Vector2 direction = side == 0 ? across : across * MathF.Sign(side);
-        float reach = _art.OneWayLength * _scale / 2;
+        float reach = _art.TwoWayLength * _scale / 2;
+        // The line and arrowhead are the two-way door's, with the arrowhead at one end only.
         Line(sprites, centre - direction * reach, centre + direction * reach, width, door);
         Arrowhead(sprites, centre + direction * reach, direction, door);
     }

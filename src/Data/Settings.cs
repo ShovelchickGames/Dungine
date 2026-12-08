@@ -520,7 +520,6 @@ internal sealed record MapEditorSettings(
 /// <param name="DoorColor">A visible door.</param>
 /// <param name="HiddenDoorColor">A hidden door.</param>
 /// <param name="TwoWayLength">The length of the line across a two-way door.</param>
-/// <param name="OneWayLength">The length of the line across a one-way door.</param>
 /// <param name="ArrowheadLength">The length of an arrowhead on a door.</param>
 /// <param name="ArrowheadHalfWidth">Half the width of an arrowhead on a door.</param>
 /// <param name="StairsColor">The tile of stairs.</param>
@@ -559,7 +558,7 @@ internal sealed record MapEditorSettings(
 /// <param name="ChipFraction">The size of the chips, which show what else is noted on a cell, as a part of the cell.</param>
 internal sealed record MapEditorArtSettings(
     int ReferenceHeight, int LineWidth, Color WallColor, float DoorWhiteFraction, Color DoorColor, Color HiddenDoorColor,
-    float TwoWayLength, float OneWayLength, float ArrowheadLength, float ArrowheadHalfWidth, Color StairsColor,
+    float TwoWayLength, float ArrowheadLength, float ArrowheadHalfWidth, Color StairsColor,
     Color StairsArrowColor, Color PitColor, Color PitSymbolColor,
     string PitSymbol, string ChuteSymbol, Color InaccessibleColor, Color DarknessColor, Color RotatorColor, Color RotatorSymbolColor,
     Color NoteColor, Color LetterColor, string CommentLetter, Color KeyColor, Color KeyIconColor,

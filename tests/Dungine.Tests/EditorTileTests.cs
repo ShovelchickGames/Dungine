@@ -98,7 +98,6 @@ public class EditorTileTests
         Assert.Equal(25, art.DoorWhiteFraction * 100, 3);
         // The door arrows are 50% larger than the first spec's 9 and 4 pixels, and 3 by 2 for the arrowheads.
         Assert.Equal(13.5f, art.TwoWayLength);
-        Assert.Equal(6f, art.OneWayLength);
         Assert.Equal(4.5f, art.ArrowheadLength);
         Assert.Equal(3f, art.ArrowheadHalfWidth);
         Assert.Equal(Color.Black, art.InaccessibleColor);

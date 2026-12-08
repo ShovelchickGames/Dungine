@@ -313,8 +313,26 @@ public class MapEditorTests
             Rectangle north = Side(Facing.North), east = Side(Facing.East), south = Side(Facing.South), west = Side(Facing.West);
             Assert.Equal(north.X, south.X);
             Assert.Equal(west.Y, east.Y);
+            Assert.Equal(north.Center.X, south.Center.X);
             Assert.True(north.Bottom <= west.Y && west.Bottom <= south.Y && west.Right <= north.X && north.Right <= east.X);
         });
+    }
+
+    /// <summary>The stairs up stand right of the hidden two-way door's block and the stairs down right of the hidden one-way door's, in its middle line.</summary>
+    [Fact]
+    public void StairsStandRightOfTheHiddenDoorBlocks()
+    {
+        using var data = new GameData(AppData);
+        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        (List<PanelWidget> widgets, _) = MapEditorLayout.PanelWidgets(new Rectangle(0, 0, 236, 616), settings.CompassPerRow);
+        Rectangle Of(string option) => widgets.Single(widget => widget.Option == option).Area;
+
+        foreach ((string kind, string stairs) in new[] { (FloorOptions.HiddenDoor, FloorOptions.StairsUp), (FloorOptions.HiddenOneWay, FloorOptions.StairsDown) })
+        {
+            Rectangle east = Of(FloorOptions.ForSide(kind, Facing.East)), icon = Of(stairs);
+            Assert.True(icon.X >= east.Right);
+            Assert.Equal(east.Y, icon.Y);
+        }
     }
 
     /// <summary>A floor written with ToJson and saved is loaded again as the same floor.</summary>

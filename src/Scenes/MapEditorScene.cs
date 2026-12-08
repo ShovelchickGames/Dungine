@@ -863,6 +863,9 @@ internal sealed class MapEditorScene : IScene
                     break;
                 case PanelWidgetKind.Check:
                     int side = Math.Max(4, (int)(rowHeight * 0.66f));
+                    // An even difference from the icon's width keeps the box exactly centred on the icon.
+                    if ((Math.Max(2, (int)(rowHeight * 0.8f)) - side) % 2 != 0)
+                        side++;
                     var box = new Rectangle(widget.Label.Length == 0 ? widget.Area.Center.X - side / 2 : widget.Area.X, widget.Area.Center.Y - side / 2, side, side);
                     if (_editor.IsOn(widget.Option, cell.X, cell.Y))
                         _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
@@ -1284,7 +1287,7 @@ internal static class MapEditorLayout
     private const int CompassBlocks = 5;
 
     /// <summary>The lines of the options that are not part of a compass block.</summary>
-    private const int PlainRows = 11;
+    private const int PlainRows = 10;
 
     /// <summary>The number of lines the options for a cell take.</summary>
     /// <param name="compassPerRow">How many compass blocks stand side by side.</param>
@@ -1294,7 +1297,8 @@ internal static class MapEditorLayout
     /// <summary>
     /// Lays out the options for a cell. The four kinds of door and the light source are a compass: the icon in the middle, with
     /// the tick boxes of north above it, south below it, west left of it and east right of it, and <paramref name="compassPerRow"/>
-    /// of them side by side. The other lines are one icon, or several, then any tick box, text box or list. The stairs, darkness,
+    /// of them side by side. The stairs up stand right of the hidden two-way door and the stairs down right of the hidden one-way
+    /// door, in the middle line of its block. The other lines are one icon, or several, then any tick box, text box or list. The stairs, darkness,
     /// magic seal, inaccessible, pit, chute, rotators, key, combat and teleporter have no tick box: their icon is clicked.
     /// The lines share the height of the area equally.
     /// </summary>
@@ -1332,12 +1336,12 @@ internal static class MapEditorLayout
         (PanelWidgetKind, string, string, float, PanelIcon?) Box(PanelWidgetKind kind, string option, float weight) =>
             (kind, option, "", weight, null);
 
-        var pending = new List<(PanelIcon Icon, string Kind)>();
+        var pending = new List<(PanelIcon Icon, string Kind, PanelIcon? Extra, string ExtraOption)>();
 
         // Compass blocks wait until a row of them is full, then are laid out three lines high, side by side.
-        void Sides(PanelIcon icon, string kind)
+        void Sides(PanelIcon icon, string kind, PanelIcon? extra = null, string extraOption = "")
         {
-            pending.Add((icon, kind));
+            pending.Add((icon, kind, extra, extraOption));
             if (pending.Count == compassPerRow)
                 FlushCompass();
         }
@@ -1348,19 +1352,33 @@ internal static class MapEditorLayout
                 return;
 
             const float gap = 0.5f;
-            // A slot holds only a tick box or the icon, so it is as wide as a line is high, or less if the panel is narrow.
-            float unit = Math.Min(rowHeight, area.Width / (compassPerRow * 3 + (compassPerRow - 1) * gap));
+            // A block is three slots wide and a block with an extra icon one slot more; the row of blocks is centred in the area.
+            // A slot holds only a tick box or an icon, so it is as wide as a line is high, or less if the panel is narrow.
+            float slots = pending.Sum(block => block.Extra is null ? 3 : 3 + gap + 1) + (pending.Count - 1) * gap;
+            float unit = Math.Min(rowHeight, MathF.Floor(area.Width / slots));
+            float gapWidth = MathF.Floor(gap * unit);
+            float x = area.X + MathF.Floor((area.Width - slots * unit) / 2);
             int y = area.Y + row * rowHeight;
-            for (int block = 0; block < pending.Count; block++)
+            foreach ((PanelIcon icon, string kind, PanelIcon? extra, string extraOption) in pending)
             {
-                (PanelIcon icon, string kind) = pending[block];
-                int x = area.X + (int)(block * 3 * unit + block * gap * unit);
-                Rectangle Slot(int column, int line) => new(x + (int)(column * unit), y + line * rowHeight, (int)unit, rowHeight);
+                float left = x;
+                Rectangle Slot(float column, int line) =>
+                    new((int)MathF.Round(left + column * unit), y + line * rowHeight, (int)MathF.Round(left + (column + 1) * unit) - (int)MathF.Round(left + column * unit), rowHeight);
                 widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.North), "", Slot(1, 0), null));
                 widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.West), "", Slot(0, 1), null));
                 widgets.Add(new PanelWidget(PanelWidgetKind.Icon, "", "", Slot(1, 1), icon));
                 widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.East), "", Slot(2, 1), null));
                 widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.South), "", Slot(1, 2), null));
+                x += 3 * unit;
+                if (extra is not null)
+                {
+                    // The extra icon stands in the middle line, right of the block, with half a slot between.
+                    x += gapWidth;
+                    widgets.Add(new PanelWidget(PanelWidgetKind.Icon, extraOption, "", new Rectangle((int)MathF.Round(x), y + rowHeight, (int)unit, rowHeight), extra));
+                    x += unit;
+                }
+
+                x += gapWidth;
             }
 
             pending.Clear();
@@ -1370,13 +1388,14 @@ internal static class MapEditorLayout
         PanelIcon Tile(string key, EditorTile tile) => new(key, tile);
 
         Sides(new PanelIcon("visibleDoor", EditorTile.Empty, DungeonEdge.Door), FloorOptions.VisibleDoor);
-        Sides(new PanelIcon("hiddenDoor", EditorTile.Empty, DungeonEdge.Door, true), FloorOptions.HiddenDoor);
+        Sides(new PanelIcon("hiddenDoor", EditorTile.Empty, DungeonEdge.Door, true), FloorOptions.HiddenDoor,
+            new PanelIcon("stairsUp", EditorTile.StairsUp), FloorOptions.StairsUp);
         Sides(new PanelIcon("visibleOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth), FloorOptions.VisibleOneWay);
-        Sides(new PanelIcon("hiddenOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth, true), FloorOptions.HiddenOneWay);
+        Sides(new PanelIcon("hiddenOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth, true), FloorOptions.HiddenOneWay,
+            new PanelIcon("stairsDown", EditorTile.StairsDown), FloorOptions.StairsDown);
         FlushCompass();
         Sides(Tile("lightSource", EditorTile.LightSource), FloorOptions.LightSource);
         FlushCompass();
-        Row(Icon(Tile("stairsUp", EditorTile.StairsUp), FloorOptions.StairsUp), Icon(Tile("stairsDown", EditorTile.StairsDown), FloorOptions.StairsDown));
         Row(Icon(Tile("darkness", EditorTile.Darkness), FloorOptions.Darkness));
         Row(Icon(Tile("magicSeal", EditorTile.MagicSeal), FloorOptions.MagicSeal));
         Row(Icon(Tile("inaccessible", EditorTile.Inaccessible), FloorOptions.Inaccessible));
