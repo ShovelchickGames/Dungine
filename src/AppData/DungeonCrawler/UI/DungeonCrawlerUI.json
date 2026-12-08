@@ -49,7 +49,7 @@
       "swingSeconds": 3.4,
       "spinSeconds": 6,
       "unlitBrightness": 0.45,
-      "surfaceGlow": 0.35,
+      "surfaceGlow": 0.55,
       "haloStrength": 0.6
     }
   },

@@ -393,7 +393,7 @@ internal sealed record DungeonViewSettings(
 internal sealed record DungeonExitSignSettings(
     string Text, Color BodyColor, Color TextColor, Color LightColor, float LightRadius, float SwingDegrees, float SwingSeconds,
     float SpinSeconds = 6, float UnlitBrightness = 0.45f,
-    float SurfaceGlow = 0.35f, float HaloStrength = 0.6f)
+    float SurfaceGlow = 0.55f, float HaloStrength = 0.6f)
 {
     /// <summary>The exit sign used by older UI settings that have no explicit sign configuration.</summary>
     public static DungeonExitSignSettings Default { get; } =

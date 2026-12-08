@@ -374,8 +374,11 @@ internal static class DungeonViewGeometry
             else
                 middle.Z = distance + 0.5f;
 
-            Vector3 horizontal = side ? new Vector3(0, 0, 0.31f) : new Vector3(ceiling ? 0.24f : 0.31f, 0, 0);
-            Vector3 vertical = ceiling ? new Vector3(0, 0, 0.24f) : new Vector3(0, 0.15f, 0);
+            // At wider swing settings, keep the wall reflection inside the wall segment.
+            float wallHalfWidth = Math.Min(0.465f, 0.5f - MathF.Abs(side ? lamp.Z : lamp.X));
+            Vector3 horizontal = side ? new Vector3(0, 0, wallHalfWidth)
+                : new Vector3(ceiling ? 0.36f : wallHalfWidth, 0, 0);
+            Vector3 vertical = ceiling ? new Vector3(0, 0, 0.36f) : new Vector3(0, 0.225f, 0);
             Vector3 a = middle - horizontal - vertical, b = middle + horizontal - vertical;
             Vector3 c = middle + horizontal + vertical, d = middle - horizontal + vertical;
             if (Math.Min(a.Z, Math.Min(b.Z, Math.Min(c.Z, d.Z))) < ClipDistance)
