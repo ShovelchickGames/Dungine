@@ -17,6 +17,7 @@ The series began with *The Knight*, a simple card game. Each game has been its o
 | 0.1.3 | The Dragon | 2026-12-01 to 2026-12-03 | [The Making of The Dragon](0.1.3/README.md) |
 | 0.1.4 | The Lich King | 2026-12-03 | [The Making of The Lich King](0.1.4/README.md) |
 | 0.2.0 | Queen of the Darkness | 2026-12-03 to 2026-12-05 | [The Making of Queen of the Darkness](0.2.0/README.md) |
+| 0.2.1 | The Light | 2026-12-05 to 2026-12-06 | [The Making of The Light](0.2.1/README.md) |
 | 0.2.3 | The Vampire and his Dog, then Dungine: Aragorn (in development) | 2026-12-06 onward | [The Making of The Vampire and his Dog](0.2.3/README.md); Aragorn starts at [chapter 028](0.2.3/028-aragorn-starts.md) |
 
 ## Future versions

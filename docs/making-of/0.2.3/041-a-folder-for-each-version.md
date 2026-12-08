@@ -44,3 +44,5 @@ The copy's own `docs/making-of/` was then removed as a duplicate of `0.1.1/`, an
 *The Lich King* followed: its making-of is `docs/making-of/0.1.4/`, and a copy of its other tracked files is in `0.1.4-TheLichKing/` in AlphaBetaVersions. Its history is also saved in a local Git bundle.
 
 *Queen of the Darkness* followed: its making-of is `docs/making-of/0.2.0/`, and a copy of its other tracked files is in `0.2.0-QueenOfTheDarkness/` in AlphaBetaVersions. Its history is also saved in a local Git bundle.
+
+*TheLight* followed: its making-of is `docs/making-of/0.2.1/`, and a copy of its other tracked files is in `0.2.1-TheLight/` in AlphaBetaVersions. Its history is also saved in a local Git bundle.
