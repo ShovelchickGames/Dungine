@@ -43,7 +43,7 @@ The Everwoven are still the main characters of Vielloom, and the game still span
 - Saving the game, Load Game and Settings.
 - Checks on screen: see [Known issues](../KNOWN-ISSUES.md).
 
-The full story is in the [making-of](../making-of/0.2.3/README.md), starting with [chapter 001](../making-of/0.2.3/001-setup.md); the list of changes is in the [changelog](../CHANGELOG.md).
+The full story is in the [making-of](../making-of/0.2.3/README.md), starting with [chapter 001](../making-of/0.2.2/001-setup.md); the list of changes is in the [changelog](../CHANGELOG.md).
 
 ## Version 0.2.3.0, Dungine: Aragorn (in development)
 

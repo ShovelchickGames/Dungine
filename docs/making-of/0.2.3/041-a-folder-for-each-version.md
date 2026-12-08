@@ -46,3 +46,5 @@ The copy's own `docs/making-of/` was then removed as a duplicate of `0.1.1/`, an
 *Queen of the Darkness* followed: its making-of is `docs/making-of/0.2.0/`, and a copy of its other tracked files is in `0.2.0-QueenOfTheDarkness/` in AlphaBetaVersions. Its history is also saved in a local Git bundle.
 
 *TheLight* followed: its making-of is `docs/making-of/0.2.1/`, and a copy of its other tracked files is in `0.2.1-TheLight/` in AlphaBetaVersions. Its history is also saved in a local Git bundle.
+
+Last came *The Vampire and his Dog*, filed as 0.2.2 at the owner's word although its iteration closed as version 0.2.3.0. Chapters 001 to 027 moved from this folder to `docs/making-of/0.2.2/`, so `0.2.3/` now starts at chapter 028. A copy of the repository's final tracked files, whose version reads 0.2.4.0, is in `0.2.2-TheVampireAndHisDog/` in AlphaBetaVersions, and its history is also saved in a local Git bundle.
