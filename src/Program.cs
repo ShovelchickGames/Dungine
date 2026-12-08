@@ -1,14 +1,14 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
-using TheVampireAndHisDog;
-using TheVampireAndHisDog.Data;
+using Dungine;
+using Dungine.Data;
 
 // A published game has no console, so without this a bad data file would close it without a word.
 // The words are here rather than in AppData, which may be what is broken.
 try
 {
-    using var game = new TheVampireAndHisDogGame();
+    using var game = new DungineGame();
     game.Run();
     return 0;
 }

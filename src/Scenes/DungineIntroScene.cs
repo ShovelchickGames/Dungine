@@ -1,10 +1,10 @@
 using System.IO.Compression;
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Plays the Dungine splash inside the game window, then the next screen.</summary>
 internal sealed class DungineIntroScene : IScene

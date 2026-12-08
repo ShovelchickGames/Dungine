@@ -1,6 +1,6 @@
 using Microsoft.Xna.Framework;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Traces the ink edges that enclose loops in a phase icon.</summary>
 internal static class PhaseIconContours

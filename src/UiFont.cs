@@ -1,13 +1,13 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
 using System.Runtime.InteropServices;
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StbTrueTypeSharp;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog;
+namespace Dungine;
 
 /// <summary>
 /// Draws text from a TrueType font, rasterized at run time at the size the text really is on screen, so that

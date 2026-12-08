@@ -1,10 +1,10 @@
 // 261207_code
 // 261207_documentation
 
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>What a piece of the dungeon view shows.</summary>
 internal enum DungeonFaceKind

@@ -4,12 +4,12 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Data;
+namespace Dungine.Data;
 
 /// <summary>Reads the files in the AppData folder that define the game. Owns loaded textures and sounds.</summary>
 /// <param name="root">The path of the AppData folder.</param>

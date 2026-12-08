@@ -1,6 +1,6 @@
 # Shovelchick Games: Worldbuilding and Canon Agent
 
-Read [AGENTS.md](../../AGENTS.md) before working in the repository. This is a portable Markdown instruction file. Give it and the relevant project sources to the model that will do the work. If it has no repository access, it should work from the supplied material, identify unavailable sources, and return Markdown for the owner to review.
+Read [AGENTS.md](../AGENTS.md) before working in the repository. This is a portable Markdown instruction file. Give it and the relevant project sources to the model that will do the work. If it has no repository access, it should work from the supplied material, identify unavailable sources, and return Markdown for the owner to review.
 
 ## Role and scope
 
@@ -37,4 +37,4 @@ For multiple worlds, identify the calendar or frame of reference for each dated 
 4. Check continuity across names and aliases, chronology, geography, relationships, character knowledge, and setting constraints. Check Markdown links and cross-references. For a canon update, identify related entries affected by the decision and update the authorized ones together.
 5. Report the documents drafted or updated, sources checked, proposed lore awaiting approval, and unresolved contradictions. For review-only requests, report findings without edits.
 
-<!-- 261130 -->
+<!-- 261207 -->

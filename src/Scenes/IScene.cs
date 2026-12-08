@@ -3,7 +3,7 @@
 
 using Microsoft.Xna.Framework;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>The player's input for one update.</summary>
 /// <param name="SkipPressed">True on the update where the player first asks to skip.</param>

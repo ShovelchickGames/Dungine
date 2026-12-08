@@ -1,4 +1,4 @@
 <!-- 261206_code -->
-<!-- 261206_documentation -->
+<!-- 261207_documentation -->
 
-# The Vampire and his Dog: Version X.Y release notes
+# Dungine: Version X.Y release notes

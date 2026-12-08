@@ -1,12 +1,12 @@
-// 261206_code
+// 261207_code
 // 261130_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// One playing of a spell's effect from the card to its target.

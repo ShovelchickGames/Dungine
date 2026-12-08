@@ -1,13 +1,13 @@
 // 261207_code
 // 261207_documentation
 
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// The Dungeon Crawler Map Editor, shown in Design Mode where the town's well would start the dungeon crawler: a square grid as

@@ -1,11 +1,11 @@
-// 261206_code
+// 261207_code
 // 261204_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// Shows still images silently, one after another, before the next screen. Each image is held for a few seconds,

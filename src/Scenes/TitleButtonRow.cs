@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>The arithmetic that places the title screen's row of buttons, which needs nothing but numbers.</summary>
 internal static class TitleButtonRow

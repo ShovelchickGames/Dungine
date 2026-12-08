@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>How the player's hand is put in order: the keys a hand can be sorted by, and how cards compare by them.</summary>
 internal static class HandSort

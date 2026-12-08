@@ -3,7 +3,7 @@
 
 using Microsoft.Xna.Framework;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// Paints the picture of old wooden boards, pixel by pixel from numbers alone, so it needs no graphics device and gives

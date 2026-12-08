@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261130_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace TheVampireAndHisDog;
+namespace Dungine;
 
 /// <summary>
 /// Draws rectangles with rounded corners: straight strips, joined by quarter circles made at the size

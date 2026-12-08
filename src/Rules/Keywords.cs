@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>
 /// The behaviours the engine knows. A keyword in <c>Card/Keywords.json</c> whose name is one of these has that

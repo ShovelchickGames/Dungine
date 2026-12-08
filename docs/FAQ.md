@@ -1,11 +1,11 @@
 <!-- 261206_code -->
 <!-- 261207_documentation -->
 
-# The Vampire and his Dog: Frequently Asked Questions
+# Dungine: Frequently Asked Questions
 
-## What is The Vampire and his Dog?
+## What is Dungine?
 
-Game 8 in the Dungine series from Shovelchick Games, built on the engine and content of *TheLight* 0.1.0.0. It is at version 0.2.3.0; the next iteration is Dungine: Aragorn (also 0.2.3). See the [README](../README.md).
+A game from Shovelchick Games, grown from *The Vampire and his Dog*, game 8 in its series, and built on the engine and content of *TheLight* 0.1.0.0. Its first iteration closed at version 0.2.3.0; the current one is Dungine 0.3.0. See the [README](../README.md).
 
 ## Who are the vampire and his dog?
 

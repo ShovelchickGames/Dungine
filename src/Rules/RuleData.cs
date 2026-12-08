@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 // The data the rules engine runs on. Nothing here depends on MonoGame.
 

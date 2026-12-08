@@ -3,7 +3,7 @@
 
 using Microsoft.Xna.Framework;
 
-namespace TheVampireAndHisDog;
+namespace Dungine;
 
 /// <summary>The arithmetic of window sizes.</summary>
 internal static class WindowShape

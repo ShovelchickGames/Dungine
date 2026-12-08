@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
+using Dungine.Data;
+using Dungine.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// Notices when a side's life changes and says how the change shows: the amount beside the life band, fading in,

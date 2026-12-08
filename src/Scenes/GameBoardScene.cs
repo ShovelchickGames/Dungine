@@ -1,14 +1,14 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
 using System.Diagnostics.CodeAnalysis;
+using Dungine.Audio;
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Audio;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// The game board: the top half of the field is The Opponent and the bottom half is The Player (an even split, set in AppData). The rules live in

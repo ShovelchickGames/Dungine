@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261206_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>The weather drawn over a scene.</summary>
 internal enum WeatherKind

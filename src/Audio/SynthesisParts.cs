@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-namespace TheVampireAndHisDog.Audio;
+namespace Dungine.Audio;
 
 /// <summary>The small pieces of sound making that both the babble and the formant synthesizers use.</summary>
 internal static class SynthesisMath

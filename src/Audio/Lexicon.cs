@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-namespace TheVampireAndHisDog.Audio;
+namespace Dungine.Audio;
 
 /// <summary>One speech sound of a word as the pronunciation dictionary spells it out.</summary>
 /// <param name="Phoneme">The sound.</param>

@@ -1,12 +1,12 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Which creatures show a sleep icon, and how far each has faded in: in while asleep, out once the turn has ended.</summary>
 /// <param name="style">How the icon fades.</param>

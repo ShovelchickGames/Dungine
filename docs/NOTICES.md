@@ -1,9 +1,9 @@
 <!-- 261206_code -->
 <!-- 261207_documentation -->
 
-# The Vampire and his Dog: Notices
+# Dungine: Notices
 
-The Vampire and his Dog is released under the [Apache License 2.0](../LICENSE).
+Dungine is released under the [Apache License 2.0](../LICENSE).
 
 ## Third-party software
 

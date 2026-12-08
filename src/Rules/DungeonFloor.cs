@@ -1,7 +1,7 @@
 // 261207_code
 // 261207_documentation
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>What a cell of a dungeon floor is.</summary>
 internal enum DungeonCell

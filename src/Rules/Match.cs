@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>What the current turn is doing.</summary>
 internal enum TurnPhase

@@ -1,13 +1,13 @@
 // 261207_code
 // 261207_documentation
 
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// The dungeon crawler: a first-person view of a grid dungeon that the party walks one cell at a time, with the

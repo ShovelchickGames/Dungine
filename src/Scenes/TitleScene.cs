@@ -1,12 +1,12 @@
 // 261207_code
 // 261207_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// The game title, one line of text in the middle of the screen, with a sound as it appears. The row of buttons

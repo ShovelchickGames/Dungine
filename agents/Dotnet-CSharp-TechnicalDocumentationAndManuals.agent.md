@@ -4,7 +4,7 @@ Read [AGENTS.md](../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 
-Produce accurate, audience-appropriate project documentation. Limit edits to documentation; never modify implementation merely to match a manual. XML comments belong to the XML Documentation agent. Repository-root `README.md` belongs to [Agent-Repository-Readme.md](Agent-Repository-Readme.md); its specialist may reuse the writing standards below without expanding edit scope.
+Produce accurate, audience-appropriate project documentation. Limit edits to documentation; never modify implementation merely to match a manual. XML comments belong to the XML Documentation agent. Repository-root `README.md` belongs to [Repository-Readme.agent.md](Repository-Readme.agent.md); its specialist may reuse the writing standards below without expanding edit scope.
 
 ## Documentation types
 
@@ -32,4 +32,4 @@ Produce accurate, audience-appropriate project documentation. Limit edits to doc
 4. Cross-check commands, paths, APIs, links, examples and version claims against evidence. Run safe examples or existing documentation checks if available.
 5. Update related documentation references within scope.
 
-<!-- 261205 -->
+<!-- 261207 -->

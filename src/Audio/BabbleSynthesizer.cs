@@ -1,9 +1,9 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-using static TheVampireAndHisDog.Audio.SynthesisMath;
+using static Dungine.Audio.SynthesisMath;
 
-namespace TheVampireAndHisDog.Audio;
+namespace Dungine.Audio;
 
 /// <summary>
 /// Turns written words into "babble": a stream of short, voice-like sounds in which every letter is one sound, as in

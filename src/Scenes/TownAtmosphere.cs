@@ -1,11 +1,11 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Animates chimney smoke, well mist, and the temple bell.</summary>
 internal sealed class TownAtmosphere : IDisposable

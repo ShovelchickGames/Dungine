@@ -1,12 +1,12 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>The strip of turn phases across the board's divider: what it shows, where it is and the triangles between phases.</summary>
 internal sealed partial class GameBoardScene

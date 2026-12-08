@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-namespace TheVampireAndHisDog.Audio;
+namespace Dungine.Audio;
 
 /// <summary>The shape of the wave that a babble voice is built from, before the vowel sounds are shaped from it.</summary>
 internal enum VoiceWaveform

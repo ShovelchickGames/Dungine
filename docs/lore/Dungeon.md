@@ -18,4 +18,4 @@ The dungeon beneath the town's well, the first place that is this game's own. En
 | Who or what lives in the Undercroft, what is in it to find, and why the party goes down | Open |
 | Which mob stands on which square: the editor can set a combat to a mob or to RANDOM, and nothing meets one yet | Open |
 
-The rules the floors follow (how a floor is written, what each mark means) are in the [AppData guide](../../src/AppData/README.md), and the story of the dungeon's making is in the [making-of](../making-of/README.md), not here.
+The rules the floors follow (how a floor is written, what each mark means) are in the [AppData guide](../../src/AppData/README.md), and the story of the dungeon's making is in the [making-of](../making-of/0.2.3/README.md), not here.

@@ -1,7 +1,7 @@
 // 261207_code
 // 261207_documentation
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>An edge between two cells, or at the floor's outer rim, named by the cell it lies north or west of.</summary>
 /// <param name="X">The column of the cell the edge is north or west of; a floor's width counts the rim to the east.</param>
