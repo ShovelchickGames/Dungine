@@ -2,8 +2,12 @@ Dungine: Development interation prompts
 
 ## Starting a new development iteration
 
+```text
+We are starting a new development iteration.
 
-
+- Update the project version to %VERSION_NUMBER%
+- Start a new "Making of..." at `Dungine/docs/making-of/%VERSION_NUMBER%
+```
 
 ## Ending a new development iteration
 
@@ -24,15 +28,9 @@ We are coming the end of this development iteration.
   `DUNGINE/docs/KNOWN-ISSUES.md`
 ```
 
+## Code review
 
-- Code review/refactor
-  - Various bug fixes
-  - Seperated game engine from game data
-    org app data
-- tests
-
-
-```
+```text
 Let's do a code review!
 
 - Ensure DRY principles are adhered to
@@ -46,34 +44,12 @@ Let's do a code review!
 - Remove any uncessary/unused code
 ```
 
-```
+> Eventually we should have formatting be part of refactoring.
+
+## Engine -vs- AppData
+
+```text
 I want to make sure we are keeping any game-specific resources/data/information in `AppData/*`, and any engine-specific resources/data/information in the source code.
 
 Please review the source code and make sure that's the case.
 ```
-
-
-## Formatting
-
-if..then brackets
-
-return statement spaces
-
-align math symbols
-
-
-```
-We are coming to the end of this development iteration. The next iteration will be "The Vampire and his Dog".
-
-Please update all documentation (repo README.md, CHANGELOG, Release Notes, Lore, Manual, Making-Of, etc.)
-
-```
-
-- What is done at the end of dev:
-    - Update documentation:
-        - CHANGELOG
-        - README.md
-        - Lore
-        - Manual
-        - Making of
-        - etc.
