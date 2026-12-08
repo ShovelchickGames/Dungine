@@ -15,6 +15,9 @@ internal static class AnnouncerSynthesizer
 {
     private const int ControlInterval = 8;
 
+    // How long the second half of a two-part vowel is in narration, as a part of a vowel of its own.
+    private const float OffglideLength = 0.5f;
+
     // The widths of the resonances, in hertz, and the fixed higher formants of a large throat.
     private const float FirstBandwidth = 80;
     private const float SecondBandwidth = 100;
@@ -103,6 +106,7 @@ internal static class AnnouncerSynthesizer
         var units = new SpeechUnit[LetterToSound.MostUnits(text.Length)];
         int count = LetterToSound.Translate(text, units, lexicon);
         ReadOnlySpan<SpeechUnit> speech = units.AsSpan(0, count);
+        float lastPitch = 0, lastLevel = 0;
         for (int i = 0; i < count; i++)
         {
             SpeechUnit unit = speech[i];
@@ -147,12 +151,20 @@ internal static class AnnouncerSynthesizer
             // One broad rise and fall per phrase keeps the contour from stepping up on every stressed word.
             pitch *= 1 + 0.09f * MathF.Sin(MathF.PI * unit.PhraseProgress);
             level *= 1 - 0.12f * unit.PhraseProgress;
+
+            // The second half of a two-part vowel ("day", "night", "now") is a short slide from the first, on the same
+            // breath: said as a full vowel of its own, it splits one syllable into two.
+            bool offglide = unit.Phoneme is Phoneme.IY or Phoneme.UW or Phoneme.UH && i > 0
+                && speech[i - 1] is { Kind: UnitKind.Sound } before && before.Word == unit.Word && LetterToSound.IsVowel(before.Phoneme);
+            if (offglide)
+                (duration, pitch, level) = (duration * OffglideLength, lastPitch, lastLevel);
+            (lastPitch, lastLevel) = (pitch, level);
             float closure = duration * phone.Closed;
             float nasal = unit.Phoneme is Phoneme.M or Phoneme.N or Phoneme.NG ? 450 : 0;
             if (closure > 0)
                 segments.Add(new AnnouncerSegment(closure, BlendMilliseconds: 12, Pitch: pitch, Voice: 0.10f * level));
 
-            segments.Add(new AnnouncerSegment(duration - closure, phone.Glide * 1000, pitch,
+            segments.Add(new AnnouncerSegment(duration - closure, offglide ? duration : phone.Glide * 1000, pitch,
                 phone.First * voice.FormantScale, phone.Second * voice.FormantScale, phone.Third * voice.FormantScale,
                 level, phone.Hiss * voice.ConsonantNoiseScale, phone.HissHertz, nasal));
         }

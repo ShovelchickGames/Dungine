@@ -70,6 +70,19 @@ public class PlaceholderScreenTests
         Assert.Equal(Phoneme.AA, always[0].Phoneme);
     }
 
+    /// <summary>The second half of a two-part vowel is a short slide, not a vowel of its own.</summary>
+    [Fact]
+    public void NarratedTwoPartVowelsAreOneShortSyllable()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        VoiceSettings voices = data.Load<VoiceSettings>("Game/Voices.json").Validate("Game/Voices.json");
+        VoiceProfile narrator = voices.Find("DudeburgNarrator", "Game/Voices.json");
+        int Length(string sounds) => DudeburgIntroScene.RenderNarration("day", narrator, voices,
+            Lexicon.From(new Dictionary<string, string> { ["day"] = sounds }, "test"), 0).Length;
+
+        Assert.True(Length("D EH IY") < Length("D EH EH"));
+    }
+
     /// <summary>The town has a well to click, inside its artwork, and the intro sits between the title and the town.</summary>
     [Fact]
     public void TownHasAWellAndTheFlowHasAnIntro()
