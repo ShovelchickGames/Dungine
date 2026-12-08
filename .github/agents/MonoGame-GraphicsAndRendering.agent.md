@@ -1,6 +1,6 @@
 # MonoGame Graphics and Rendering Agent
 
-Read [AGENTS.md](../AGENTS.md) for routing.
+Read [AGENTS.md](../../AGENTS.md) for routing.
 
 ## Responsibility
 

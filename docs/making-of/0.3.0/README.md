@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 023.
+Numbering starts at 001 for each version. The next free number is 024.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -43,3 +43,4 @@ Numbering starts at 001 for each version. The next free number is 023.
 | 020 | 2026-12-08 | [Zooming the grid](020-map-editor-zoom.md) | The mouse wheel zooms the editor grid, down to 8×8. |
 | 021 | 2026-12-08 | [Entrance and exit](021-entrance-and-exit.md) | IN marks where the party starts; stepping onto OUT returns to the town. |
 | 022 | 2026-12-08 | [Save every changed floor](022-save-every-changed-floor.md) | Floors keep unsaved edits, and SAVE asks, then writes them all. |
+| 023 | 2026-12-08 | [The agent files move into .github](023-agent-files-move.md) | `agents/` becomes `.github/agents/`, and `AGENT.md` is deleted. |

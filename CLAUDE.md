@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist in `agents/`. Load the specialists you need, not all of them. [agents/Dungine-Series-Conventions.md](agents/Dungine-Series-Conventions.md) holds this game's conventions and is the one to read first for anything about layout, data or naming.
+Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist in `.github/agents/`. Load the specialists you need, not all of them. [.github/agents/Dungine-Series-Conventions.md](.github/agents/Dungine-Series-Conventions.md) holds this game's conventions and is the one to read first for anything about layout, data or naming.
 
 ## Facts agents tend to miss
 
@@ -19,4 +19,4 @@ Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist i
 
 DRY; .NET 11/C# and MonoGame best practices; performance; detailed names; formatting and maintainability; missing tests; complete XML docs; remove unused code.
 
-<!-- 261207 -->
+<!-- 261208 -->

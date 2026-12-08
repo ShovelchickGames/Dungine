@@ -24,4 +24,4 @@ The series began with *The Knight*, a simple card game. Each game has been its o
 
 ## Future versions
 
-A new version gets a new folder here named by its version number, with its own `README.md` index, `_TEMPLATE.md` and `assets/`, and a row in the table above. Its chapters start at 001. The rules for chapters are in the [series conventions](../../agents/Dungine-Series-Conventions.md#making-of-journal).
+A new version gets a new folder here named by its version number, with its own `README.md` index, `_TEMPLATE.md` and `assets/`, and a row in the table above. Its chapters start at 001. The rules for chapters are in the [series conventions](../../.github/agents/Dungine-Series-Conventions.md#making-of-journal).

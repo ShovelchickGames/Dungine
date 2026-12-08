@@ -10,16 +10,16 @@ Read this master file first, then the relevant specialist before acting. Special
 
 | Task | Specialist |
 | --- | --- |
-| Requirements, design, architecture, implementation planning | [Dotnet-CSharp-ArchitectureAndImplementationPlanning.agent.md](agents/Dotnet-CSharp-ArchitectureAndImplementationPlanning.agent.md) |
-| Implement features, fix defects, review code | [Dotnet-CSharp-Coding.agent.md](agents/Dotnet-CSharp-Coding.agent.md) |
-| Write tests, diagnose failures, debug | [Dotnet-CSharp-TestsAndDebugging.agent.md](agents/Dotnet-CSharp-TestsAndDebugging.agent.md) |
-| Whitespace, formatting and style-only work | [Dotnet-CSharp-CodeFormatting.agent.md](agents/Dotnet-CSharp-CodeFormatting.agent.md) |
-| Add or update C# XML comments | [Dotnet-CSharp-XmlDocumentation.agent.md](agents/Dotnet-CSharp-XmlDocumentation.agent.md) |
-| Technical guides, manuals, non-root READMEs, operational docs | [Dotnet-CSharp-TechnicalDocumentationAndManuals.agent.md](agents/Dotnet-CSharp-TechnicalDocumentationAndManuals.agent.md) |
-| Create, review or update the repository-root README.md | [Repository-Readme.agent.md](agents/Repository-Readme.agent.md) |
-| Project structure and runtime diagrams | [Dotnet-CSharp-ProjectFlowcharts.agent.md](agents/Dotnet-CSharp-ProjectFlowcharts.agent.md) |
-| Cleanup, technical debt and behavior-preserving modernization | [Dotnet-Janitor.agent.md](agents/Dotnet-Janitor.agent.md) |
-| Series conventions for this game: repository layout, AppData-first design, naming, header stamps, making-of journal | [Dungine-Series-Conventions.md](agents/Dungine-Series-Conventions.md) |
+| Requirements, design, architecture, implementation planning | [Dotnet-CSharp-ArchitectureAndImplementationPlanning.agent.md](.github/agents/Dotnet-CSharp-ArchitectureAndImplementationPlanning.agent.md) |
+| Implement features, fix defects, review code | [Dotnet-CSharp-Coding.agent.md](.github/agents/Dotnet-CSharp-Coding.agent.md) |
+| Write tests, diagnose failures, debug | [Dotnet-CSharp-TestsAndDebugging.agent.md](.github/agents/Dotnet-CSharp-TestsAndDebugging.agent.md) |
+| Whitespace, formatting and style-only work | [Dotnet-CSharp-CodeFormatting.agent.md](.github/agents/Dotnet-CSharp-CodeFormatting.agent.md) |
+| Add or update C# XML comments | [Dotnet-CSharp-XmlDocumentation.agent.md](.github/agents/Dotnet-CSharp-XmlDocumentation.agent.md) |
+| Technical guides, manuals, non-root READMEs, operational docs | [Dotnet-CSharp-TechnicalDocumentationAndManuals.agent.md](.github/agents/Dotnet-CSharp-TechnicalDocumentationAndManuals.agent.md) |
+| Create, review or update the repository-root README.md | [Repository-Readme.agent.md](.github/agents/Repository-Readme.agent.md) |
+| Project structure and runtime diagrams | [Dotnet-CSharp-ProjectFlowcharts.agent.md](.github/agents/Dotnet-CSharp-ProjectFlowcharts.agent.md) |
+| Cleanup, technical debt and behavior-preserving modernization | [Dotnet-Janitor.agent.md](.github/agents/Dotnet-Janitor.agent.md) |
+| Series conventions for this game: repository layout, AppData-first design, naming, header stamps, making-of journal | [Dungine-Series-Conventions.md](.github/agents/Dungine-Series-Conventions.md) |
 
 For significant implementation work: plan → code → test → document as needed. Formatting is a separate pass when needed; janitorial work is not an automatic part of every task. Review-only requests never authorize edits. For pasted code edits, return the entire supplied file or the exact supplied selection, preserving its boundaries; if no edits are necessary, say so rather than repeating unchanged code. If a linked file cannot be read, disclose that limitation and work within the clearly authorized scope or request the file.
 
@@ -27,16 +27,16 @@ The root README specialist owns only the repository-root `README.md`; use the Te
 
 ## MonoGame framework routing
 
-For projects using MonoGame, load the relevant general specialist for the task and [MonoGame-Core.agent.md](agents/MonoGame-Core.agent.md) for framework-wide context. Load only the additional MonoGame modules needed for the requested work. MonoGame modules supply framework-specific rules within the selected general specialist’s scope. When multiple modules are loaded, apply each rule from its owning module; do not repeat discovery or verification solely because another module is active.
+For projects using MonoGame, load the relevant general specialist for the task and [MonoGame-Core.agent.md](.github/agents/MonoGame-Core.agent.md) for framework-wide context. Load only the additional MonoGame modules needed for the requested work. MonoGame modules supply framework-specific rules within the selected general specialist’s scope. When multiple modules are loaded, apply each rule from its owning module; do not repeat discovery or verification solely because another module is active.
 
 | MonoGame concern | Specialist |
 | --- | --- |
-| Lifecycle, game loop, timing, framework discovery, ownership | [MonoGame-Core.agent.md](agents/MonoGame-Core.agent.md) |
-| 2D/3D drawing, cameras, shaders, render targets, GPU resources | [MonoGame-GraphicsAndRendering.agent.md](agents/MonoGame-GraphicsAndRendering.agent.md) |
-| MGCB, XNB, asset processing, loading and content lifetime | [MonoGame-ContentPipeline.agent.md](agents/MonoGame-ContentPipeline.agent.md) |
-| Device input, action mapping, music and sound | [MonoGame-InputAndAudio.agent.md](agents/MonoGame-InputAndAudio.agent.md) |
-| Simulation, scenes, entities, collision, animation, UI and saves | [MonoGame-GameplayAndSystems.agent.md](agents/MonoGame-GameplayAndSystems.agent.md) |
-| Game verification, profiling, backend diagnostics and packaging | [MonoGame-TestingDebuggingAndDeployment.agent.md](agents/MonoGame-TestingDebuggingAndDeployment.agent.md) |
+| Lifecycle, game loop, timing, framework discovery, ownership | [MonoGame-Core.agent.md](.github/agents/MonoGame-Core.agent.md) |
+| 2D/3D drawing, cameras, shaders, render targets, GPU resources | [MonoGame-GraphicsAndRendering.agent.md](.github/agents/MonoGame-GraphicsAndRendering.agent.md) |
+| MGCB, XNB, asset processing, loading and content lifetime | [MonoGame-ContentPipeline.agent.md](.github/agents/MonoGame-ContentPipeline.agent.md) |
+| Device input, action mapping, music and sound | [MonoGame-InputAndAudio.agent.md](.github/agents/MonoGame-InputAndAudio.agent.md) |
+| Simulation, scenes, entities, collision, animation, UI and saves | [MonoGame-GameplayAndSystems.agent.md](.github/agents/MonoGame-GameplayAndSystems.agent.md) |
+| Game verification, profiling, backend diagnostics and packaging | [MonoGame-TestingDebuggingAndDeployment.agent.md](.github/agents/MonoGame-TestingDebuggingAndDeployment.agent.md) |
 
 For mixed concerns, use the owning module for each subsystem. Core owns shared framework discovery and lifecycle; Content Pipeline owns asset build/loading and manager-owned assets; Graphics owns rendering transforms and GPU passes; Input and Audio owns device sampling and playback; Gameplay owns simulation and UI semantics; Testing, Debugging and Deployment owns cross-subsystem verification strategy, profiling and distribution. Subsystem verification sections specify cases, not separate test workflows. For root README work, load Core for MonoGame facts and other modules only when needed to verify documented setup or features; do not perform implementation, asset or packaging changes. For diagrams, manuals and cleanup, combine the corresponding general specialist with relevant MonoGame modules.
 
@@ -46,7 +46,7 @@ Develop and maintain the setting of a game.
 
 | Type of worldbuilding | Specialist |
 | --- | --- |
-| General | [ShovelchickGames-Worldbuilding.agent.md](agents/ShovelchickGames-Worldbuilding.agent.md) |
+| General | [ShovelchickGames-Worldbuilding.agent.md](.github/agents/ShovelchickGames-Worldbuilding.agent.md) |
 
 ## Discover project context
 
@@ -93,4 +93,4 @@ For substantive tasks, report the outcome, files changed (or inspected for read-
 
 A root `AGENTS.md` is recognized by some tools, but automatic discovery, nested scope and linked-file loading vary. For providers that do not discover it, attach or explicitly reference this file and the relevant specialist in the session or supported project instructions. Do not assume these Markdown files register agents, grant tools, or execute commands automatically.
 
-<!-- 261205 -->
+<!-- 261208 -->

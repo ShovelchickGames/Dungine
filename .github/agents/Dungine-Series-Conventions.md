@@ -14,7 +14,7 @@ These games form a series that builds toward a complex card/RPG. *The Knight*, a
 
 - Old iterations live in [ShovelchickGames/AlphaBetaVersions](https://github.com/ShovelchickGames/AlphaBetaVersions), one `<version>-<Name>/` folder each (`0.1.0-TheKnight/`, `0.1.1-TheWizard/`), without Git history.
 - Each one's making-of lives in this repository, in `docs/making-of/<version>/`, and links to the game's files by GitHub URL: `https://github.com/ShovelchickGames/AlphaBetaVersions/blob/main/<version>-<Name>/<path>` (add `?raw=true` for an embedded image).
-- The main page, [`docs/making-of/README.md`](../docs/making-of/README.md), lists every version.
+- The main page, [`docs/making-of/README.md`](../../docs/making-of/README.md), lists every version.
 
 To retire an iteration, when the owner asks:
 
@@ -43,7 +43,7 @@ To retire an iteration, when the owner asks:
 
 ### AppData-first design
 
-The game is defined by [`src/AppData/`](../src/AppData/README.md); the source code is the engine that makes it work.
+The game is defined by [`src/AppData/`](../../src/AppData/README.md); the source code is the engine that makes it work.
 
 - Game-specific resources, data and information go in `AppData/*`; engine-specific ones go in the source code.
 - Put configuration, rules, lists, tuning values, text, colours and images in `AppData/`, as JSON wherever the content is data. Keep source files for code and logic.
@@ -81,7 +81,7 @@ The game is defined by [`src/AppData/`](../src/AppData/README.md); the source co
 
 ### Making-of journal
 
-- Each version has its own folder, `docs/making-of/<version>/` (such as [`0.3.0/`](../docs/making-of/0.3.0/README.md)), with its own `README.md`, `_TEMPLATE.md` and `assets/`. A chapter goes in the folder of the version being worked on; a new version's folder is started with its own README and template, and gets a row on the main page, [`docs/making-of/README.md`](../docs/making-of/README.md).
+- Each version has its own folder, `docs/making-of/<version>/` (such as [`0.3.0/`](../../docs/making-of/0.3.0/README.md)), with its own `README.md`, `_TEMPLATE.md` and `assets/`. A chapter goes in the folder of the version being worked on; a new version's folder is started with its own README and template, and gets a row on the main page, [`docs/making-of/README.md`](../../docs/making-of/README.md).
 - Chapters restart at 001 for each version; each version has its own `docs/making-of/<version>/` folder.
 - Follow that folder's README: one numbered, dated chapter for each meaningful step, never renumbered, honest about what was verified. When your work changes the game (features, setup, tooling, notable decisions or problems), add the chapter as part of the task, not afterwards. Use the template and conventions in that README, put images or attachments in `docs/making-of/<version>/assets/<chapter>/`, and add the chapter to the index table.
 - End each game with a "What carries forward" chapter (TheLight's was its chapter 063): the code, data formats, conventions and lessons the next game should take, and what it should leave behind.

@@ -1,6 +1,6 @@
 # C# / .NET Technical Documentation and Manuals Agent
 
-Read [AGENTS.md](../AGENTS.md) before applying this specialist.
+Read [AGENTS.md](../../AGENTS.md) before applying this specialist.
 
 ## Role and scope
 

@@ -64,7 +64,7 @@ On 2026-12-07 the build had no warnings and all 296 tests passed (on macOS arm64
 | `tests/Dungine.Tests/` | The test project. |
 | `tools/` | Scripts that generate art and the program that packs images for publishing. |
 | `docs/` | Everything people read: the [manual](docs/man/README.md), [lore](docs/lore/README.md), the [making-of](docs/making-of/README.md) diary and release notes. |
-| `agents/` | Instructions for AI coding tools, starting with [AGENTS.md](AGENTS.md). |
+| `.github/agents/` | Instructions for AI coding tools, starting with [AGENTS.md](AGENTS.md). |
 
 ## Documentation
 

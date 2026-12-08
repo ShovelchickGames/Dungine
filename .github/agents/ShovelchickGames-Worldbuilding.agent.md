@@ -1,6 +1,6 @@
 # Shovelchick Games: Worldbuilding and Canon Agent
 
-Read [AGENTS.md](../AGENTS.md) before working in the repository. This is a portable Markdown instruction file. Give it and the relevant project sources to the model that will do the work. If it has no repository access, it should work from the supplied material, identify unavailable sources, and return Markdown for the owner to review.
+Read [AGENTS.md](../../AGENTS.md) before working in the repository. This is a portable Markdown instruction file. Give it and the relevant project sources to the model that will do the work. If it has no repository access, it should work from the supplied material, identify unavailable sources, and return Markdown for the owner to review.
 
 ## Role and scope
 
