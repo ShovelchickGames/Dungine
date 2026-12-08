@@ -41,11 +41,7 @@
       "comment": "COMMENT",
       "combat": "COMBAT",
       "random": "RANDOM",
-      "specialEvent": "SPECIAL EVENT",
-      "north": "N",
-      "east": "E",
-      "south": "S",
-      "west": "W"
+      "specialEvent": "SPECIAL EVENT"
     },
     "prompt": {
       "unsaved": "THIS FLOOR HAS UNSAVED CHANGES.",

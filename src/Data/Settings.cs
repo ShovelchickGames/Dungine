@@ -600,32 +600,15 @@ internal sealed record MapEditorPromptText(
     string Unsaved, string Save, string Discard, string Cancel, string Insert, string Remove, string Yes, string No,
     string Failed);
 
-/// <summary>The words of the options for the selected cell: its sides and the words the cell information uses.</summary>
+/// <summary>The words of the options for the selected cell.</summary>
 /// <param name="MagicSeal">The magic seal.</param>
 /// <param name="Message">The message.</param>
 /// <param name="Comment">The comment.</param>
 /// <param name="Combat">The combat.</param>
 /// <param name="Random">The word for the choice of a random mob, the first in a combat's list.</param>
 /// <param name="SpecialEvent">The special event.</param>
-/// <param name="North">The letter for north.</param>
-/// <param name="East">The letter for east.</param>
-/// <param name="South">The letter for south.</param>
-/// <param name="West">The letter for west.</param>
 internal sealed record MapEditorPanelText(
-    string MagicSeal, string Message, string Comment, string Combat, string Random, string SpecialEvent,
-    string North, string East, string South, string West)
-{
-    /// <summary>The letter for a side.</summary>
-    /// <param name="side">The side.</param>
-    /// <returns>Its word.</returns>
-    public string SideOf(Rules.Facing side) => side switch
-    {
-        Rules.Facing.North => North,
-        Rules.Facing.East => East,
-        Rules.Facing.South => South,
-        _ => West,
-    };
-}
+    string MagicSeal, string Message, string Comment, string Combat, string Random, string SpecialEvent);
 
 /// <summary>The words of the cell information shown while the pointer is over a grid cell.</summary>
 /// <param name="Cell">Before the cell's place on the floor, counted from the floor's top left.</param>

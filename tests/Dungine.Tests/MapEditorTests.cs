@@ -256,7 +256,7 @@ public class MapEditorTests
         using var data = new GameData(AppData);
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
         Rectangle area = MapEditorLayout.OptionsArea(width, height, settings.InfoLines * height * settings.InfoTextFraction * 1.3f);
-        (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.Text.Panel, settings.CompassPerRow);
+        (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.CompassPerRow);
 
         Assert.True(rowHeight >= 12, $"a line of the options is only {rowHeight} pixels high");
         Assert.True(area.Right <= width && area.Bottom <= height && area.Width > 200);
@@ -283,7 +283,7 @@ public class MapEditorTests
             Assert.Single(widgets, widget => widget.Kind == PanelWidgetKind.Icon && widget.Option == option);
             Assert.DoesNotContain(widgets, widget => widget.Kind == PanelWidgetKind.Check && widget.Option == option);
         });
-        // Each side of a light source has room beside its box for its letter, as the doors' sides do.
+        // Each side of a light source has a slot as wide as a line is high.
         PanelWidget[] lights = [.. widgets.Where(widget => widget.Option.StartsWith(FloorOptions.LightSource + ":"))];
         Assert.Equal(4, lights.Length);
         Assert.All(lights, widget => Assert.True(widget.Area.Width >= rowHeight));

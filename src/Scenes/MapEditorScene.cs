@@ -127,7 +127,7 @@ internal sealed class MapEditorScene : IScene
 
     /// <summary>The widgets of the options for the selected cell, and the height of one line of them.</summary>
     private (List<PanelWidget> Widgets, int RowHeight) Options => MapEditorLayout.PanelWidgets(
-        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight, _settings.InfoLines * InfoLineHeight), _settings.Text.Panel, _settings.CompassPerRow);
+        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight, _settings.InfoLines * InfoLineHeight), _settings.CompassPerRow);
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
@@ -832,7 +832,7 @@ internal sealed class MapEditorScene : IScene
                     break;
                 case PanelWidgetKind.Check:
                     int side = Math.Max(4, (int)(rowHeight * 0.66f));
-                    var box = new Rectangle(widget.Area.X, widget.Area.Center.Y - side / 2, side, side);
+                    var box = new Rectangle(widget.Label.Length == 0 ? widget.Area.Center.X - side / 2 : widget.Area.X, widget.Area.Center.Y - side / 2, side, side);
                     if (_editor.IsOn(widget.Option, cell.X, cell.Y))
                         _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
                     _rounded.Outline(_sprites, box, 0, 1, _settings.ButtonBorderColor);
@@ -1267,10 +1267,9 @@ internal static class MapEditorLayout
     /// The lines share the height of the area equally.
     /// </summary>
     /// <param name="area">The area for the options.</param>
-    /// <param name="words">The words on them.</param>
     /// <param name="compassPerRow">How many compass blocks stand side by side.</param>
     /// <returns>The widgets, and the height of one line.</returns>
-    public static (List<PanelWidget> Widgets, int RowHeight) PanelWidgets(Rectangle area, MapEditorPanelText words, int compassPerRow)
+    public static (List<PanelWidget> Widgets, int RowHeight) PanelWidgets(Rectangle area, int compassPerRow)
     {
         var widgets = new List<PanelWidget>();
         int rowHeight = Math.Max(1, area.Height / OptionRows(compassPerRow));
@@ -1317,18 +1316,19 @@ internal static class MapEditorLayout
                 return;
 
             const float gap = 0.5f;
-            float unit = area.Width / (compassPerRow * 3 + (compassPerRow - 1) * gap);
+            // A slot holds only a tick box or the icon, so it is as wide as a line is high, or less if the panel is narrow.
+            float unit = Math.Min(rowHeight, area.Width / (compassPerRow * 3 + (compassPerRow - 1) * gap));
             int y = area.Y + row * rowHeight;
             for (int block = 0; block < pending.Count; block++)
             {
                 (PanelIcon icon, string kind) = pending[block];
                 int x = area.X + (int)(block * 3 * unit + block * gap * unit);
                 Rectangle Slot(int column, int line) => new(x + (int)(column * unit), y + line * rowHeight, (int)unit, rowHeight);
-                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.North), words.SideOf(Facing.North), Slot(1, 0), null));
-                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.West), words.SideOf(Facing.West), Slot(0, 1), null));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.North), "", Slot(1, 0), null));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.West), "", Slot(0, 1), null));
                 widgets.Add(new PanelWidget(PanelWidgetKind.Icon, "", "", Slot(1, 1), icon));
-                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.East), words.SideOf(Facing.East), Slot(2, 1), null));
-                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.South), words.SideOf(Facing.South), Slot(1, 2), null));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.East), "", Slot(2, 1), null));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.South), "", Slot(1, 2), null));
             }
 
             pending.Clear();
