@@ -28,6 +28,10 @@ Nothing is decided yet beyond its name and number. The owner's next items go her
 - Load Game (and the saving it needs) and Settings screens. Whether a deckbuilder comes back is open.
 - Listen to the voices and tune them.
 
+## On the back burner
+
+- Compare the mode announcer with a neural voice (Kokoro, which runs offline). Its clips would be recorded speech, so using them would change the first line under "Not planned".
+
 ## Not planned
 
 - Recorded speech or a text-to-speech library.

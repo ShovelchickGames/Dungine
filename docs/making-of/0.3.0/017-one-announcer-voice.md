@@ -4,7 +4,7 @@
 # 017: One announcer voice
 
 - **Date:** 2026-12-07
-- **Status:** Done (not yet judged by ear)
+- **Status:** Done
 - **Area:** Speech engine, startup screens
 
 ## The goal
@@ -26,8 +26,8 @@ The two announcements of [chapter 016](016-mode-announcer-voices.md) did not sou
 ## Verification
 
 - `dotnet test`: all 326 tests passed.
-- A spectrogram of both lines showed distinct formants, glides and bursts. The sound has not been judged by ear.
+- A spectrogram of both lines showed distinct formants, glides and bursts. The owner listened and approved the sound.
 
 ## What's next
 
-The owner listens. Then Kokoro is tried for comparison. Playing its recordings would change the rule that speech is made by code, never recorded.
+A comparison with Kokoro, a neural voice, is on the back burner in the [roadmap](../../ROADMAP.md).
