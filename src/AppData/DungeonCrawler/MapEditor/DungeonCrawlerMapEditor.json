@@ -29,6 +29,8 @@
       "notes": "NOTES"
     },
     "refused": "NOT ALLOWED HERE",
+    "keyPending": "CLICK THE DOOR THIS KEY OPENS - NEAR ITS EDGE (ESC CANCELS)",
+    "notADoor": "THAT IS NOT A DOOR",
     "teleporterPending": "CLICK THE OTHER SQUARE (ESC CANCELS)",
     "level": "LEVEL {0}",
     "insert": "+",

@@ -29,6 +29,8 @@ internal enum DungeonFaceKind
     SignBoardSide,
     /// <summary>The post of a signpost.</summary>
     Post,
+    /// <summary>A key lying on the floor of a cell, flat in the middle of it.</summary>
+    Key,
     /// <summary>A torch on a wall that looks straight at the party, painted by <see cref="TorchArt"/> with clear corners.</summary>
     Torch,
     /// <summary>A torch on a wall that runs away from the party.</summary>
@@ -61,6 +63,9 @@ internal static class DungeonViewGeometry
 {
     /// <summary>Nothing nearer than this distance is drawn, so the walls beside the party stay finite.</summary>
     private const float ClipDistance = 0.05f;
+
+    /// <summary>A key on the floor is this wide, as a part of a cell, and twice this long.</summary>
+    private const float KeySize = 0.12f;
 
     /// <summary>A signpost nearer than this is not drawn, since it would be on top of the party.</summary>
     private const float PostClipDistance = 0.3f;
@@ -110,8 +115,9 @@ internal static class DungeonViewGeometry
     /// <param name="view">The view's area on the screen.</param>
     /// <param name="depth">How many cells ahead are drawn.</param>
     /// <param name="near">The distance at which a cell fills the view's height; see the class summary.</param>
+    /// <param name="taken">The cells of the keys the party has picked up, which no longer lie on the floor, or <see langword="null"/> for none.</param>
     /// <returns>The pieces, to be drawn in order.</returns>
-    public static List<DungeonFace> Build(DungeonFloor floor, DungeonPosition position, Rectangle view, int depth, float near)
+    public static List<DungeonFace> Build(DungeonFloor floor, DungeonPosition position, Rectangle view, int depth, float near, IReadOnlySet<DungeonPoint>? taken = null)
     {
         var faces = new List<DungeonFace>();
         Vector2 centre = view.Center.ToVector2();
@@ -143,6 +149,13 @@ internal static class DungeonViewGeometry
                     Project(across, -0.5f, back), Project(left, -0.5f, back), light: light, dark: dark));
                 faces.Add(Quad(DungeonFaceKind.Floor, fog, Project(left, 0.5f, back), Project(across, 0.5f, back),
                     Project(across, 0.5f, front), Project(left, 0.5f, front), light: light, dark: dark));
+                if (floor.CellAt(x, y) == DungeonCell.Key && taken?.Contains(new DungeonPoint(x, y)) != true)
+                {
+                    // The key: a small slab on the floor, in the middle of the cell.
+                    float middle = right, nearEdge = Math.Max(ClipDistance, ahead - 0.5f - KeySize + near), farEdge = ahead - 0.5f + KeySize + near;
+                    faces.Add(Quad(DungeonFaceKind.Key, fog, Project(middle - KeySize / 2, 0.5f, farEdge), Project(middle + KeySize / 2, 0.5f, farEdge),
+                        Project(middle + KeySize / 2, 0.5f, nearEdge), Project(middle - KeySize / 2, 0.5f, nearEdge), light: light, dark: dark));
+                }
             }
         }
 

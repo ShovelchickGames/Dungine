@@ -60,8 +60,9 @@ internal readonly record struct DungeonPosition(int X, int Y, Facing Facing)
     /// <summary>Makes a move, if the floor allows it. A turn always works; a step into a wall leaves the party where it is.</summary>
     /// <param name="floor">The floor.</param>
     /// <param name="move">The move.</param>
-    /// <returns>The new position, and whether a step was blocked by a wall or rock.</returns>
-    public (DungeonPosition Position, bool Blocked) Apply(DungeonFloor floor, DungeonMove move)
+    /// <param name="keys">The cells of the keys the party holds, or <see langword="null"/> for none.</param>
+    /// <returns>The new position, and whether a step was blocked by a wall, rock or a locked door.</returns>
+    public (DungeonPosition Position, bool Blocked) Apply(DungeonFloor floor, DungeonMove move, IReadOnlySet<DungeonPoint>? keys = null)
     {
         if (move is DungeonMove.TurnLeft or DungeonMove.TurnRight)
         {
@@ -76,7 +77,7 @@ internal readonly record struct DungeonPosition(int X, int Y, Facing Facing)
             DungeonMove.StrafeLeft => (Facing)(((int)Facing + 3) % 4),
             _ => (Facing)(((int)Facing + 1) % 4),
         };
-        if (!floor.CanStep(X, Y, direction))
+        if (!floor.CanStep(X, Y, direction, keys))
             return (this, true);
 
         (int x, int y) = (this with { Facing = direction }).Relative(1, 0);

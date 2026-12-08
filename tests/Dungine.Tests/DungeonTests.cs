@@ -358,4 +358,25 @@ public class DungeonTests
 
     private static List<DungeonFace> Build(DungeonFloor floor, DungeonPosition position, Rectangle view) =>
         DungeonViewGeometry.Build(floor, position, view, 4, 0.6f);
+
+    /// <summary>A door a key is linked to stays shut until the party holds that very key; no other key opens it.</summary>
+    [Fact]
+    public void ALockedDoorOpensOnlyForItsOwnKey()
+    {
+        DungeonFloor floor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 3, 1,
+            ["+#+#+#+", "#K Kd #", "+#+#+#+"],
+            Notes: [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))]).Validate("Test.json", 24);
+        var own = new HashSet<DungeonPoint> { new(1, 0) };
+        var other = new HashSet<DungeonPoint> { new(0, 0) };
+
+        Assert.True(floor.IsLocked(1, 0, Facing.East));
+        Assert.True(floor.IsLocked(2, 0, Facing.West));
+        Assert.False(floor.CanStep(1, 0, Facing.East));
+        Assert.False(floor.CanStep(1, 0, Facing.East, other));
+        Assert.True(floor.CanStep(1, 0, Facing.East, own));
+        Assert.True(floor.CanStep(2, 0, Facing.West, own));
+        Assert.True(floor.CanStep(0, 0, Facing.East));
+        Assert.True(new DungeonPosition(1, 0, Facing.East).Apply(floor, DungeonMove.Forward, own) is { Blocked: false });
+        Assert.True(new DungeonPosition(1, 0, Facing.East).Apply(floor, DungeonMove.Forward) is { Blocked: true });
+    }
 }

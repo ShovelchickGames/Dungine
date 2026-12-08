@@ -27,7 +27,8 @@
     "signColor": "#A9743C",
     "signBorderColor": "#4A2E12",
     "signWritingColor": "#2A1A0A",
-    "postColor": "#6B4423"
+    "postColor": "#6B4423",
+    "keyColor": "#C0C4CC"
   },
   "log": { "x": 24, "y": 560, "width": 832, "height": 136, "textSize": 22, "lines": 4 },
   "party": {
@@ -46,7 +47,9 @@
     "north": "NORTH", "east": "EAST", "south": "SOUTH", "west": "WEST", "facing": "FACING",
     "bump": "Cold stone blocks the way.",
     "ascend": "The party climbs the stair up to {0}.",
-    "sealedDown": "The stair down ends in a collapse."
+    "sealedDown": "The stair down ends in a collapse.",
+    "locked": "The door is locked. It needs a key.",
+    "keyTaken": "The party picks up a silver key."
   },
   "keys": {
     "forward": { "keys": [ "W", "Up" ], "buttons": [ "DPadUp" ] },

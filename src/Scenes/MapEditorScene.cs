@@ -46,6 +46,7 @@ internal sealed class MapEditorScene : IScene
     private (int X, int Y)? _selected;
     // The first square of a teleporter, picked and waiting for the second.
     private (int X, int Y)? _pairFrom;
+    private (int X, int Y)? _keyFrom;
     private string? _focus;
     private readonly List<MobChoice> _mobs;
     private bool _dropdownOpen;
@@ -99,7 +100,7 @@ internal sealed class MapEditorScene : IScene
     public Point? OwnWindowSize => new Point(_settings.WindowWidth, _settings.WindowHeight);
 
     /// <inheritdoc/>
-    public bool ClosesOnQuit => _prompt is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _selected is not null;
+    public bool ClosesOnQuit => _prompt is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null;
 
     private int WindowWidth => _device.Viewport.Width;
 
@@ -170,9 +171,12 @@ internal sealed class MapEditorScene : IScene
                     _focus = null;
                 else if (_pairFrom is not null)
                     _pairFrom = null;
+                else if (_keyFrom is not null)
+                    _keyFrom = null;
                 else
                     _selected = null;
         _pairFrom = null;
+        _keyFrom = null;
 
                 return this;
             }
@@ -240,12 +244,28 @@ internal sealed class MapEditorScene : IScene
                     return;
                 }
 
+                if (_keyFrom is { } key)
+                {
+                    // The door: the side of the clicked square nearest the pointer, if that side is a door.
+                    Rectangle area = MapEditorLayout.Cell(GridArea, _gridCells, at.Column, at.Row);
+                    Facing side = NearestSide(area, _pointer);
+                    if (editor.LinkKey(key.X, key.Y, x, y, side))
+                    {
+                        _keyFrom = null;
+                        _selected = key;
+                    }
+                    else
+                        _label = _settings.Text.NotADoor;
+                    return;
+                }
+
                 _selected = editor.InFloor(x, y) ? (x, y) : null;
             }
             else
             {
                 _selected = null;
         _pairFrom = null;
+        _keyFrom = null;
             }
         }
         else
@@ -273,6 +293,21 @@ internal sealed class MapEditorScene : IScene
                 _editor.Toggle(FloorOptions.Teleporter, cell.X, cell.Y);
             else
                 _pairFrom = _pairFrom is null ? cell : null;
+            return true;
+        }
+
+        if (hit.Option == FloorOptions.Key)
+        {
+            // Placing a key asks for its door next; clicking the icon again while waiting cancels, and on a key it takes the key away.
+            _focus = null;
+            if (_keyFrom is not null)
+                _keyFrom = null;
+            else if (_editor.IsOn(FloorOptions.Key, cell.X, cell.Y))
+                _editor.Toggle(FloorOptions.Key, cell.X, cell.Y);
+            else if (_editor.Toggle(FloorOptions.Key, cell.X, cell.Y))
+                _keyFrom = cell;
+            else
+                _label = _settings.Text.Refused;
             return true;
         }
 
@@ -521,6 +556,7 @@ internal sealed class MapEditorScene : IScene
         _savedJson = null;
         _selected = null;
         _pairFrom = null;
+        _keyFrom = null;
         _focus = null;
         _label = "";
     }
@@ -569,6 +605,7 @@ internal sealed class MapEditorScene : IScene
     {
         _selected = null;
         _pairFrom = null;
+        _keyFrom = null;
         _focus = null;
         try
         {
@@ -630,7 +667,10 @@ internal sealed class MapEditorScene : IScene
         if (_editor is not null)
             DrawFloor(grid, _editor);
         if (_selected is { } link && _editor is not null)
+        {
             DrawTeleporterLink(grid, _editor, link);
+            DrawKeyLink(grid, _editor, link);
+        }
 
         (int column, int row)? hovered = _prompt is not null ? null : MapEditorLayout.CellAt(grid, cells, _pointer);
         if (hovered is { } at)
@@ -639,6 +679,12 @@ internal sealed class MapEditorScene : IScene
         {
             (int selectedColumn, int selectedRow) = MapEditorLayout.GridCell(cells, _editor.Width, _editor.Height, cell.X, cell.Y);
             _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, selectedColumn, selectedRow), 0, 3, _settings.SelectedColor);
+        }
+
+        if (_keyFrom is { } keyCell && _editor is not null)
+        {
+            (int keyColumn, int keyRow) = MapEditorLayout.GridCell(cells, _editor.Width, _editor.Height, keyCell.X, keyCell.Y);
+            _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, keyColumn, keyRow), 0, 3, _settings.FocusColor);
         }
 
         if (_pairFrom is { } first && _editor is not null)
@@ -775,6 +821,43 @@ internal sealed class MapEditorScene : IScene
             _art.DrawLink(_sprites, Middle(selected), Middle(partner));
     }
 
+    /// <summary>Finds the side of a cell nearest a point.</summary>
+    /// <param name="area">The cell's area.</param>
+    /// <param name="point">The point.</param>
+    /// <returns>The side.</returns>
+    private static Facing NearestSide(Rectangle area, Point point)
+    {
+        (Facing Side, int Distance)[] sides =
+        [
+            (Facing.North, point.Y - area.Top), (Facing.South, area.Bottom - point.Y),
+            (Facing.West, point.X - area.Left), (Facing.East, area.Right - point.X),
+        ];
+        return sides.MinBy(side => side.Distance).Side;
+    }
+
+    /// <summary>Draws a line from the selected cell to the door its key opens, if it is a key that is linked.</summary>
+    /// <param name="grid">The grid's area.</param>
+    /// <param name="editor">The floor.</param>
+    /// <param name="selected">The selected cell.</param>
+    private void DrawKeyLink(Rectangle grid, FloorEditor editor, (int X, int Y) selected)
+    {
+        if (editor.KeyDoorOf(selected.X, selected.Y) is not { } door)
+            return;
+
+        int cells = _gridCells;
+        Rectangle Area(int x, int y)
+        {
+            (int column, int row) = MapEditorLayout.GridCell(cells, editor.Width, editor.Height, x, y);
+            return MapEditorLayout.Cell(grid, cells, column, row);
+        }
+
+        Rectangle doorCell = Area(door.X, door.Y);
+        Vector2 end = door.Side == Facing.North
+            ? new Vector2(doorCell.Center.X, doorCell.Top)
+            : new Vector2(doorCell.Left, doorCell.Center.Y);
+        _art.DrawLink(_sprites, Area(selected.X, selected.Y).Center.ToVector2(), end);
+    }
+
     /// <summary>Draws one side of a cell.</summary>
     /// <param name="editor">The floor.</param>
     /// <param name="x">The cell's column.</param>
@@ -812,7 +895,7 @@ internal sealed class MapEditorScene : IScene
     /// <summary>Draws the last message, if there is one, in a line above the buttons.</summary>
     private void DrawLabel()
     {
-        string label = _pairFrom is not null ? _settings.Text.TeleporterPending : _label;
+        string label = _pairFrom is not null ? _settings.Text.TeleporterPending : _keyFrom is not null ? _settings.Text.KeyPending : _label;
         if (label.Length == 0)
             return;
 
@@ -869,7 +952,7 @@ internal sealed class MapEditorScene : IScene
                     if (widget.Option.Length > 0)
                     {
                         // An icon that is an option itself is outlined while the cell has it, and lightly while the pointer is over it.
-                        if (_editor.IsOn(widget.Option, cell.X, cell.Y) || (widget.Option == FloorOptions.Teleporter && _pairFrom is not null))
+                        if (_editor.IsOn(widget.Option, cell.X, cell.Y) || (widget.Option == FloorOptions.Teleporter && _pairFrom is not null) || (widget.Option == FloorOptions.Key && _keyFrom is not null))
                             _rounded.Outline(_sprites, swatch, 0, 3, _settings.SelectedColor);
                         else if (_prompt is null && swatch.Contains(_pointer))
                             _rounded.Outline(_sprites, swatch, 0, 2, _settings.HoverColor);
@@ -1091,8 +1174,6 @@ internal static class MapEditorInfo
         string kind = editor.CellAt(x, y).ToString().ToUpperInvariant();
         if (marks?.Rotator is { } rotator)
             kind += $" {rotator}";
-        if (editor.CellAt(x, y) == DungeonCell.Key && !string.IsNullOrEmpty(marks?.Key))
-            kind += $" {marks.Key}";
 
         string Edge(Facing side) =>
             (editor.IsHidden(x, y, side) ? $"{words.Hidden} " : "") + editor.EdgeAt(x, y, side).ToString().ToUpperInvariant();
@@ -1430,7 +1511,7 @@ internal static class MapEditorLayout
             Icon(Tile("rotatorCounterClockwise", EditorTile.RotatorCounterClockwise), FloorOptions.RotatorCounterClockwise));
         Row(Icon(Tile("messageSign", EditorTile.Message)), Icon(Tile("messagePost", EditorTile.MessagePost)), Check(FloorOptions.Message, "", 1), Box(PanelWidgetKind.Text, FloorOptions.Message, 4));
         Row(Icon(Tile("comment", EditorTile.Comment)), Check(FloorOptions.Comment, "", 1.4f), Box(PanelWidgetKind.Text, FloorOptions.Comment, 4));
-        Row(Icon(Tile("key", EditorTile.Key), FloorOptions.Key), Box(PanelWidgetKind.Text, FloorOptions.Key, 4));
+        Row(Icon(Tile("key", EditorTile.Key), FloorOptions.Key));
         Row(Icon(Tile("combat", EditorTile.Combat), FloorOptions.Combat), Box(PanelWidgetKind.Choice, FloorOptions.Combat, 4));
         Row(Icon(Tile("specialEvent", EditorTile.SpecialEvent)), Check(FloorOptions.SpecialEvent));
         Row(Icon(Tile("teleporter", EditorTile.Teleporter), FloorOptions.Teleporter));

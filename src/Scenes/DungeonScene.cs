@@ -272,19 +272,41 @@ internal sealed class DungeonScene : IScene
     private void Move(DungeonMove move)
     {
         DungeonPosition before = _position;
-        (DungeonPosition next, bool blocked) = _position.Apply(_floor, move);
+        (DungeonPosition next, bool blocked) = _position.Apply(_floor, move, TakenKeys);
         _position = next;
         if (blocked)
-            Say(_settings.Text.Bump);
+            Say(WouldOpenWithoutKey(before, move) ? _settings.Text.Locked : _settings.Text.Bump);
         else if (next.X != before.X || next.Y != before.Y)
         {
             if (_floor.WarpFrom(_position.X, _position.Y) is { } arrival)
                 _position = _position with { X = arrival.X, Y = arrival.Y };
             else
                 TakeStairs();
+            if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Key && TakenKeysOf(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y)))
+                Say(_settings.Text.KeyTaken);
             if (_floor.MessageAt(_position.X, _position.Y) is { Length: > 0 } message)
                 Say(message);
         }
+    }
+
+    // The keys the party holds on each floor, by the cells they lay on: a key is picked up by stepping onto its cell.
+    private readonly Dictionary<int, HashSet<DungeonPoint>> _keys = [];
+
+    private HashSet<DungeonPoint> TakenKeysOf(int floorNumber)
+    {
+        if (!_keys.TryGetValue(floorNumber, out HashSet<DungeonPoint>? keys))
+            _keys[floorNumber] = keys = [];
+        return keys;
+    }
+
+    /// <summary>The keys the party holds from the floor it is on.</summary>
+    private HashSet<DungeonPoint> TakenKeys => TakenKeysOf(_floorNumber);
+
+    // Tells whether a blocked step would have gone through if the party held every key.
+    private bool WouldOpenWithoutKey(DungeonPosition before, DungeonMove move)
+    {
+        HashSet<DungeonPoint> all = [.. _floor.KeyLinks.Select(link => link.Key)];
+        return before.Apply(_floor, move, all) is { Blocked: false };
     }
 
     /// <summary>
@@ -421,7 +443,7 @@ internal sealed class DungeonScene : IScene
         _animated = false;
         var vertices = new List<VertexPositionColorTexture>();
         float focalLength = area.Height * settings.NearDistance;
-        foreach (DungeonFace face in DungeonViewGeometry.Build(_floor, _position, area, settings.Depth, settings.NearDistance))
+        foreach (DungeonFace face in DungeonViewGeometry.Build(_floor, _position, area, settings.Depth, settings.NearDistance, TakenKeys))
         {
             Vector2[] corners = face.Corners;
             // A board is painted with its own picture; walls share the stone; the rest is flat colour.
@@ -494,6 +516,7 @@ internal sealed class DungeonScene : IScene
             DungeonFaceKind.SignBoard => Color.White,
             DungeonFaceKind.SignBoardSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
             DungeonFaceKind.Post => settings.PostColor,
+            DungeonFaceKind.Key => settings.KeyColor,
             DungeonFaceKind.Torch or DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => Color.White,
             DungeonFaceKind.TorchSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
             _ => settings.FogColor,

@@ -107,11 +107,9 @@ public class FloorEditorTests
         Assert.Null(editor.ToFile().Notes);
 
         Assert.True(editor.Toggle("key", 2, 1));
-        editor.SetText("key", 2, 1, "Silver");
-        Assert.Equal("Silver", editor.TextOf("key", 2, 1));
-        Assert.Equal(new DungeonCellNotes(2, 1, Key: "Silver"), Assert.Single(editor.ToFile().Notes!));
+        Assert.Equal(DungeonCell.Key, editor.CellAt(2, 1));
+        Assert.Null(editor.ToFile().Notes);
         Assert.True(editor.Toggle("pit", 2, 1));
-        Assert.Equal("", editor.TextOf("key", 2, 1));
         Assert.Null(editor.ToFile().Notes);
     }
 
@@ -295,5 +293,47 @@ public class FloorEditorTests
             () => (floor with { Notes = [new DungeonCellNotes(3, 0, MagicSeal: true)] }).Validate("f.json")).Message);
         Assert.Contains("CW", Assert.Throws<InvalidDataException>(
             () => (floor with { Notes = [new DungeonCellNotes(0, 0, Rotator: "left")] }).Validate("f.json")).Message);
+    }
+
+    /// <summary>A key links to a door only, replaces its link, and loses it when the door, the key or the cell goes.</summary>
+    [Fact]
+    public void AKeyLinksToOneDoorAndTheLinkFollowsBothEnds()
+    {
+        FloorEditor editor = Open();
+        Assert.True(editor.Toggle("key", 0, 0));
+        Assert.True(editor.Toggle("door:E", 1, 0));
+        Assert.True(editor.Toggle("door:S", 2, 0));
+
+        Assert.False(editor.LinkKey(0, 0, 0, 0, Facing.East));
+        Assert.False(editor.LinkKey(1, 1, 1, 0, Facing.East));
+        Assert.True(editor.LinkKey(0, 0, 1, 0, Facing.East));
+        Assert.Equal(new DungeonEdgeMark(2, 0, Facing.West), editor.KeyDoorOf(0, 0));
+        Assert.True(editor.LinkKey(0, 0, 2, 1, Facing.North));
+        Assert.Equal(new DungeonEdgeMark(2, 1, Facing.North), editor.KeyDoorOf(0, 0));
+        Assert.Equal(new DungeonEdgeMark(2, 1, Facing.North), Assert.Single(editor.ToFile().Notes!).KeyDoor);
+
+        Assert.True(editor.Toggle("door:S", 2, 0));
+        Assert.Null(editor.KeyDoorOf(0, 0));
+        Assert.True(editor.LinkKey(0, 0, 1, 0, Facing.East));
+        Assert.True(editor.Toggle("key", 0, 0));
+        Assert.Null(editor.ToFile().Notes);
+        Assert.Null(editor.KeyDoorOf(0, 0));
+    }
+
+    /// <summary>A saved key link is read back, and a link to something that is not a door is dropped.</summary>
+    [Fact]
+    public void KeyLinksSurviveSavingAndBadOnesAreDropped()
+    {
+        string[] map = ["+#+#+#+", "#  Kd #", "+#+#+#+"];
+        var good = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 3, 1, map,
+            Notes: [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))]);
+        Assert.Equal(good.Notes, FloorEditor.From(good).ToFile().Notes);
+        Assert.Contains("\"keyDoor\": { \"x\": 2, \"y\": 0, \"side\": \"West\" }", good.ToJson());
+
+        var bad = good with { Notes = [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(1, 0, Facing.North))] };
+        Assert.Null(FloorEditor.From(bad).ToFile().Notes);
+        Assert.Throws<InvalidDataException>(() => bad.Validate("Test.json", 24));
+        Assert.Throws<InvalidDataException>(() => (good with { Notes = [new DungeonCellNotes(0, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))] }).Validate("Test.json", 24));
+        good.Validate("Test.json", 24);
     }
 }

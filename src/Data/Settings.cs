@@ -312,6 +312,7 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="SignBorderColor">The edge of the sign.</param>
 /// <param name="SignWritingColor">The writing on the sign.</param>
 /// <param name="PostColor">The post of a signpost.</param>
+/// <param name="KeyColor">The silver of a key lying on the floor.</param>
 /// <param name="SideShadeFraction">How bright the sides of walls are, as a part of <paramref name="WallColor"/>.</param>
 /// <param name="FogColor">The colour everything fades to with distance.</param>
 /// <param name="StoneTexture">The wall texture path inside AppData.</param>
@@ -319,7 +320,7 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 internal sealed record DungeonViewSettings(
     int X, int Y, int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
-    Color SignBorderColor, Color SignWritingColor, Color PostColor, int EditorCorner)
+    Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, int EditorCorner)
 {
     /// <summary>The view's area.</summary>
     public Rectangle Bounds => new(X, Y, Width, Height);
@@ -398,8 +399,10 @@ internal sealed record DungeonDebugMapSettings(
 /// <param name="Bump">The message when a step runs into a wall.</param>
 /// <param name="Ascend">The message on climbing to the floor above; <c>{0}</c> is its name.</param>
 /// <param name="SealedDown">The message when a down stair leads to a floor that is not there.</param>
+/// <param name="Locked">The message when a step runs into a locked door.</param>
+/// <param name="KeyTaken">The message when the party picks up a key.</param>
 internal sealed record DungeonText(
-    string North, string East, string South, string West, string Facing, string Bump, string Ascend, string SealedDown)
+    string North, string East, string South, string West, string Facing, string Bump, string Ascend, string SealedDown, string Locked, string KeyTaken)
 {
     /// <summary>The name of a direction.</summary>
     /// <param name="facing">The direction.</param>
@@ -574,6 +577,8 @@ internal sealed record MapEditorArtSettings(
 /// <param name="NothingToSave">When Save is clicked and no floor is loaded.</param>
 /// <param name="SaveFailed">Before the reason when saving fails.</param>
 /// <param name="Refused">When an option cannot be set on the selected cell, such as a door beside solid rock.</param>
+/// <param name="KeyPending">Shown after a key is placed, while the door it opens is awaited.</param>
+/// <param name="NotADoor">When the square or side clicked while a key waits for its door is not a door.</param>
 /// <param name="TeleporterPending">Shown while the first square of a teleporter is picked and the second is awaited.</param>
 /// <param name="Level">A floor in the list; <c>{0}</c> stands for its number.</param>
 /// <param name="Close">The button that leaves the editor for the game.</param>
@@ -585,7 +590,7 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Tooltips">The words that appear by the pointer over each icon of the options, by the icon's key (see <c>PanelIcon</c>).</param>
 internal sealed record MapEditorText(
     string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
-    string NothingToSave, string SaveFailed, string Refused, string TeleporterPending, string Level, string Insert, string Remove, MapEditorInfoText Info,
+    string NothingToSave, string SaveFailed, string Refused, string KeyPending, string NotADoor, string TeleporterPending, string Level, string Insert, string Remove, MapEditorInfoText Info,
     MapEditorPanelText Panel, MapEditorPromptText Prompt, Dictionary<string, string> Tooltips);
 
 /// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name.</summary>

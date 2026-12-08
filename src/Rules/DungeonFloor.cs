@@ -125,8 +125,8 @@ internal sealed record DungeonFloorFile(
             parts.Add($"\"message\": {Quote(note.Message)}");
         if (note.Comment is not null)
             parts.Add($"\"comment\": {Quote(note.Comment)}");
-        if (note.Key is not null)
-            parts.Add($"\"key\": {Quote(note.Key)}");
+        if (note.KeyDoor is { } door)
+            parts.Add($"\"keyDoor\": {{ \"x\": {door.X}, \"y\": {door.Y}, \"side\": \"{door.Side}\" }}");
         if (note.Rotator is not null)
             parts.Add($"\"rotator\": {Quote(note.Rotator)}");
         if (note.Combat is not null)
@@ -209,6 +209,8 @@ internal sealed record DungeonFloorFile(
         {
             if (note.X < 0 || note.Y < 0 || note.X >= Width || note.Y >= Height)
                 throw new InvalidDataException($"{file}: a note names ({note.X}, {note.Y}), which is off the floor.");
+            if (note.KeyDoor is { } keyDoor)
+                CheckKeyDoor(file, note, keyDoor);
             if (note.Rotator is not (null or "CW" or "CCW"))
                 throw new InvalidDataException($"{file}: the note at ({note.X}, {note.Y}) has rotator \"{note.Rotator}\"; it must be \"CW\" or \"CCW\".");
             if (note.Torches is not null && (note.Torches.Any(letter => !"NESW".Contains(letter)) || note.Torches.Distinct().Count() != note.Torches.Length))
@@ -219,6 +221,22 @@ internal sealed record DungeonFloorFile(
             CheckHidden(file, mark);
 
         return floor;
+    }
+
+    private void CheckKeyDoor(string file, DungeonCellNotes note, DungeonEdgeMark door)
+    {
+        if (Cells.GetValueOrDefault(Map[2 * note.Y + 1][2 * note.X + 1]) != DungeonCell.Key)
+            throw new InvalidDataException($"{file}: the note at ({note.X}, {note.Y}) has a keyDoor, but the cell is not a key.");
+
+        bool north = door.Side == Facing.North;
+        if (!north && door.Side != Facing.West)
+            throw new InvalidDataException($"{file}: the keyDoor at ({note.X}, {note.Y}) has side {door.Side}; it must be North or West.");
+        if (door.X < 0 || door.Y < 0 || door.X > Width - (north ? 1 : 0) || door.Y > Height - (north ? 0 : 1))
+            throw new InvalidDataException($"{file}: the keyDoor at ({note.X}, {note.Y}) is off the floor.");
+
+        char edge = north ? Map[2 * door.Y][2 * door.X + 1] : Map[2 * door.Y + 1][2 * door.X];
+        if (edge is not ('d' or '^' or '>' or 'v' or '<'))
+            throw new InvalidDataException($"{file}: the keyDoor at ({note.X}, {note.Y}) names ({door.X}, {door.Y}), {door.Side} side, which is not a door in \"map\".");
     }
 
     private void CheckHidden(string file, DungeonEdgeMark mark)
@@ -276,6 +294,7 @@ internal sealed class DungeonFloor
     private readonly DungeonWarp[] _warps;
     private readonly Dictionary<(int X, int Y), string> _messages;
     private readonly Dictionary<(int X, int Y), string> _torches;
+    private readonly Dictionary<DungeonEdgeMark, List<DungeonPoint>> _locks = [];
 
     /// <summary>Reads a floor whose file has been checked.</summary>
     /// <param name="file">The checked file.</param>
@@ -287,6 +306,16 @@ internal sealed class DungeonFloor
             .ToDictionary(note => (note.X, note.Y), note => note.Message!);
         _torches = (file.Notes ?? []).Where(note => !string.IsNullOrEmpty(note.Torches))
             .ToDictionary(note => (note.X, note.Y), note => note.Torches!);
+        foreach (DungeonCellNotes note in file.Notes ?? [])
+        {
+            if (note.KeyDoor is { } door)
+            {
+                if (!_locks.TryGetValue(door, out List<DungeonPoint>? keys))
+                    _locks[door] = keys = [];
+                keys.Add(new DungeonPoint(note.X, note.Y));
+            }
+        }
+
         Number = file.Floor;
         Name = file.Name;
         EntryMessage = file.EntryMessage;
@@ -459,16 +488,40 @@ internal sealed class DungeonFloor
         return null;
     }
 
+    /// <summary>Tells whether a key opens a door: a key opens only the door it is linked to.</summary>
+    /// <param name="keyCell">The cell the key lies on.</param>
+    /// <param name="x">The column of a cell the door is on a side of.</param>
+    /// <param name="y">The row of that cell.</param>
+    /// <param name="side">The side of that cell the door is on.</param>
+    /// <returns><see langword="true"/> if the key is linked to that door.</returns>
+    public bool KeyOpens(DungeonPoint keyCell, int x, int y, Facing side) =>
+        _locks.TryGetValue(DungeonEdgeMark.Of(x, y, side), out List<DungeonPoint>? keys) && keys.Contains(keyCell);
+
+    /// <summary>Tells whether a door needs a key: some key is linked to it.</summary>
+    /// <param name="x">The column of a cell the door is on a side of.</param>
+    /// <param name="y">The row of that cell.</param>
+    /// <param name="side">The side of that cell the door is on.</param>
+    /// <returns><see langword="true"/> if the door is locked.</returns>
+    public bool IsLocked(int x, int y, Facing side) => _locks.ContainsKey(DungeonEdgeMark.Of(x, y, side));
+
+    /// <summary>The cells keys lie on, with the door each opens.</summary>
+    public IEnumerable<(DungeonPoint Key, DungeonEdgeMark Door)> KeyLinks =>
+        _locks.SelectMany(entry => entry.Value.Select(key => (key, entry.Key)));
+
     /// <summary>Tells whether the party can step from a cell to its neighbour.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <param name="direction">The way the party steps.</param>
+    /// <param name="keys">The cells of the keys the party holds, or <see langword="null"/> for none.</param>
     /// <returns>
-    /// <see langword="true"/> if the edge is open, a door or a one-way door that opens that way, and the cell beyond is
-    /// not rock.
+    /// <see langword="true"/> if the edge is open, a door or a one-way door that opens that way, a locked door is opened by a
+    /// held key, and the cell beyond is not rock.
     /// </returns>
-    public bool CanStep(int x, int y, Facing direction)
+    public bool CanStep(int x, int y, Facing direction, IReadOnlySet<DungeonPoint>? keys = null)
     {
+        if (IsLocked(x, y, direction) && !(keys?.Any(key => KeyOpens(key, x, y, direction)) ?? false))
+            return false;
+
         DungeonEdge edge = EdgeToward(x, y, direction);
         bool passes = edge is DungeonEdge.Open or DungeonEdge.Door
             || edge == direction switch

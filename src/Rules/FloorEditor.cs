@@ -7,7 +7,20 @@ namespace Dungine.Rules;
 /// <param name="X">The column of the cell the edge is north or west of; a floor's width counts the rim to the east.</param>
 /// <param name="Y">The row of that cell; a floor's height counts the rim to the south.</param>
 /// <param name="Side">Either <see cref="Facing.North"/> or <see cref="Facing.West"/>.</param>
-internal readonly record struct DungeonEdgeMark(int X, int Y, Facing Side);
+internal readonly record struct DungeonEdgeMark(int X, int Y, Facing Side)
+{
+    /// <summary>Names the edge on one side of a cell: a cell's south edge is the next cell's north edge, and its east edge the next cell's west edge.</summary>
+    /// <param name="x">The cell's column.</param>
+    /// <param name="y">The cell's row.</param>
+    /// <param name="side">Any side of the cell.</param>
+    /// <returns>The edge, named by a <see cref="Facing.North"/> or <see cref="Facing.West"/> side.</returns>
+    public static DungeonEdgeMark Of(int x, int y, Facing side) => side switch
+    {
+        Facing.South => new DungeonEdgeMark(x, y + 1, Facing.North),
+        Facing.East => new DungeonEdgeMark(x + 1, y, Facing.West),
+        _ => new DungeonEdgeMark(x, y, side),
+    };
+}
 
 /// <summary>What a designer has noted about one cell of a dungeon floor, besides its kind: only the things that are set are written.</summary>
 /// <param name="X">The column, counted from 0 at the left.</param>
@@ -15,14 +28,15 @@ internal readonly record struct DungeonEdgeMark(int X, int Y, Facing Side);
 /// <param name="MagicSeal">Whether the cell has a magic seal.</param>
 /// <param name="Message">The words shown when the party arrives, or <see langword="null"/> for none.</param>
 /// <param name="Comment">A note for the designer, never shown to the player, or <see langword="null"/>.</param>
-/// <param name="Key">The name or number of the key of a key cell, or <see langword="null"/>.</param>
+/// <param name="Key">The name an older editor gave a key. It is only read so older floors still load; it is ignored and never written.</param>
 /// <param name="Rotator">Which way a turn table spins, <c>CW</c> or <c>CCW</c>, or <see langword="null"/>.</param>
 /// <param name="Combat">The mob the party meets here, a mob's folder name or <c>Random</c>, or <see langword="null"/> for no combat.</param>
 /// <param name="SpecialEvent">Whether a special event happens here.</param>
 /// <param name="Torches">The sides of the cell that have a torch on the wall, as letters in the order <c>NESW</c> (such as <c>NE</c>), or <see langword="null"/> for none.</param>
+/// <param name="KeyDoor">For a key cell, the door the key opens, or <see langword="null"/> for a key that opens nothing.</param>
 internal sealed record DungeonCellNotes(
     int X, int Y, bool MagicSeal = false, string? Message = null, string? Comment = null, string? Key = null,
-    string? Rotator = null, string? Combat = null, bool SpecialEvent = false, string? Torches = null);
+    string? Rotator = null, string? Combat = null, bool SpecialEvent = false, string? Torches = null, DungeonEdgeMark? KeyDoor = null);
 
 /// <summary>What a designer has set on one cell, kept while the floor is edited.</summary>
 internal sealed class CellMarks
@@ -36,8 +50,8 @@ internal sealed class CellMarks
     /// <summary>The designer's note, or <see langword="null"/>.</summary>
     public string? Comment { get; set; }
 
-    /// <summary>The key's name or number, or <see langword="null"/>.</summary>
-    public string? Key { get; set; }
+    /// <summary>The door a key cell opens, or <see langword="null"/>.</summary>
+    public DungeonEdgeMark? KeyDoor { get; set; }
 
     /// <summary><c>CW</c> or <c>CCW</c> on a turn table, or <see langword="null"/>.</summary>
     public string? Rotator { get; set; }
@@ -55,7 +69,7 @@ internal sealed class CellMarks
     public string Torches { get; set; } = "";
 
     /// <summary>Whether nothing is set, so the cell needs no entry.</summary>
-    public bool IsEmpty => !MagicSeal && Message is null && Comment is null && Key is null && Rotator is null
+    public bool IsEmpty => !MagicSeal && Message is null && Comment is null && KeyDoor is null && Rotator is null
         && Combat is null && !SpecialEvent && Partner is null && Torches.Length == 0;
 }
 
@@ -92,7 +106,7 @@ internal static class FloorOptions
     public const string Message = "message";
     /// <summary>A comment, with a text.</summary>
     public const string Comment = "comment";
-    /// <summary>A key, with a name or number.</summary>
+    /// <summary>A key, linked to the door it opens with <see cref="FloorEditor.LinkKey"/>.</summary>
     public const string Key = "key";
     /// <summary>A combat, with a mob picked from a list.</summary>
     public const string Combat = "combat";
@@ -104,7 +118,7 @@ internal static class FloorOptions
     public const string Teleporter = "tp";
 
     /// <summary>The options that have a text beside them, which can be typed only while the option is on.</summary>
-    public static readonly string[] WithText = [Message, Comment, Key];
+    public static readonly string[] WithText = [Message, Comment];
 
     /// <summary>The options that have a list to pick from beside them, which can be picked from only while the option is on.</summary>
     public static readonly string[] WithChoice = [Combat];
@@ -169,11 +183,21 @@ internal sealed class FloorEditor
             marks.MagicSeal = note.MagicSeal;
             marks.Message = note.Message;
             marks.Comment = note.Comment;
-            marks.Key = note.Key;
+            marks.KeyDoor = note.KeyDoor;
             marks.Rotator = note.Rotator;
             marks.Combat = note.Combat;
             marks.SpecialEvent = note.SpecialEvent;
             marks.Torches = new([.. "NESW".Where(letter => note.Torches?.Contains(letter) == true)]);
+        }
+
+        // A link that does not run from a key to a door is dropped.
+        foreach (((int X, int Y) at, CellMarks marks) in _marks.Select(entry => (entry.Key, entry.Value)).ToList())
+        {
+            if (marks.KeyDoor is { } door && (CellAt(at.X, at.Y) != DungeonCell.Key || !IsDoor(door.X, door.Y, door.Side)))
+            {
+                marks.KeyDoor = null;
+                Drop(at.X, at.Y);
+            }
         }
 
         // Each warp joins two cells, in both directions. A cell has one partner: a warp that reuses a joined cell is left out.
@@ -261,6 +285,35 @@ internal sealed class FloorEditor
         return true;
     }
 
+    /// <summary>Finds the door a key opens.</summary>
+    /// <param name="x">The column of a key cell.</param>
+    /// <param name="y">The row of a key cell.</param>
+    /// <returns>The door's edge, or <see langword="null"/> if the cell is not a key or its key is not linked.</returns>
+    public DungeonEdgeMark? KeyDoorOf(int x, int y) => CellAt(x, y) == DungeonCell.Key ? MarksAt(x, y)?.KeyDoor : null;
+
+    /// <summary>Finds the door on a side of a cell, for picking a door to link a key to.</summary>
+    /// <param name="x">The cell's column.</param>
+    /// <param name="y">The cell's row.</param>
+    /// <param name="side">The side.</param>
+    /// <returns><see langword="true"/> if that edge is a door of any kind, one-way or not, hidden or not.</returns>
+    public bool IsDoor(int x, int y, Facing side) => InFloor(x, y) && EdgeAt(x, y, side) is not (DungeonEdge.Open or DungeonEdge.Wall);
+
+    /// <summary>Links a key to the door it opens, replacing the door it opened before. A door may have several keys; a key opens one door.</summary>
+    /// <param name="x">The column of the key's cell.</param>
+    /// <param name="y">The row of the key's cell.</param>
+    /// <param name="doorX">The column of a cell the door is on a side of.</param>
+    /// <param name="doorY">The row of that cell.</param>
+    /// <param name="side">The side of that cell the door is on.</param>
+    /// <returns><see langword="false"/> if the cell is not a key or the edge is not a door; nothing is changed then.</returns>
+    public bool LinkKey(int x, int y, int doorX, int doorY, Facing side)
+    {
+        if (CellAt(x, y) != DungeonCell.Key || !IsDoor(doorX, doorY, side))
+            return false;
+
+        MarksFor(x, y).KeyDoor = Mark(doorX, doorY, side);
+        return true;
+    }
+
     /// <summary>What has been set on a cell besides its kind.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
@@ -310,7 +363,6 @@ internal sealed class FloorEditor
         {
             FloorOptions.Message => marks?.Message ?? "",
             FloorOptions.Comment => marks?.Comment ?? "",
-            FloorOptions.Key => marks?.Key ?? "",
             FloorOptions.Combat => marks?.Combat ?? "",
             _ => "",
         };
@@ -331,7 +383,6 @@ internal sealed class FloorEditor
         {
             case FloorOptions.Message: marks.Message = text; break;
             case FloorOptions.Comment: marks.Comment = text; break;
-            case FloorOptions.Key: marks.Key = text; break;
             case FloorOptions.Combat: marks.Combat = text; break;
         }
     }
@@ -404,12 +455,12 @@ internal sealed class FloorEditor
             .Select(entry => new DungeonWarp(new DungeonPoint(entry.Key.X, entry.Key.Y), entry.Value.Partner!.Value))];
         DungeonCellNotes[] notes = [.. _marks
             .Where(entry => entry.Value.MagicSeal || entry.Value.Message is not null || entry.Value.Comment is not null
-                || !string.IsNullOrEmpty(entry.Value.Key) || entry.Value.Rotator is not null || entry.Value.Combat is not null
+                || entry.Value.KeyDoor is not null || entry.Value.Rotator is not null || entry.Value.Combat is not null
                 || entry.Value.SpecialEvent || entry.Value.Torches.Length > 0)
             .OrderBy(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
             .Select(entry => new DungeonCellNotes(entry.Key.X, entry.Key.Y, entry.Value.MagicSeal, entry.Value.Message,
-                entry.Value.Comment, string.IsNullOrEmpty(entry.Value.Key) ? null : entry.Value.Key, entry.Value.Rotator,
-                entry.Value.Combat, entry.Value.SpecialEvent, entry.Value.Torches.Length == 0 ? null : entry.Value.Torches))];
+                entry.Value.Comment, null, entry.Value.Rotator,
+                entry.Value.Combat, entry.Value.SpecialEvent, entry.Value.Torches.Length == 0 ? null : entry.Value.Torches, entry.Value.KeyDoor))];
         DungeonEdgeMark[] hidden = [.. _hidden.OrderBy(mark => mark.Y).ThenBy(mark => mark.X).ThenBy(mark => mark.Side)];
         return _source with
         {
@@ -435,12 +486,7 @@ internal sealed class FloorEditor
     };
 
     // An edge is named by the cell it is north or west of, so a cell's south edge is the next cell's north edge.
-    private static DungeonEdgeMark Mark(int x, int y, Facing side) => side switch
-    {
-        Facing.South => new DungeonEdgeMark(x, y + 1, Facing.North),
-        Facing.East => new DungeonEdgeMark(x + 1, y, Facing.West),
-        _ => new DungeonEdgeMark(x, y, side),
-    };
+    private static DungeonEdgeMark Mark(int x, int y, Facing side) => DungeonEdgeMark.Of(x, y, side);
 
     private static char OneWayCharacter(Facing side) => DungeonFloorFile.Edges.First(
         edge => edge.Value == side switch
@@ -519,6 +565,7 @@ internal sealed class FloorEditor
         {
             _map[EdgeRow(y, side)][EdgeColumn(x, side)] = WallEdge;
             _hidden.Remove(mark);
+            UnlinkDoor(mark);
             return true;
         }
 
@@ -549,6 +596,7 @@ internal sealed class FloorEditor
             {
                 _map[EdgeRow(y, side)][EdgeColumn(x, side)] = WallEdge;
                 _hidden.Remove(Mark(x, y, side));
+                UnlinkDoor(Mark(x, y, side));
             }
 
             Unpair(x, y);
@@ -558,14 +606,13 @@ internal sealed class FloorEditor
 
         CellMarks marks = MarksFor(x, y);
         marks.Rotator = null;
-        marks.Key = null;
+        marks.KeyDoor = null;
         if (on)
             SetCell(x, y, DungeonCell.Floor);
         else
         {
             SetCell(x, y, kind);
             marks.Rotator = rotator;
-            marks.Key = kind == DungeonCell.Key ? "" : null;
         }
 
         Drop(x, y);
@@ -574,6 +621,19 @@ internal sealed class FloorEditor
 
     private void SetCell(int x, int y, DungeonCell kind) =>
         _map[2 * y + 1][2 * x + 1] = DungeonFloorFile.Cells.First(cell => cell.Value == kind).Key;
+
+    // A door that goes away takes its keys' links with it.
+    private void UnlinkDoor(DungeonEdgeMark door)
+    {
+        foreach (((int X, int Y) at, CellMarks marks) in _marks.Select(entry => (entry.Key, entry.Value)).ToList())
+        {
+            if (marks.KeyDoor == door)
+            {
+                marks.KeyDoor = null;
+                Drop(at.X, at.Y);
+            }
+        }
+    }
 
     // Cuts a cell's teleporter, so neither end has one any more.
     private void Unpair(int x, int y)

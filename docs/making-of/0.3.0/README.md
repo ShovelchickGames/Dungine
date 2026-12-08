@@ -33,3 +33,4 @@ Numbering starts at 001 for each version. The next free number is 004.
 | 010 | 2026-12-07 | [Door arrows, centred boxes, stairs beside doors](010-map-editor-door-arrows-and-stairs-placement.md) | One-way arrows match the two-way ones, compass boxes are centred, and the stairs join the hidden door rows. |
 | 011 | 2026-12-07 | [Cell tooltip](011-map-editor-cell-tooltip.md) | The cell information becomes a small tooltip over the hovered square; the Grid line goes. |
 | 012 | 2026-12-07 | [Floor dropdown](012-map-editor-floor-dropdown.md) | The floor chooser is a dropdown of all floors; "+" and "-" act on the shown floor, with a question before removing. |
+| 013 | 2026-12-07 | [Key and door link](013-map-editor-key-door-link.md) | The Key loses its text box and links to one door; a locked door needs its own silver key in the game. |
