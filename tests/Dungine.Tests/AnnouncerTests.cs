@@ -29,9 +29,26 @@ public class AnnouncerTests
             short[] samples = AnnouncerSynthesizer.Render(announcer, line);
             int peak = samples.Max(sample => Math.Abs((int)sample));
             Assert.InRange(peak, (announcer.Volume * short.MaxValue) - 2, (announcer.Volume * short.MaxValue) + 2);
-            Assert.InRange(samples.Length / (float)announcer.SampleRate, 1.5f, 6);
+            Assert.InRange(samples.Length / (float)announcer.SampleRate, 1.5f, 9);
             Assert.Equal(0, samples[^1]);
         }
+    }
+
+    /// <summary>Every style can be chosen and says both lines, and the arena style takes longer than the classic one.</summary>
+    [Fact]
+    public void EveryStyleSpeaks()
+    {
+        using GameData data = ShippedData();
+        AnnouncerSettings announcer = Load(data);
+
+        foreach (string style in announcer.Styles.Keys)
+        {
+            AnnouncerSettings chosen = (announcer with { Style = style }).Validate(File);
+            Assert.All(chosen.Lines.Keys, line => Assert.Contains(AnnouncerSynthesizer.Render(chosen, line), sample => sample != 0));
+        }
+
+        Assert.True(AnnouncerSynthesizer.Render(announcer with { Style = "Arena" }, "DebugModeEnabled").Length
+            > AnnouncerSynthesizer.Render(announcer with { Style = "Classic" }, "DebugModeEnabled").Length);
     }
 
     /// <summary>A line sounds the same every time.</summary>
@@ -44,7 +61,7 @@ public class AnnouncerTests
         Assert.Equal(AnnouncerSynthesizer.Render(announcer, "DebugModeEnabled"), AnnouncerSynthesizer.Render(announcer, "DebugModeEnabled"));
     }
 
-    /// <summary>A line that does not exist, a word that does not exist and an out-of-range number are refused.</summary>
+    /// <summary>A line, word or style that does not exist, and an out-of-range number are refused.</summary>
     [Fact]
     public void BadDataIsRefused()
     {
@@ -54,5 +71,6 @@ public class AnnouncerTests
         Assert.Throws<InvalidDataException>(() => AnnouncerSynthesizer.Render(announcer, "Nothing"));
         Assert.Throws<InvalidDataException>(() => (announcer with { Lines = new() { ["Bad"] = ["missing"] } }).Validate(File));
         Assert.Throws<InvalidDataException>(() => (announcer with { Volume = 2 }).Validate(File));
+        Assert.Throws<InvalidDataException>(() => (announcer with { Style = "Nothing" }).Validate(File));
     }
 }

@@ -9,7 +9,7 @@ namespace Dungine.Audio;
 /// Makes the announcer's lines from the hand-written sounds of <see cref="AnnouncerSettings"/>. Unlike
 /// <see cref="FormantSynthesizer"/>, which has to say any text, it is told exactly how every sound goes, passes the
 /// voice through its formant filters one after another (as a throat does), and finishes it with a public address
-/// system's push and a hall's echo. It is meant for the few fixed lines, made once and kept.
+/// system's push and a hall's echo, all as its chosen <see cref="AnnouncerStyle"/> says. It is meant for the few fixed lines, made once and kept.
 /// </summary>
 internal static class AnnouncerSynthesizer
 {
@@ -41,6 +41,16 @@ internal static class AnnouncerSynthesizer
     // The slow unsteadiness of a held note, as a part of the pitch.
     private const float Wobble = 0.008f;
 
+    // Stretches at least this long are held sounds, which a style may slow down; shorter ones are bursts and closures.
+    private const float HeldMilliseconds = 80;
+
+    // At full rasp, how much weaker and how much later every other cycle of the voice is, as parts of it.
+    private const float RaspWeakening = 0.7f;
+    private const float RaspLateness = 0.12f;
+
+    // How much of each answer from the far wall comes back again.
+    private const float SlapReturn = 0.35f;
+
     // The delays of the echo's repeating and smearing filters, in seconds, chosen so that they do not line up.
     private static readonly float[] CombSeconds = [0.0297f, 0.0371f, 0.0411f, 0.0437f];
     private static readonly float[] SmearSeconds = [0.005f, 0.0017f];
@@ -58,12 +68,14 @@ internal static class AnnouncerSynthesizer
         if (!settings.Lines.TryGetValue(line, out string[]? words))
             throw new InvalidDataException($"The announcer has no line named \"{line}\". It has {string.Join(", ", settings.Lines.Keys)}.");
 
-        AnnouncerSegment[] segments = [.. words.SelectMany(word => settings.Words[word])];
+        AnnouncerStyle style = settings.Styles[settings.Style];
+        AnnouncerSegment[] segments = [.. words.SelectMany(word => Styled(settings.Words[word], style))];
         int rate = settings.SampleRate;
         int spoken = segments.Sum(segment => Samples(segment.Milliseconds, rate));
-        var sound = new float[spoken + (int)(settings.EchoSeconds * rate)];
-        Speak(settings, segments, sound.AsSpan(0, spoken));
-        Finish(settings, sound);
+        float tail = style.EchoSeconds + (style.SlapMix > 0 ? 3 * style.SlapMilliseconds / 1000 : 0);
+        var sound = new float[spoken + (int)(tail * rate)];
+        Speak(style, rate, segments, sound.AsSpan(0, spoken));
+        Finish(style, rate, settings.Volume, sound);
 
         var samples = new short[sound.Length];
         for (int i = 0; i < sound.Length; i++)
@@ -73,21 +85,45 @@ internal static class AnnouncerSynthesizer
 
     private static int Samples(float milliseconds, int rate) => (int)MathF.Round(milliseconds * rate / 1000);
 
-    // The throat and mouth: a glottal pulse through a chain of resonances, with hiss made beside it.
-    private static void Speak(AnnouncerSettings settings, AnnouncerSegment[] segments, Span<float> destination)
+    // A word as the style says it: its throat's size, its pace, its punch and the pause after it.
+    private static IEnumerable<AnnouncerSegment> Styled(AnnouncerSegment[] word, AnnouncerStyle style)
     {
-        int rate = settings.SampleRate;
+        float total = word.Sum(segment => segment.Milliseconds), done = 0;
+        foreach (AnnouncerSegment segment in word)
+        {
+            done += segment.Milliseconds;
+            float stretch = segment.Milliseconds >= HeldMilliseconds ? style.Stretch : 1;
+            yield return segment with
+            {
+                Milliseconds = segment.Milliseconds * stretch,
+                BlendMilliseconds = segment.BlendMilliseconds * stretch,
+                Pitch = segment.Pitch * style.PitchScale * (1 + style.WordFall * (1 - 2 * done / total)),
+                F1 = segment.F1 * style.FormantScale,
+                F2 = segment.F2 * style.FormantScale,
+                F3 = segment.F3 * style.FormantScale,
+            };
+        }
+
+        if (style.WordPauseMilliseconds > 0)
+            yield return new AnnouncerSegment(style.WordPauseMilliseconds);
+    }
+
+    // The throat and mouth: a glottal pulse through a chain of resonances, with hiss made beside it.
+    private static void Speak(AnnouncerStyle style, int rate, AnnouncerSegment[] segments, Span<float> destination)
+    {
+        float scale = style.FormantScale;
         Resonator nasal = default, first = default, second = default, third = default, fourth = default, fifth = default, sixth = default, friction = default;
         AntiResonator nose = default;
         nasal.TuneForChain(NasalHertz, NasalBandwidth, rate);
-        fourth.TuneForChain(FourthHertz, FourthBandwidth, rate);
-        fifth.TuneForChain(FifthHertz, FifthBandwidth, rate);
-        sixth.TuneForChain(SixthHertz, SixthBandwidth, rate);
+        fourth.TuneForChain(FourthHertz * scale, FourthBandwidth, rate);
+        fifth.TuneForChain(FifthHertz * scale, FifthBandwidth, rate);
+        sixth.TuneForChain(SixthHertz * scale, SixthBandwidth, rate);
         float tilt = 1 - MathF.Exp(-2 * MathF.PI * TiltHertz / rate);
 
         var shape = new Shape(100, 500, 1500, 2500, 0, 0, 3000, NasalHertz);
         float phase = 0, flow = 0, soft = 0, speed = 1, gain = 1, lastNoise = 0;
         uint noise = 0x2545F491;
+        bool weak = false;
         int position = 0;
         foreach (AnnouncerSegment segment in segments)
         {
@@ -134,9 +170,15 @@ internal static class AnnouncerSynthesizer
                 {
                     phase -= 1;
                     noise = NextNoise(noise);
-                    speed = 1 + settings.Jitter * NoiseFrom(noise);
+                    speed = 1 + style.Jitter * NoiseFrom(noise);
                     noise = NextNoise(noise);
-                    gain = 1 + 3 * settings.Jitter * NoiseFrom(noise);
+                    gain = 1 + 3 * style.Jitter * NoiseFrom(noise);
+                    weak = !weak;
+                    if (weak)
+                    {
+                        speed *= 1 - style.Rasp * RaspLateness;
+                        gain *= 1 - style.Rasp * RaspWeakening;
+                    }
                 }
 
                 float open = GlottalFlow(phase);
@@ -145,7 +187,7 @@ internal static class AnnouncerSynthesizer
                 noise = NextNoise(noise);
                 float air = NoiseFrom(noise);
                 soft += (pulse - soft) * tilt;
-                float source = (soft + air * settings.Breath * (0.3f + open)) * shape.Voice * VoiceGain;
+                float source = (soft + air * style.Breath * (0.3f + open)) * shape.Voice * VoiceGain;
                 float voiced = sixth.Next(fifth.Next(fourth.Next(third.Next(second.Next(first.Next(nose.Next(nasal.Next(source))))))));
 
                 noise = NextNoise(noise);
@@ -160,9 +202,8 @@ internal static class AnnouncerSynthesizer
     }
 
     // The loudspeakers and the hall: rumble out, a firm push, an echo, and the loudest sample set to the volume.
-    private static void Finish(AnnouncerSettings settings, float[] sound)
+    private static void Finish(AnnouncerStyle style, int rate, float volume, float[] sound)
     {
-        int rate = settings.SampleRate;
         float keep = MathF.Exp(-2 * MathF.PI * RumbleHertz / rate);
         float before = 0, level = 0;
         for (int i = 0; i < sound.Length; i++)
@@ -174,15 +215,19 @@ internal static class AnnouncerSynthesizer
 
         Normalise(sound, 1);
         for (int i = 0; i < sound.Length; i++)
-            sound[i] = MathF.Tanh(settings.Drive * sound[i]);
-        if (settings.EchoMix > 0 && settings.EchoSeconds > 0)
-            Echo(settings, sound);
+            sound[i] = MathF.Tanh(style.Drive * sound[i]);
+        if (style.SpeakerHertz > 0)
+            Muffle(style.SpeakerHertz, rate, sound);
+        if (style.SlapMix > 0 && style.SlapMilliseconds > 0)
+            Slap(style, rate, sound);
+        if (style.EchoMix > 0 && style.EchoSeconds > 0)
+            Echo(style, rate, sound);
 
         // The very end fades away.
         int fade = Math.Min(sound.Length, rate / 20);
         for (int i = 0; i < fade; i++)
             sound[sound.Length - fade + i] *= (fade - i - 1f) / fade;
-        Normalise(sound, settings.Volume);
+        Normalise(sound, volume);
     }
 
     private static void Normalise(float[] sound, float peak)
@@ -197,16 +242,40 @@ internal static class AnnouncerSynthesizer
             sound[i] *= peak / loudest;
     }
 
-    // A small Schroeder reverberator: four repeating delays side by side, then two that smear the repeats together.
-    private static void Echo(AnnouncerSettings settings, float[] sound)
+    // An arcade cabinet's loudspeaker: two gentle low-pass filters in a row.
+    private static void Muffle(float hertz, int rate, float[] sound)
     {
-        int rate = settings.SampleRate;
+        float share = 1 - MathF.Exp(-2 * MathF.PI * hertz / rate);
+        float once = 0, twice = 0;
+        for (int i = 0; i < sound.Length; i++)
+        {
+            once += (sound[i] - once) * share;
+            twice += (once - twice) * share;
+            sound[i] = twice;
+        }
+    }
+
+    // The far wall of an arena: the voice comes back once, then again more faintly.
+    private static void Slap(AnnouncerStyle style, int rate, float[] sound)
+    {
+        var line = new float[(int)(style.SlapMilliseconds * rate / 1000)];
+        for (int i = 0; i < sound.Length; i++)
+        {
+            float answer = line[i % line.Length];
+            line[i % line.Length] = sound[i] + answer * SlapReturn;
+            sound[i] += answer * style.SlapMix;
+        }
+    }
+
+    // A small Schroeder reverberator: four repeating delays side by side, then two that smear the repeats together.
+    private static void Echo(AnnouncerStyle style, int rate, float[] sound)
+    {
         var wet = new float[sound.Length];
         foreach (float seconds in CombSeconds)
         {
             var line = new float[(int)(seconds * rate)];
             // Each repeat is quieter, so that the echo is 60 decibels down after the echo time.
-            float feedback = MathF.Pow(10, -3 * seconds / settings.EchoSeconds);
+            float feedback = MathF.Pow(10, -3 * seconds / style.EchoSeconds);
             float damped = 0;
             for (int i = 0; i < sound.Length; i++)
             {
@@ -230,6 +299,6 @@ internal static class AnnouncerSynthesizer
         }
 
         for (int i = 0; i < sound.Length; i++)
-            sound[i] += wet[i] * settings.EchoMix;
+            sound[i] += wet[i] * style.EchoMix;
     }
 }
