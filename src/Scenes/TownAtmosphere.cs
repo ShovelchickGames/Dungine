@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -13,6 +13,7 @@ internal sealed class TownAtmosphere : IDisposable
     private const int PuffsPerChimney = 18;
     private readonly RasterizerState _clip = new() { ScissorTestEnable = true };
     private readonly Texture2D _smoke;
+    private readonly Texture2D? _mist;
     private readonly TownChimney[] _chimneys;
     private readonly int[] _order;
     private readonly Texture2D? _bell;
@@ -49,6 +50,8 @@ internal sealed class TownAtmosphere : IDisposable
             haze[i] = Color.White * (MathF.Max(0, cloud) * variation);
         }
         _smoke.SetData(haze);
+        if (well is not null)
+            _mist = CreateMistTexture(art.GraphicsDevice);
 
         if (bell is null)
             return;
@@ -79,6 +82,28 @@ internal sealed class TownAtmosphere : IDisposable
         _bell.SetData(silhouette);
         _alcove = new Texture2D(art.GraphicsDevice, _bellArea.Width, _bellArea.Height);
         _alcove.SetData(alcove);
+    }
+
+    /// <summary>Builds a soft, irregular cloud silhouette for the well's rolling vapor.</summary>
+    private static Texture2D CreateMistTexture(GraphicsDevice device)
+    {
+        const int size = 64;
+        var pixels = new Color[size * size];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            float x = (i % size + 0.5f) * 2 / size - 1;
+            float y = (i / size + 0.5f) * 2 / size - 1;
+            float radial = MathF.Sqrt(x * x + y * y);
+            float angle = MathF.Atan2(y, x);
+            float edge = 0.82f + 0.10f * MathF.Sin(angle * 5) + 0.06f * MathF.Cos(angle * 3);
+            float falloff = 1 - MathHelper.SmoothStep(0, 1, Math.Clamp((radial - 0.13f) / (edge - 0.13f), 0, 1));
+            float body = 0.81f + 0.19f * MathF.Sin(7 * x + 5 * y) * MathF.Cos(6 * y - 4 * x);
+            pixels[i] = Color.White * (falloff * body);
+        }
+
+        var texture = new Texture2D(device, size, size);
+        texture.SetData(pixels);
+        return texture;
     }
 
     /// <summary>Restarts the smoke animation and selects which chimneys smoke for the new time of day.</summary>
@@ -190,53 +215,67 @@ internal sealed class TownAtmosphere : IDisposable
     /// <param name="glow">Zero draws visible mist; positive values draw its additive light.</param>
     private void DrawMist(SpriteBatch sprites, Vector2 origin, Vector2 scale, TownWellMist well, float wind, float glow)
     {
-        const int directions = 16;
-        const int wispsPerDirection = 8;
-        const double flowDuration = 5.2;
-        var center = new Vector2(_smoke.Width * 0.5f);
-        var white = new Color(237, 233, 229);
-        var red = new Color(197, 57, 53);
+        if (_mist is not { } mist)
+            return;
 
-        // Lay a soft, low bank around the entire base beneath the moving fog.
-        float drift = wind * 21;
-        var ground = new Vector2(well.X + drift, well.GroundY - 5);
-        Color groundColor = glow == 0 ? white * 0.27f : new Color(1f, 0.31f, 0.26f, glow * 0.16f);
-        sprites.Draw(_smoke, origin + ground * scale, null, groundColor, 0, center,
-            scale * new Vector2(194 + wind * 31, 77) / _smoke.Width, SpriteEffects.None, 0);
+        const int directions = 14;
+        const int wispsPerDirection = 11;
+        const double flowDuration = 6.7;
+        var center = new Vector2(mist.Width * 0.5f);
+        Color shadow = well.Shadow ?? new Color(40, 25, 48);
+        Color vapor = well.Vapor ?? new Color(118, 80, 135);
+        Color accent = well.Accent ?? new Color(182, 216, 83);
 
-        // Sweep the back half of the ring first so the front overflow reads over it.
+        if (glow == 0)
+        {
+            var ground = new Vector2(well.X + wind * 19, well.GroundY);
+            sprites.Draw(mist, origin + ground * scale, null, Color.Lerp(shadow, vapor, 0.36f) * 0.41f, 0, center,
+                scale * new Vector2(245 + wind * 30, 82) / mist.Width, SpriteEffects.None, 0);
+        }
+
+        // The plume boils up, falls across the front of the well and stretches into narrow curls over the stones.
         for (int direction = 0; direction < directions; direction++)
         {
             float angle = MathF.PI + MathF.Tau * direction / directions;
-            float across = MathF.Cos(angle);
-            float depth = MathF.Sin(angle);
-            for (int layer = 0; layer < wispsPerDirection; layer++)
+            for (int layer = wispsPerDirection - 1; layer >= 0; layer--)
             {
                 int i = direction * wispsPerDirection + layer;
-                // Even spacing keeps the flow continuous, with neighboring streams offset.
+                bool green = direction % 4 == 1 || (direction % 4 == 3 && layer % 2 == 0);
+                if (glow > 0 && !green)
+                    continue;
+
                 double time = _mistElapsed / flowDuration + (layer + direction * 0.381966) / wispsPerDirection;
                 float age = (float)(time - Math.Floor(time));
-                float roll = MathHelper.SmoothStep(0, 1, age / 0.27f);
-                float fall = MathHelper.SmoothStep(0, 1, (age - 0.15f) / 0.34f);
-                float spread = MathHelper.SmoothStep(0, 1, (age - 0.39f) / 0.61f);
-                float radius = 4 + roll * (13 + i % 5) + spread * (47 + i % 9 * 2.2f);
-                float windDrift = wind * age * age * 53;
-                var point = new Vector2(well.X + across * radius + windDrift,
-                    MathHelper.Lerp(well.Y, well.GroundY - 5, fall) + depth * radius * 0.35f);
-                float fadeIn = MathHelper.SmoothStep(0, 1, age / 0.13f);
-                float fadeOut = 1 - MathHelper.SmoothStep(0, 1, (age - 0.54f) / 0.46f);
-                float opacity = fadeIn * fadeOut;
-                // Keep the stonework visible where wisps overlap at the opening.
-                opacity *= MathHelper.Lerp(0.155f, 0.24f, fall);
-                bool redWisp = i % 5 is 1 or 3;
-                Color color = glow == 0
-                    ? (redWisp ? red : white) * opacity
-                    : new Color(1f, redWisp ? 0.20f : 0.85f, redWisp ? 0.17f : 0.80f, opacity * glow * 0.56f);
-                float width = (24 + roll * 13 + spread * 34) * (1 + wind * 0.26f);
-                float height = MathHelper.Lerp(16 + roll * 7, 12 + i % 4, spread);
-                float softness = glow > 0 ? 1.36f : 1;
-                sprites.Draw(_smoke, origin + point * scale, null, color, depth * 0.16f, center,
-                    scale * new Vector2(width, height) * (softness / _smoke.Width), SpriteEffects.None, 0);
+                float rise = MathF.Sin(MathF.PI * Math.Clamp(age / 0.34f, 0, 1));
+                float fall = MathHelper.SmoothStep(0, 1, Math.Clamp((age - 0.14f) / 0.33f, 0, 1));
+                float spread = MathHelper.SmoothStep(0, 1, Math.Clamp((age - 0.34f) / 0.66f, 0, 1));
+                float curl = angle + spread * (direction % 2 == 0 ? 0.54f : -0.36f);
+                float radius = 6 + fall * 22 + spread * (42 + direction % 5 * 14);
+                float sway = MathF.Sin(age * 8 + direction * 1.6f) * (3 + spread * 7);
+                float depth = MathF.Sin(curl);
+                var point = new Vector2(well.X + MathF.Cos(curl) * radius + sway + wind * age * age * 42,
+                    MathHelper.Lerp(well.Y, well.GroundY - 2, fall) - rise * (24 + i % 15) + depth * radius * 0.34f);
+                float opacity = MathHelper.SmoothStep(0, 1, Math.Clamp(age / 0.09f, 0, 1))
+                    * (1 - MathHelper.SmoothStep(0, 1, Math.Clamp((age - 0.61f) / 0.39f, 0, 1)));
+                float width = MathHelper.Lerp(40 + i % 9, 82 + direction % 5 * 8, spread);
+                float height = MathHelper.Lerp(33 + rise * 17, 15 + i % 7, fall);
+                float rotation = -depth * (0.12f + spread * 0.16f);
+                Vector2 size = scale * new Vector2(width, height) / mist.Width;
+                Vector2 position = origin + point * scale;
+                if (glow == 0)
+                {
+                    sprites.Draw(mist, position, null, Color.Lerp(shadow, vapor, 0.48f + rise * 0.34f) * (opacity * 0.39f),
+                        rotation, center, size, SpriteEffects.None, 0);
+                    if (green)
+                        sprites.Draw(mist, position, null, accent * (opacity * 0.31f), rotation, center,
+                            size * new Vector2(0.76f, 0.44f), SpriteEffects.None, 0);
+                }
+                else
+                {
+                    var light = new Color(accent.R, accent.G, accent.B, (byte)(255 * opacity * glow * 0.17f));
+                    sprites.Draw(mist, position, null, light, rotation, center,
+                        size * new Vector2(0.94f, 0.64f), SpriteEffects.None, 0);
+                }
             }
         }
     }
@@ -247,6 +286,7 @@ internal sealed class TownAtmosphere : IDisposable
         _clip.Dispose();
         _alcove?.Dispose();
         _bell?.Dispose();
+        _mist?.Dispose();
         _smoke.Dispose();
     }
 }

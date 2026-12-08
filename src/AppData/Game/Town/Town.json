@@ -13,7 +13,7 @@
     { "name": "Dusk", "mistGlow": 0.47, "lanternStyle": "Brass", "tint": "#AF725E", "lights": "All", "smoke": "Half" },
     { "name": "Night", "mistGlow": 1, "lanternStyle": "Gothic", "tint": "#4F689E", "lights": "All", "boostLights": true, "smoke": "All", "ambience": "Game/Town/Crickets.wav" }
   ],
-  "wellMist": { "x": 853, "y": 451, "groundY": 492 },
+  "wellMist": { "x": 853, "y": 451, "groundY": 492, "shadow": "#281930", "vapor": "#765087", "accent": "#B6D853" },
   "well": { "x": 795, "y": 375, "width": 110, "height": 130 },
   "debugSeasonChimney": { "x": 409, "y": 470, "width": 53, "height": 91 },
   "winterRoofLights": [

@@ -906,7 +906,11 @@ internal sealed record TownChimney(int X, int Y);
 /// <param name="X">The horizontal coordinate of the well opening.</param>
 /// <param name="Y">The vertical coordinate of the well opening.</param>
 /// <param name="GroundY">The vertical coordinate of the cobblestones at its base.</param>
-internal sealed record TownWellMist(int X, int Y, int GroundY);
+/// <param name="Shadow">The deep color of the rolling fog and ground bank.</param>
+/// <param name="Vapor">The violet color of the main plumes.</param>
+/// <param name="Accent">The sickly green in the inner wisps and nighttime glow.</param>
+internal sealed record TownWellMist(int X, int Y, int GroundY,
+    Color? Shadow = null, Color? Vapor = null, Color? Accent = null);
 
 /// <summary>The appearance of the town at a particular time of day.</summary>
 /// <param name="Name">The name shown in debug mode.</param>
