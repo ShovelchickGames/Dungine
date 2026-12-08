@@ -63,10 +63,11 @@ public class PlaceholderScreenTests
 
         Lexicon lexicon = DudeburgIntroScene.LoadLexicon(data, "Game/Intro/Pronunciations.json");
 
-        Assert.True(lexicon.TryFind("harvest", out _));
+        Assert.True(lexicon.TryFind("harvest", out PronouncedSound[] harvest));
+        Assert.Contains(harvest, sound => sound.Phoneme == Phoneme.R);
         Assert.True(lexicon.TryFind("dudeburg", out _));
         Assert.True(lexicon.TryFind("always", out PronouncedSound[] always));
-        Assert.Equal(Phoneme.OW, always[0].Phoneme);
+        Assert.Equal(Phoneme.AA, always[0].Phoneme);
     }
 
     /// <summary>The town has a well to click, inside its artwork, and the intro sits between the title and the town.</summary>

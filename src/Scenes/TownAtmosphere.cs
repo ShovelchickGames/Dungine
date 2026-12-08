@@ -254,11 +254,11 @@ internal sealed class TownAtmosphere : IDisposable
                 float sway = MathF.Sin(age * 8 + direction * 1.6f) * (3 + spread * 7);
                 float depth = MathF.Sin(curl);
                 var point = new Vector2(well.X + MathF.Cos(curl) * radius + sway + wind * age * age * 42,
-                    MathHelper.Lerp(well.Y, well.GroundY - 2, fall) - rise * (24 + i % 15) + depth * radius * 0.34f);
+                    MathHelper.Lerp(well.Y, well.GroundY - 2, fall) - rise * (9 + i % 7) + depth * radius * 0.34f);
                 float opacity = MathHelper.SmoothStep(0, 1, Math.Clamp(age / 0.09f, 0, 1))
                     * (1 - MathHelper.SmoothStep(0, 1, Math.Clamp((age - 0.61f) / 0.39f, 0, 1)));
                 float width = MathHelper.Lerp(40 + i % 9, 82 + direction % 5 * 8, spread);
-                float height = MathHelper.Lerp(33 + rise * 17, 15 + i % 7, fall);
+                float height = MathHelper.Lerp(33 + rise * 6, 15 + i % 7, fall);
                 float rotation = -depth * (0.12f + spread * 0.16f);
                 Vector2 size = scale * new Vector2(width, height) / mist.Width;
                 Vector2 position = origin + point * scale;

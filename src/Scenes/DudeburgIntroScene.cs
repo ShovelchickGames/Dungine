@@ -196,7 +196,7 @@ internal sealed class DudeburgIntroScene : IScene
         float scrollTop = height * 0.08f;
         float scrollBottom = height * 0.86f;
         _device.Clear(_settings.BackgroundColor);
-        _sprites.Begin(samplerState: SamplerState.LinearClamp);
+        _sprites.Begin(blendState: BlendState.AlphaBlend, samplerState: SamplerState.LinearClamp);
         _font.SetTransform(Matrix.Identity);
 
         for (int i = 0; i < Headings.Length; i++)
@@ -239,7 +239,7 @@ internal sealed class DudeburgIntroScene : IScene
         _sprites.Draw(_watercolorVignette, bounds, Color.White * (opacity * _settings.WatercolorVignetteOpacity));
     }
 
-    /// <summary>Creates a soft black mask with a clear center and a gradual falloff toward the corners.</summary>
+    /// <summary>Creates a soft black mask with a clear center and a gradual falloff toward all four edges.</summary>
     private static Texture2D CreateVignette(GraphicsDevice device)
     {
         const int size = 64;
@@ -250,8 +250,10 @@ internal sealed class DudeburgIntroScene : IScene
             {
                 float across = 2f * x / (size - 1) - 1f;
                 float down = 2f * y / (size - 1) - 1f;
-                float radius = MathF.Sqrt((across * across + down * down) * 0.5f);
-                float alpha = MathHelper.SmoothStep(0, 1, Math.Clamp((radius - 0.45f) / 0.55f, 0, 1));
+                float side = MathF.Max(MathF.Abs(across), MathF.Abs(down));
+                float corner = MathF.Min(MathF.Abs(across), MathF.Abs(down));
+                float radius = side + 0.18f * corner * corner;
+                float alpha = MathHelper.SmoothStep(0, 1, Math.Clamp((radius - 0.40f) / 0.60f, 0, 1));
                 pixels[y * size + x] = new Color(0f, 0f, 0f, alpha);
             }
         }
@@ -309,7 +311,7 @@ internal sealed class DudeburgIntroScene : IScene
     private sealed record IntroSettings(string Script, string Font, string SkipText,
         Color BackgroundColor, Color TextColor, Color HeadingColor, string Voice, string Pronunciations,
         float ParagraphPauseSeconds, string EastWatercolor, string WellWatercolor, float WatercolorFadeSeconds,
-        float WatercolorVignetteOpacity = 0.16f);
+        float WatercolorVignetteOpacity = 0.76f);
 
     /// <summary>Holds a chapter's script, prepared speech and wrapped display lines.</summary>
     private sealed class Chapter(string text, Task<byte[]> narration)

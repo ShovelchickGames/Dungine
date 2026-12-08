@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 016.
+Numbering starts at 001 for each version. The next free number is 017.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -36,3 +36,4 @@ Numbering starts at 001 for each version. The next free number is 016.
 | 013 | 2026-12-08 | [Mist at the Dudeburg well](013-dudeburg-well-watercolor.md) | A watercolor of the well accompanies Part Two. |
 | 014 | 2026-12-08 | [Fog across the square](014-dudeburg-full-height-watercolors.md) | The mist engulfs the square and both intro paintings fill their side vertically. |
 | 015 | 2026-12-08 | [The well mist reaches the town screen](015-dudeburg-town-well-mist.md) | Rolling violet fog and green wisps match the intro painting. |
+| 016 | 2026-12-08 | [Lower fog and a clearer vignette](016-dudeburg-fog-vignette-narration.md) | The mist stays closer to the ground, and the narrator uses rhotic pronunciations. |
