@@ -1,6 +1,8 @@
 {
   "windowWidth": 1440,
   "windowHeight": 920,
+  "zoomMinCells": 8,
+  "zoomStepCells": 4,
   "floorsFolder": "DungeonCrawler/DungeonMap",
   "mobsFolder": "Actor/Mob",
   "question": "leaveDungeon",
@@ -34,6 +36,7 @@
     "notADoor": "THAT IS NOT A DOOR",
     "teleporterPending": "CLICK THE OTHER SQUARE (ESC CANCELS)",
     "level": "LEVEL {0}",
+    "floors": "{0} FLOORS",
     "insert": "+",
     "remove": "-",
     "panel": {
@@ -45,7 +48,8 @@
       "specialEvent": "SPECIAL EVENT"
     },
     "prompt": {
-      "unsaved": "THIS FLOOR HAS UNSAVED CHANGES.",
+      "unsaved": "UNSAVED CHANGES TO LEVEL {0}.",
+      "saveAll": "SAVE CHANGES TO LEVEL {0}?",
       "save": "SAVE",
       "discard": "DISCARD",
       "cancel": "CANCEL",
@@ -77,7 +81,9 @@
       "chest": "CHEST",
       "combat": "COMBAT",
       "specialEvent": "SPECIAL EVENT",
-      "teleporter": "TELEPORTER"
+      "teleporter": "TELEPORTER",
+      "entrance": "ENTRANCE",
+      "exit": "EXIT"
     }
   },
   "buttonWidthFraction": 0.5,
@@ -127,6 +133,10 @@
     "arrowheadHalfWidth": 3,
     "stairsColor": "#A8F0A8",
     "stairsArrowColor": "#0F5A1F",
+    "gateColor": "#128A2E",
+    "gateTextColor": "#FFFFFF",
+    "entranceText": "IN",
+    "exitText": "OUT",
     "pitColor": "#F59AC8",
     "pitSymbolColor": "#5C1038",
     "inaccessibleColor": "#000000",

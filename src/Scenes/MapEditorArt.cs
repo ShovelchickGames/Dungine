@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -49,6 +49,10 @@ internal enum EditorTile
     MessagePost,
     /// <summary>A comment: off-white with a black C.</summary>
     Comment,
+    /// <summary>The entrance, where the party starts: green with a white IN.</summary>
+    Entrance,
+    /// <summary>An exit to the town: green with a white OUT.</summary>
+    Exit,
 }
 
 /// <summary>What decides a cell's look: its kind and what is noted on it.</summary>
@@ -62,9 +66,10 @@ internal enum EditorTile
 /// <param name="Comment">Whether the cell has a comment.</param>
 /// <param name="MessageWall">The first side (north, east, south, west) with a wall, where a message's sign is bolted; none for a signpost.</param>
 /// <param name="Torches">The sides with a torch on the wall, as letters of <c>NESW</c>; empty for none.</param>
+/// <param name="Entrance">Whether the party starts here.</param>
 internal readonly record struct CellLook(
     DungeonCell Kind, string? Rotator, bool Teleporter, bool Combat, bool Seal, bool Event, bool Message, bool Comment,
-    Facing? MessageWall = null, string Torches = "")
+    Facing? MessageWall = null, string Torches = "", bool Entrance = false)
 {
     /// <summary>Reads the look of a cell of a floor being edited.</summary>
     /// <param name="editor">The floor.</param>
@@ -90,7 +95,7 @@ internal readonly record struct CellLook(
 
         return new CellLook(kind, marks?.Rotator, marks?.Partner is not null, marks?.Combat is not null,
             marks?.MagicSeal == true, marks?.SpecialEvent == true, marks?.Message is not null, marks?.Comment is not null, wall,
-            marks?.Torches ?? "");
+            marks?.Torches ?? "", (x, y) == (editor.Start.X, editor.Start.Y));
     }
 
     /// <summary>The look of a cell that shows one kind of tile, for the legend.</summary>
@@ -119,13 +124,15 @@ internal readonly record struct CellLook(
             EditorTile.MessagePost => plain with { Message = true },
             EditorTile.Comment => plain with { Comment = true },
             EditorTile.LightSource => plain with { Torches = "N" },
+            EditorTile.Entrance => plain with { Entrance = true },
+            EditorTile.Exit => plain with { Kind = DungeonCell.Exit },
             _ => plain,
         };
     }
 
     /// <summary>
-    /// Chooses what shows on the cell. The cell's kind, when it has one (stairs, pit, chute, rotator, key,
-    /// darkness or inaccessible), is the tile. On a plain floor the first of teleporter, combat, magic seal, special event,
+    /// Chooses what shows on the cell. The entrance is always the tile. Otherwise the cell's kind, when it has one (stairs,
+    /// pit, chute, rotator, key, chest, exit, darkness or inaccessible), is the tile. On a plain floor the first of teleporter, combat, magic seal, special event,
     /// message and comment is the tile. Whatever else is noted shows as a small coloured chip along the cell's top edge,
     /// in that same order.
     /// </summary>
@@ -143,6 +150,7 @@ internal readonly record struct CellLook(
             DungeonCell.Chest => EditorTile.Chest,
             DungeonCell.DarkFloor => EditorTile.Darkness,
             DungeonCell.Rock => EditorTile.Inaccessible,
+            DungeonCell.Exit => EditorTile.Exit,
             _ => EditorTile.Empty,
         };
         var noted = new List<EditorTile>();
@@ -160,7 +168,9 @@ internal readonly record struct CellLook(
             noted.Add(EditorTile.Comment);
 
         if (kind != EditorTile.Empty)
-            return (kind, [.. noted]);
+            noted.Insert(0, kind);
+        if (Entrance)
+            noted.Insert(0, EditorTile.Entrance);
 
         return noted.Count == 0 ? (EditorTile.Empty, []) : (noted[0], [.. noted.Skip(1)]);
     }
@@ -391,6 +401,7 @@ internal sealed class MapEditorArt : IDisposable
         EditorTile.MagicSeal => _art.SealColor,
         EditorTile.SpecialEvent => _art.EventColor,
         EditorTile.Message or EditorTile.MessagePost or EditorTile.Comment => _art.NoteColor,
+        EditorTile.Entrance or EditorTile.Exit => _art.GateColor,
         _ => Color.Black,
     };
 
@@ -451,6 +462,13 @@ internal sealed class MapEditorArt : IDisposable
                 break;
             case EditorTile.Comment:
                 Text(sprites, _art.CommentLetter, area, _art.LetterColor);
+                break;
+            case EditorTile.Entrance:
+            case EditorTile.Exit:
+                // A little in from the sides, so the wider word does not touch them.
+                var word = area;
+                word.Inflate(-(int)(size / 12), 0);
+                Text(sprites, tile == EditorTile.Entrance ? _art.EntranceText : _art.ExitText, word, _art.GateTextColor);
                 break;
         }
     }

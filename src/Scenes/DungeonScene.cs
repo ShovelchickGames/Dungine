@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -267,7 +267,7 @@ internal sealed class DungeonScene : IScene
         return _leaving ? _leave() : this;
     }
 
-    /// <summary>Moves or turns the party, notes in the log when a wall is in the way, teleports it if it steps onto a teleporter, takes a stair it steps onto, and reads a message in the cell it steps into.</summary>
+    /// <summary>Moves or turns the party, notes in the log when a wall is in the way, teleports it if it steps onto a teleporter, takes a stair or exit it steps onto, and reads a message in the cell it steps into.</summary>
     /// <param name="move">The move.</param>
     private void Move(DungeonMove move)
     {
@@ -280,6 +280,8 @@ internal sealed class DungeonScene : IScene
         {
             if (_floor.WarpFrom(_position.X, _position.Y) is { } arrival)
                 _position = _position with { X = arrival.X, Y = arrival.Y };
+            else if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Exit)
+                _leaving = true;
             else
                 TakeStairs();
             if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Key && TakenKeysOf(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y)))

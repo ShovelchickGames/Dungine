@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Rules;
 using Microsoft.Xna.Framework;
@@ -497,6 +497,8 @@ internal sealed record DungeonKeys(
 /// <param name="GridNumberMargin">The width in pixels of the strip on each side of the grid that holds the column and row numbers.</param>
 /// <param name="GridNumberTextFraction">The numbers' text size as a part of the window's height.</param>
 /// <param name="GridNumberColor">The numbers.</param>
+/// <param name="ZoomMinCells">The cells across and down the grid shows when zoomed in as far as it goes.</param>
+/// <param name="ZoomStepCells">The cells a notch of the mouse wheel takes from, or adds to, what the grid shows.</param>
 internal sealed record MapEditorSettings(
     int WindowWidth, int WindowHeight, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
     float ButtonWidthFraction, float ButtonHeightFraction, float ButtonTextFraction, float LabelTextFraction,
@@ -505,7 +507,7 @@ internal sealed record MapEditorSettings(
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
     Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color RightColumnColor, Color LeftColumnTextColor,
     Color TooltipColor, Color TooltipTextColor, Color IconOutlineColor, int IconBorderWidth, int CompassBoxSide, int CompassBoxGap, int CompassPerRow,
-    int GridNumberMargin, float GridNumberTextFraction, Color GridNumberColor)
+    int GridNumberMargin, float GridNumberTextFraction, Color GridNumberColor, int ZoomMinCells, int ZoomStepCells)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -513,6 +515,8 @@ internal sealed record MapEditorSettings(
     /// <exception cref="InvalidDataException">A count or fraction is out of range.</exception>
     public MapEditorSettings Validate(string file)
     {
+        if (ZoomMinCells < 1 || ZoomStepCells < 1)
+            throw new InvalidDataException($"{file}: \"zoomMinCells\" and \"zoomStepCells\" must be at least 1.");
         if (CompassPerRow is < 1 or > 3)
             throw new InvalidDataException($"{file}: \"compassPerRow\" must be from 1 to 3.");
         if (IconBorderWidth is < 0 or > 6 || CompassBoxSide is < 6 or > 40 || CompassBoxGap is < 0 or > 12)
@@ -578,6 +582,10 @@ internal sealed record MapEditorSettings(
 /// <param name="EventColor">The tile of a special event.</param>
 /// <param name="EventSymbolColor">The mark on it.</param>
 /// <param name="EventSymbol">The words drawn on a special event.</param>
+/// <param name="GateColor">The tile of the entrance and of the exit.</param>
+/// <param name="GateTextColor">The word on them.</param>
+/// <param name="EntranceText">The word on the entrance.</param>
+/// <param name="ExitText">The word on the exit.</param>
 /// <param name="SymbolTextFraction">The size of drawn words as a part of the cell.</param>
 /// <param name="ChipFraction">The size of the chips, which show what else is noted on a cell, as a part of the cell.</param>
 internal sealed record MapEditorArtSettings(
@@ -589,7 +597,8 @@ internal sealed record MapEditorArtSettings(
     Color CombatColor, Color SkullColor, Color TeleporterColor, Color TeleporterLineColor, Color SealColor,
     Color SealLineColor, Color ChestFloorColor, Color ChestIconColor, Color ChestTrimIconColor, Color EventColor, Color EventSymbolColor, string EventSymbol, float SymbolTextFraction,
     float ChipFraction, float LinkWidth, Color SignColor, Color SignBorderColor, Color SignBoltColor,
-    Color SignWritingColor, Color PostColor, Color TorchFlameColor, Color TorchStickColor);
+    Color SignWritingColor, Color PostColor, Color TorchFlameColor, Color TorchStickColor,
+    Color GateColor, Color GateTextColor, string EntranceText, string ExitText);
 
 /// <summary>The words on the Dungeon Crawler Map Editor.</summary>
 /// <param name="Save">The Save button.</param>
@@ -605,6 +614,7 @@ internal sealed record MapEditorArtSettings(
 /// <param name="NotADoor">When the square or side clicked while a key waits for its door is not a door.</param>
 /// <param name="TeleporterPending">Shown while the first square of a teleporter is picked and the second is awaited.</param>
 /// <param name="Level">A floor in the list; <c>{0}</c> stands for its number.</param>
+/// <param name="Floors">The count of floors in the message after several are saved; <c>{0}</c> stands for the count.</param>
 /// <param name="Close">The button that leaves the editor for the game.</param>
 /// <param name="Insert">The button left of a floor's name, which inserts a blank floor below it.</param>
 /// <param name="Remove">The button right of a floor's name, which removes it.</param>
@@ -614,11 +624,12 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Tooltips">The words that appear by the pointer over each icon of the options, by the icon's key (see <c>PanelIcon</c>).</param>
 internal sealed record MapEditorText(
     string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
-    string NothingToSave, string SaveFailed, string Refused, string KeyPending, string NotADoor, string TeleporterPending, string Level, string Insert, string Remove, MapEditorInfoText Info,
+    string NothingToSave, string SaveFailed, string Refused, string KeyPending, string NotADoor, string TeleporterPending, string Level, string Floors, string Insert, string Remove, MapEditorInfoText Info,
     MapEditorPanelText Panel, MapEditorPromptText Prompt, Dictionary<string, string> Tooltips);
 
-/// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name.</summary>
-/// <param name="Unsaved">Asked when the floor on the grid has changes that are not saved.</param>
+/// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name, or the numbers of the changed floors.</summary>
+/// <param name="Unsaved">Asked before something that would lose the changes to floors that are not saved.</param>
+/// <param name="SaveAll">Asked when Save is clicked, before the changed floors are written.</param>
 /// <param name="Save">The answer that saves them first.</param>
 /// <param name="Discard">The answer that throws them away.</param>
 /// <param name="Cancel">The answer that does nothing.</param>
@@ -628,7 +639,7 @@ internal sealed record MapEditorText(
 /// <param name="No">The answer that does nothing.</param>
 /// <param name="Failed">Before the reason when a floor cannot be inserted or removed.</param>
 internal sealed record MapEditorPromptText(
-    string Unsaved, string Save, string Discard, string Cancel, string Insert, string Remove, string Yes, string No,
+    string Unsaved, string SaveAll, string Save, string Discard, string Cancel, string Insert, string Remove, string Yes, string No,
     string Failed);
 
 /// <summary>The words of the options for the selected cell.</summary>

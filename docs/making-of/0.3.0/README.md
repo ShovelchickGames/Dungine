@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 020.
+Numbering starts at 001 for each version. The next free number is 023.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -40,3 +40,6 @@ Numbering starts at 001 for each version. The next free number is 020.
 | 017 | 2026-12-07 | [One announcer voice](017-one-announcer-voice.md) | Both mode lines are spoken by one hand-tuned formant announcer with a hall echo. |
 | 018 | 2026-12-07 | [An arena announcer style](018-arena-announcer-style.md) | The announcer gains a deep, growling fighting-game style; the earlier voice stays as `Classic`. |
 | 019 | 2026-12-08 | [Floors up to 32×32](019-floors-up-to-32.md) | A floor can be 32×32; the editor grid, the blank floor and floors inserted with "+" follow. |
+| 020 | 2026-12-08 | [Zooming the grid](020-map-editor-zoom.md) | The mouse wheel zooms the editor grid, down to 8×8. |
+| 021 | 2026-12-08 | [Entrance and exit](021-entrance-and-exit.md) | IN marks where the party starts; stepping onto OUT returns to the town. |
+| 022 | 2026-12-08 | [Save every changed floor](022-save-every-changed-floor.md) | Floors keep unsaved edits, and SAVE asks, then writes them all. |

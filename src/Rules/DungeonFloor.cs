@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 namespace Dungine.Rules;
 
@@ -26,6 +26,8 @@ internal enum DungeonCell
     Shoot,
     /// <summary>A chest on the floor. It holds nothing and does nothing yet.</summary>
     Chest,
+    /// <summary>The way out: the party stepping onto it goes back to the town.</summary>
+    Exit,
 }
 
 /// <summary>What stands between two neighbouring cells of a dungeon floor, or at the floor's edge.</summary>
@@ -153,7 +155,7 @@ internal sealed record DungeonFloorFile(
         [' '] = DungeonCell.Floor, ['#'] = DungeonCell.Rock, ['~'] = DungeonCell.DarkFloor,
         ['D'] = DungeonCell.DownStairs, ['U'] = DungeonCell.UpStairs,
         ['K'] = DungeonCell.Key, ['P'] = DungeonCell.Pit, ['T'] = DungeonCell.TurnTable, ['S'] = DungeonCell.Shoot,
-        ['C'] = DungeonCell.Chest,
+        ['C'] = DungeonCell.Chest, ['X'] = DungeonCell.Exit,
     };
 
     /// <summary>The characters for each kind of edge.</summary>

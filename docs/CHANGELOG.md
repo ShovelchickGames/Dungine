@@ -11,6 +11,9 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Added
 
+- The mouse wheel zooms the map editor's grid, down to 8×8 ([0.3.0 chapter 020](making-of/0.3.0/020-map-editor-zoom.md)).
+- Entrance (IN) and Exit (OUT) squares: the entrance is where the party starts, and stepping onto an exit returns to the town ([0.3.0 chapter 021](making-of/0.3.0/021-entrance-and-exit.md)).
+- The map editor keeps unsaved edits on several floors, and SAVE asks, then writes them all ([0.3.0 chapter 022](making-of/0.3.0/022-save-every-changed-floor.md)).
 - The map editor's floor list scrolls when the floors do not all fit (more than 24): the mouse wheel over the list, or its scroll bar. The floor on the grid stays in view when floors are inserted or removed ([chapter 037](making-of/0.2.3/037-a-scrolling-floor-list.md)).
 - A blank 32×32 floor 1 is made and saved when the dungeon starts without one; its name and size are `blankFloor` in `DungeonCrawlerUI.json` ([chapter 032](making-of/0.2.3/032-a-blank-first-floor.md)).
 

@@ -1,5 +1,5 @@
 // 261208_code
-// 261207_documentation
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -14,8 +14,9 @@ namespace Dungine.Scenes;
 /// tall as the window and centred across it. To its left, every floor in the floors folder is listed in two columns as
 /// "Level #", read when the editor opens (the first is shown at once), each with a "+" to the left of its name that
 /// inserts a blank floor below it and a "-" to the right that removes it (each asks first); clicking a name shows that
-/// floor in the middle of the grid, after asking whether to save or discard the changes to the floor that was there.
-/// Under the list a Save button writes the floor, with its edits, back to the file it came from, replacing it, beside a Close button. To the right, the cell under
+/// floor in the middle of the grid; a floor keeps its unsaved changes (marked "*") while another is shown.
+/// The mouse wheel over the grid zooms in and out.
+/// Under the list a Save button asks, then writes every changed floor back to the file it came from, beside a Close button. To the right, the cell under
 /// the pointer is described, and clicking a cell selects it and lists below that the options for what the cell is
 /// (doors on its sides, stairs, pit, teleporter and so on), each a swatch of its icon followed by its tick boxes and text boxes. Everything it shows is set in
 /// AppData/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json.
@@ -40,7 +41,10 @@ internal sealed class MapEditorScene : IScene
     private readonly MapEditorArt _art;
     private List<FloorEntry> _floors = [];
     private Prompt? _prompt;
-    private string? _savedJson;
+    private readonly FloorEdits _edits = new();
+    private MapEditorView _view;
+    private int _zoomTurned;
+    private readonly RasterizerState _clipped = new() { ScissorTestEnable = true };
     private string? _loadedFile;
     private FloorEditor? _editor;
     private (int X, int Y)? _selected;
@@ -75,6 +79,7 @@ internal sealed class MapEditorScene : IScene
         _data = data;
         _settings = data.Load<MapEditorSettings>(SettingsFile).Validate(SettingsFile);
         _gridCells = DungeonLimits.Load(data).MaxFloorSize;
+        _view = MapEditorView.Whole(_gridCells);
         _label = "";
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
@@ -100,7 +105,7 @@ internal sealed class MapEditorScene : IScene
     public Point? OwnWindowSize => new Point(_settings.WindowWidth, _settings.WindowHeight);
 
     /// <inheritdoc/>
-    public bool ClosesOnQuit => _prompt is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null;
+    public bool ClosesOnQuit => _prompt is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null || _edits.Changed().Count > 0;
 
     private int WindowWidth => _device.Viewport.Width;
 
@@ -174,8 +179,10 @@ internal sealed class MapEditorScene : IScene
                     _pairFrom = null;
                 else if (_keyFrom is not null)
                     _keyFrom = null;
-                else
+                else if (_selected is not null)
                     _selected = null;
+                else
+                    GuardUnsaved(() => _closing = true);
         _pairFrom = null;
         _keyFrom = null;
 
@@ -185,6 +192,7 @@ internal sealed class MapEditorScene : IScene
             if (_focus is not null)
                 Type(elapsed, input, keyboard);
             ScrollFloors(input);
+            ZoomGrid(input);
             if (input.Clicked)
                 Click();
         }
@@ -214,7 +222,7 @@ internal sealed class MapEditorScene : IScene
         if (SaveButton.Contains(_pointer))
         {
             _focus = null;
-            Save();
+            AskToSave();
         }
         else if (CloseButton.Contains(_pointer))
         {
@@ -229,7 +237,7 @@ internal sealed class MapEditorScene : IScene
         {
             return;
         }
-        else if (MapEditorLayout.CellAt(GridArea, _gridCells, _pointer) is { } at)
+        else if (_view.CellAt(GridArea, _pointer) is { } at)
         {
             _focus = null;
             if (_editor is { } editor)
@@ -248,7 +256,7 @@ internal sealed class MapEditorScene : IScene
                 if (_keyFrom is { } key)
                 {
                     // The door: the side of the clicked square nearest the pointer, if that side is a door.
-                    Rectangle area = MapEditorLayout.Cell(GridArea, _gridCells, at.Column, at.Row);
+                    Rectangle area = _view.Cell(GridArea, at.Column, at.Row);
                     Facing side = NearestSide(area, _pointer);
                     if (editor.LinkKey(key.X, key.Y, x, y, side))
                     {
@@ -444,12 +452,32 @@ internal sealed class MapEditorScene : IScene
         if (_draggingFloorScroll)
             _floorScrollLine = list.LineAt(_pointer.Y);
 
-        // A trackpad turns the wheel a little at a time, so what is short of a notch is kept for the next update.
-        _wheelTurned = _floorsOpen && list.Area.Contains(_pointer) ? _wheelTurned + input.ScrollDelta : 0;
-        int notches = _wheelTurned / SceneInput.WheelNotch;
-        _wheelTurned -= notches * SceneInput.WheelNotch;
+        int notches = TakeNotches(ref _wheelTurned, _floorsOpen && list.Area.Contains(_pointer), input.ScrollDelta);
         if (notches != 0)
             _floorScrollLine = Math.Clamp(list.FirstLine - notches, 0, list.LastFirstLine);
+    }
+
+    /// <summary>Zooms the grid with the wheel while the pointer is over it: forward in, back out.</summary>
+    /// <param name="input">The player's input.</param>
+    private void ZoomGrid(SceneInput input)
+    {
+        bool over = !_floorsOpen && !_dropdownOpen && GridArea.Contains(_pointer);
+        int notches = TakeNotches(ref _zoomTurned, over, input.ScrollDelta);
+        if (notches != 0)
+            _view = _view.Zoom(GridArea, _pointer, notches, _settings.ZoomMinCells, _settings.ZoomStepCells);
+    }
+
+    /// <summary>Counts the whole notches the wheel has turned. A trackpad turns it a little at a time, so what is short of a notch is kept for the next update.</summary>
+    /// <param name="turned">What has been turned and not yet counted.</param>
+    /// <param name="over">Whether the pointer is over what the wheel works on; if not, nothing is kept.</param>
+    /// <param name="delta">How far the wheel turned this update.</param>
+    /// <returns>The notches, positive away from the player.</returns>
+    private static int TakeNotches(ref int turned, bool over, int delta)
+    {
+        turned = over ? turned + delta : 0;
+        int notches = turned / SceneInput.WheelNotch;
+        turned -= notches * SceneInput.WheelNotch;
+        return notches;
     }
 
     /// <summary>Where the floor on the grid is in the list, or -1.</summary>
@@ -497,7 +525,7 @@ internal sealed class MapEditorScene : IScene
         _floorsOpen = false;
         int index = Array.FindIndex(list.Rows, row => row.Contains(_pointer));
         if (index >= 0 && _floors[list.FirstFloor + index] is { } entry && entry.File != _loadedFile)
-            GuardUnsaved(() => LoadFile(entry.File));
+            LoadFile(entry.File);
     }
 
     /// <summary>Acts on a click while a question is asked: an answer does it, a click outside the box cancels.</summary>
@@ -520,26 +548,33 @@ internal sealed class MapEditorScene : IScene
         }
     }
 
+    /// <summary>The numbers of floors, as the questions name them, such as "1, 3".</summary>
+    /// <param name="files">The floors' files.</param>
+    /// <returns>The numbers.</returns>
+    private string Numbers(List<string> files) => string.Join(", ", files.Select(_edits.NumberOf));
+
     /// <summary>
-    /// Does something that would lose the edits to the floor on the grid, but first, if there are unsaved edits, asks whether to
-    /// save them, discard them or cancel.
+    /// Does something that would lose the unsaved changes to floors, but first, if there are any, asks whether to save them,
+    /// discard them or cancel.
     /// </summary>
-    /// <param name="next">What to do once the edits are saved or discarded, or at once if there are none.</param>
+    /// <param name="next">What to do once the changes are saved or discarded, or at once if there are none.</param>
     private void GuardUnsaved(Action next)
     {
-        if (!HasUnsavedChanges)
+        List<string> changed = _edits.Changed();
+        if (changed.Count == 0)
         {
             next();
             return;
         }
 
         MapEditorPromptText words = _settings.Text.Prompt;
-        _prompt = new Prompt(words.Unsaved,
-        [(words.Save, () => { if (Save()) next(); }), (words.Discard, next), (words.Cancel, () => { })]);
+        _prompt = new Prompt(words.Unsaved.Replace("{0}", Numbers(changed)),
+        [
+            (words.Save, () => { if (SaveAll()) next(); }),
+            (words.Discard, () => { _edits.Clear(); next(); }),
+            (words.Cancel, () => { }),
+        ]);
     }
-
-    /// <summary>Whether the floor on the grid differs from what was last loaded or saved.</summary>
-    private bool HasUnsavedChanges => _editor is not null && _savedJson is not null && _editor.ToFile().ToJson() != _savedJson;
 
     /// <summary>Shows the floor with a number from the floors folder, or an empty grid if there is none.</summary>
     /// <param name="number">The floor's number.</param>
@@ -554,7 +589,6 @@ internal sealed class MapEditorScene : IScene
 
         _editor = null;
         _loadedFile = null;
-        _savedJson = null;
         _selected = null;
         _pairFrom = null;
         _keyFrom = null;
@@ -610,48 +644,57 @@ internal sealed class MapEditorScene : IScene
         _focus = null;
         try
         {
-            DungeonFloorFile floorFile = _data.Load<DungeonFloorFile>(file);
-            floorFile.Validate(file, _gridCells);
-            _editor = FloorEditor.From(floorFile);
+            _editor = _edits.Open(_data, file, _gridCells);
             _loadedFile = file;
-            _savedJson = _editor.ToFile().ToJson();
             _label = "";
         }
         catch (InvalidDataException problem)
         {
             _editor = null;
             _loadedFile = null;
-            _savedJson = null;
             _label = problem.Message;
         }
     }
 
-    /// <summary>Checks the edited floor and writes it back to its file, replacing what is there.</summary>
-    /// <returns>Whether the floor was saved.</returns>
-    private bool Save()
+    /// <summary>Asks whether to save the changed floors, or says there is nothing to save.</summary>
+    private void AskToSave()
     {
-        if (_editor is null || _loadedFile is null)
+        List<string> changed = _edits.Changed();
+        if (changed.Count == 0)
         {
             _label = _settings.Text.NothingToSave;
-            return false;
+            return;
         }
 
+        MapEditorPromptText words = _settings.Text.Prompt;
+        _prompt = new Prompt(words.SaveAll.Replace("{0}", Numbers(changed)),
+            [(words.Yes, () => SaveAll()), (words.No, () => { })]);
+    }
+
+    /// <summary>Checks every changed floor and writes it back to its file, replacing what is there.</summary>
+    /// <returns>Whether they were all saved; the first that fails stops the rest.</returns>
+    private bool SaveAll()
+    {
+        List<string> changed = _edits.Changed();
+        string file = "";
         try
         {
-            DungeonFloorFile file = _editor.ToFile();
-            file.Validate(_loadedFile);
-            string json = file.ToJson();
-            _data.WriteText(_loadedFile, json);
-            _savedJson = json;
-            string where = _data.IsKeptInSource(_loadedFile) ? _settings.Text.ToSource : _settings.Text.ToGameOnly;
-            _label = $"{_settings.Text.Saved} {Path.GetFileName(_loadedFile)} {where}";
-            return true;
+            foreach (string next in changed)
+            {
+                file = next;
+                _edits.Save(_data, file);
+            }
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
         {
-            _label = $"{_settings.Text.SaveFailed} {problem.Message}";
+            _label = $"{_settings.Text.SaveFailed} {Path.GetFileName(file)} {problem.Message}";
             return false;
         }
+
+        string what = changed.Count == 1 ? Path.GetFileName(file) : _settings.Text.Floors.Replace("{0}", changed.Count.ToString());
+        string where = _data.IsKeptInSource(file) ? _settings.Text.ToSource : _settings.Text.ToGameOnly;
+        _label = $"{_settings.Text.Saved} {what} {where}";
+        return true;
     }
 
     /// <inheritdoc/>
@@ -662,8 +705,23 @@ internal sealed class MapEditorScene : IScene
         _rounded.SetTransform(Matrix.Identity);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
         Rectangle grid = GridArea;
-        int cells = _gridCells;
-        _art.SetGridHeight(grid.Height);
+        // The off-white goes on a little past the grid, so a floor's black outside walls show against the black window.
+        Rectangle paper = grid;
+        paper.Inflate(MapEditorLayout.GridMargin + _settings.GridNumberMargin, MapEditorLayout.GridMargin + _settings.GridNumberMargin);
+        _art.Rect(_sprites, paper, _settings.GridColor);
+        _sprites.End();
+
+        // Zooming in magnifies lines and doors with the cells, and what is out of view is cut off at the grid's edge.
+        _art.SetGridHeight(grid.Height * _view.Total / _view.Cells);
+        Rectangle clip = paper;
+        if (_view.IsZoomed)
+        {
+            clip = grid;
+            clip.Inflate(_art.LineWidth, _art.LineWidth);
+        }
+
+        _device.ScissorRectangle = Rectangle.Intersect(_device.Viewport.Bounds, clip);
+        _sprites.Begin(samplerState: SamplerState.LinearClamp, rasterizerState: _clipped);
         DrawGrid(grid);
         if (_editor is not null)
             DrawFloor(grid, _editor);
@@ -673,26 +731,19 @@ internal sealed class MapEditorScene : IScene
             DrawKeyLink(grid, _editor, link);
         }
 
-        (int column, int row)? hovered = _prompt is not null ? null : MapEditorLayout.CellAt(grid, cells, _pointer);
+        (int Column, int Row)? hovered = _prompt is not null ? null : _view.CellAt(grid, _pointer);
         if (hovered is { } at)
-            _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, at.column, at.row), 0, 2, _settings.HoverColor);
+            _rounded.Outline(_sprites, _view.Cell(grid, at.Column, at.Row), 0, 2, _settings.HoverColor);
         if (_selected is { } cell && _editor is not null)
-        {
-            (int selectedColumn, int selectedRow) = MapEditorLayout.GridCell(cells, _editor.Width, _editor.Height, cell.X, cell.Y);
-            _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, selectedColumn, selectedRow), 0, 3, _settings.SelectedColor);
-        }
-
+            _rounded.Outline(_sprites, CellArea(grid, _editor, cell), 0, 3, _settings.SelectedColor);
         if (_keyFrom is { } keyCell && _editor is not null)
-        {
-            (int keyColumn, int keyRow) = MapEditorLayout.GridCell(cells, _editor.Width, _editor.Height, keyCell.X, keyCell.Y);
-            _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, keyColumn, keyRow), 0, 3, _settings.FocusColor);
-        }
-
+            _rounded.Outline(_sprites, CellArea(grid, _editor, keyCell), 0, 3, _settings.FocusColor);
         if (_pairFrom is { } first && _editor is not null)
-        {
-            (int firstColumn, int firstRow) = MapEditorLayout.GridCell(cells, _editor.Width, _editor.Height, first.X, first.Y);
-            _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, firstColumn, firstRow), 0, 3, _settings.FocusColor);
-        }
+            _rounded.Outline(_sprites, CellArea(grid, _editor, first), 0, 3, _settings.FocusColor);
+
+        _sprites.End();
+        _art.SetGridHeight(grid.Height);
+        _sprites.Begin(samplerState: SamplerState.LinearClamp);
 
         // The columns stop at the strip that holds the numbers.
         Rectangle left = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
@@ -720,16 +771,23 @@ internal sealed class MapEditorScene : IScene
         _sprites.End();
     }
 
-    /// <summary>Draws the empty grid: off-white squares with a thin grey line between them.</summary>
+    /// <summary>Where a floor's cell is in the window, as the grid is zoomed.</summary>
+    /// <param name="grid">The grid's area.</param>
+    /// <param name="editor">The floor.</param>
+    /// <param name="cell">The floor's cell.</param>
+    /// <returns>The area, outside the grid's if the cell is out of view.</returns>
+    private Rectangle CellArea(Rectangle grid, FloorEditor editor, (int X, int Y) cell)
+    {
+        (int column, int row) = MapEditorLayout.GridCell(_gridCells, editor.Width, editor.Height, cell.X, cell.Y);
+        return _view.Cell(grid, column, row);
+    }
+
+    /// <summary>Draws the thin grey lines between the squares in view.</summary>
     /// <param name="grid">The grid's area.</param>
     private void DrawGrid(Rectangle grid)
     {
-        int cells = _gridCells;
+        int cells = _view.Cells;
         int line = _art.LineWidth;
-        // The off-white goes on a little past the grid, so a floor's black outside walls show against the black window.
-        var paper = grid;
-        paper.Inflate(MapEditorLayout.GridMargin + _settings.GridNumberMargin, MapEditorLayout.GridMargin + _settings.GridNumberMargin);
-        _art.Rect(_sprites, paper, _settings.GridColor);
         for (int i = 0; i <= cells; i++)
         {
             int x = i == cells ? grid.Right - line : MapEditorLayout.Cell(grid, cells, i, 0).X;
@@ -751,11 +809,12 @@ internal sealed class MapEditorScene : IScene
         if (margin <= 0)
             return;
 
-        int cells = _gridCells;
+        int cells = _view.Cells;
         float size = WindowHeight * _settings.GridNumberTextFraction;
         for (int i = 0; i < cells; i++)
         {
-            (int x, int y) = _editor is null ? (i, i) : MapEditorLayout.FloorCell(cells, _editor.Width, _editor.Height, i, i);
+            int across = _view.FirstColumn + i, down = _view.FirstRow + i;
+            (int x, int y) = _editor is null ? (across, down) : MapEditorLayout.FloorCell(_gridCells, _editor.Width, _editor.Height, across, down);
             Rectangle column = MapEditorLayout.Cell(grid, cells, i, 0);
             Rectangle row = MapEditorLayout.Cell(grid, cells, 0, i);
             if (_editor is null || (x >= 0 && x < _editor.Width))
@@ -772,15 +831,14 @@ internal sealed class MapEditorScene : IScene
     /// <param name="editor">The floor.</param>
     private void DrawFloor(Rectangle grid, FloorEditor editor)
     {
-        int cells = _gridCells;
         int line = _art.LineWidth;
         for (int y = 0; y < editor.Height; y++)
         {
             for (int x = 0; x < editor.Width; x++)
             {
-                (int column, int row) = MapEditorLayout.GridCell(cells, editor.Width, editor.Height, x, y);
-                if (column >= 0 && column < cells && row >= 0 && row < cells)
-                    _art.DrawCell(_sprites, MapEditorLayout.Cell(grid, cells, column, row), CellLook.Of(editor, x, y));
+                (int column, int row) = MapEditorLayout.GridCell(_gridCells, editor.Width, editor.Height, x, y);
+                if (_view.Shows(column, row))
+                    _art.DrawCell(_sprites, _view.Cell(grid, column, row), CellLook.Of(editor, x, y));
             }
         }
 
@@ -789,18 +847,17 @@ internal sealed class MapEditorScene : IScene
         {
             for (int x = 0; x < editor.Width; x++)
             {
-                (int column, int row) = MapEditorLayout.GridCell(cells, editor.Width, editor.Height, x, y);
-                if (column < 0 || column >= cells || row < 0 || row >= cells)
-                    continue;
-
-                Rectangle cell = MapEditorLayout.Cell(grid, cells, column, row);
+                (int column, int row) = MapEditorLayout.GridCell(_gridCells, editor.Width, editor.Height, x, y);
+                Rectangle cell = _view.Cell(grid, column, row);
                 DrawEdge(editor, x, y, Facing.North, new Point(cell.X, cell.Y), true, cell.Width);
                 DrawEdge(editor, x, y, Facing.West, new Point(cell.X, cell.Y), false, cell.Height);
-                // The floor's outside walls are twice as thick: the far ones are moved back by a line so they stay inside the floor.
+                // The floor's outside walls are twice as thick: the far ones are moved back by a line so they stay inside the
+                // floor, and by another where they meet the grid's last line.
+                bool shown = _view.Shows(column, row);
                 if (x == editor.Width - 1)
-                    DrawEdge(editor, x, y, Facing.East, new Point(Math.Min(cell.Right, grid.Right - line) - line, cell.Y), false, cell.Height);
+                    DrawEdge(editor, x, y, Facing.East, new Point((shown ? Math.Min(cell.Right, grid.Right - line) : cell.Right) - line, cell.Y), false, cell.Height);
                 if (y == editor.Height - 1)
-                    DrawEdge(editor, x, y, Facing.South, new Point(cell.X, Math.Min(cell.Bottom, grid.Bottom - line) - line), true, cell.Width);
+                    DrawEdge(editor, x, y, Facing.South, new Point(cell.X, (shown ? Math.Min(cell.Bottom, grid.Bottom - line) : cell.Bottom) - line), true, cell.Width);
             }
         }
     }
@@ -811,12 +868,7 @@ internal sealed class MapEditorScene : IScene
     /// <param name="selected">The selected cell.</param>
     private void DrawTeleporterLink(Rectangle grid, FloorEditor editor, (int X, int Y) selected)
     {
-        int cells = _gridCells;
-        Vector2 Middle((int X, int Y) cell)
-        {
-            (int column, int row) = MapEditorLayout.GridCell(cells, editor.Width, editor.Height, cell.X, cell.Y);
-            return MapEditorLayout.Cell(grid, cells, column, row).Center.ToVector2();
-        }
+        Vector2 Middle((int X, int Y) cell) => CellArea(grid, editor, cell).Center.ToVector2();
 
         if (editor.TeleporterPartner(selected.X, selected.Y) is { } partner)
             _art.DrawLink(_sprites, Middle(selected), Middle(partner));
@@ -845,18 +897,11 @@ internal sealed class MapEditorScene : IScene
         if (editor.KeyDoorOf(selected.X, selected.Y) is not { } door)
             return;
 
-        int cells = _gridCells;
-        Rectangle Area(int x, int y)
-        {
-            (int column, int row) = MapEditorLayout.GridCell(cells, editor.Width, editor.Height, x, y);
-            return MapEditorLayout.Cell(grid, cells, column, row);
-        }
-
-        Rectangle doorCell = Area(door.X, door.Y);
+        Rectangle doorCell = CellArea(grid, editor, (door.X, door.Y));
         Vector2 end = door.Side == Facing.North
             ? new Vector2(doorCell.Center.X, doorCell.Top)
             : new Vector2(doorCell.Left, doorCell.Center.Y);
-        _art.DrawLink(_sprites, Area(selected.X, selected.Y).Center.ToVector2(), end);
+        _art.DrawLink(_sprites, CellArea(grid, editor, selected).Center.ToVector2(), end);
     }
 
     /// <summary>Draws one side of a cell.</summary>
@@ -1090,10 +1135,11 @@ internal sealed class MapEditorScene : IScene
         _rounded.Outline(_sprites, list.Area, 0, 1, _settings.ButtonBorderColor);
     }
 
-    /// <summary>The words for a floor: "Level #", or the file's name when the file could not be read.</summary>
+    /// <summary>The words for a floor: "Level #", or the file's name when the file could not be read; "*" follows while it has unsaved changes.</summary>
     /// <param name="entry">The floor.</param>
     /// <returns>The words.</returns>
-    private string FloorName(FloorEntry entry) => entry.Number > 0 ? _settings.Text.Level.Replace("{0}", entry.Number.ToString()) : entry.Name;
+    private string FloorName(FloorEntry entry) =>
+        (entry.Number > 0 ? _settings.Text.Level.Replace("{0}", entry.Number.ToString()) : entry.Name) + (_edits.IsChanged(entry.File) ? " *" : "");
 
     /// <summary>Draws a square button with one symbol on it, lighter under the pointer unless a question is asked.</summary>
     /// <param name="button">The button's area.</param>
@@ -1128,6 +1174,7 @@ internal sealed class MapEditorScene : IScene
         _rounded.Dispose();
         _art.Dispose();
         _font.Dispose();
+        _clipped.Dispose();
     }
 }
 
@@ -1406,7 +1453,7 @@ internal static class MapEditorLayout
     /// left of it and east right of it, each <paramref name="boxGap"/> pixels from the icon and centred on it, and
     /// <paramref name="compassPerRow"/> of them side by side. The stairs up stand right of the hidden two-way door and the stairs
     /// down right of the hidden one-way door, level with its icon. The other lines are one icon, or several, then any tick box, text
-    /// box or list, which takes the width that is left. The stairs, darkness, magic seal, inaccessible, pit, chute, rotators, key, chest,
+    /// box or list, which takes the width that is left. The stairs, entrance, exit, darkness, magic seal, inaccessible, pit, chute, rotators, key, chest,
     /// combat and teleporter have no tick box: their icon is clicked. An icon's area and a tick box's area are exactly what is drawn.
     /// </summary>
     /// <param name="area">The area for the options.</param>
@@ -1507,6 +1554,7 @@ internal static class MapEditorLayout
         FlushCompass();
         Sides(Tile("lightSource", EditorTile.LightSource), FloorOptions.LightSource);
         FlushCompass();
+        Row(Icon(Tile("entrance", EditorTile.Entrance), FloorOptions.Entrance), Icon(Tile("exit", EditorTile.Exit), FloorOptions.Exit));
         Row(Icon(Tile("darkness", EditorTile.Darkness), FloorOptions.Darkness));
         Row(Icon(Tile("magicSeal", EditorTile.MagicSeal), FloorOptions.MagicSeal));
         Row(Icon(Tile("inaccessible", EditorTile.Inaccessible), FloorOptions.Inaccessible));

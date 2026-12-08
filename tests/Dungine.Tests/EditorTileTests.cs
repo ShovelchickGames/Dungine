@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -132,7 +132,9 @@ public class EditorTileTests
         Assert.Null(CellLook.Of(open, 1, 1).MessageWall);
         Assert.Equal(Facing.North, CellLook.Of(open, 0, 0).MessageWall);
         Assert.Equal(EditorTile.MessagePost, CellLook.Of(open, 1, 1).Layers().Tile);
-        Assert.Equal(EditorTile.Message, CellLook.Of(open, 0, 0).Layers().Tile);
+        // That square is also the entrance, which is the tile; the sign is its chip.
+        Assert.Equal(EditorTile.Entrance, CellLook.Of(open, 0, 0).Layers().Tile);
+        Assert.Equal([EditorTile.Message], CellLook.Of(open, 0, 0).Layers().Chips);
     }
 
     /// <summary>The empty grid is off-white, not black.</summary>

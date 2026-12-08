@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 namespace Dungine.Rules;
 
@@ -118,6 +118,10 @@ internal static class FloorOptions
     public const string SpecialEvent = "event";
     /// <summary>A teleporter: on when the cell is joined to another cell. It is joined with <see cref="FloorEditor.Pair"/> and cut with a toggle.</summary>
     public const string Teleporter = "tp";
+    /// <summary>The entrance, where the party starts. A floor has one: setting it on a cell moves it there.</summary>
+    public const string Entrance = "entrance";
+    /// <summary>An exit, back to the town.</summary>
+    public const string Exit = "exit";
 
     /// <summary>The options that have a text beside them, which can be typed only while the option is on.</summary>
     public static readonly string[] WithText = [Message, Comment];
@@ -173,10 +177,12 @@ internal sealed class FloorEditor
     private readonly HashSet<DungeonEdgeMark> _hidden;
     private readonly Dictionary<(int X, int Y), CellMarks> _marks = [];
     private readonly DungeonFloorFile _source;
+    private DungeonStart _start;
 
     private FloorEditor(DungeonFloorFile source)
     {
         _source = source;
+        _start = source.Start;
         _map = [.. source.Map.Select(row => row.ToCharArray())];
         _hidden = [.. source.Hidden ?? []];
         foreach (DungeonCellNotes note in source.Notes ?? [])
@@ -231,7 +237,7 @@ internal sealed class FloorEditor
     public string Name => _source.Name;
 
     /// <summary>Where the party starts.</summary>
-    public DungeonStart Start => _source.Start;
+    public DungeonStart Start => _start;
 
     /// <summary>Says whether a cell is on the floor.</summary>
     /// <param name="x">The column.</param>
@@ -341,6 +347,8 @@ internal sealed class FloorEditor
             FloorOptions.Chute => cell == DungeonCell.Shoot,
             FloorOptions.Key => cell == DungeonCell.Key,
             FloorOptions.Chest => cell == DungeonCell.Chest,
+            FloorOptions.Exit => cell == DungeonCell.Exit,
+            FloorOptions.Entrance => (x, y) == (Start.X, Start.Y),
             FloorOptions.RotatorClockwise => cell == DungeonCell.TurnTable && marks?.Rotator == "CW",
             FloorOptions.RotatorCounterClockwise => cell == DungeonCell.TurnTable && marks?.Rotator == "CCW",
             FloorOptions.MagicSeal => marks?.MagicSeal == true,
@@ -396,7 +404,7 @@ internal sealed class FloorEditor
     /// <param name="y">The row.</param>
     /// <returns>
     /// <see langword="false"/> if the option cannot be set there: a door beside solid rock, anything on rock, rock on the
-    /// party's start, or a cell that is not on the floor. Nothing is changed then.
+    /// entrance, the entrance on an exit, an exit on the entrance, or a cell that is not on the floor. Nothing is changed then.
     /// </returns>
     public bool Toggle(string option, int x, int y)
     {
@@ -414,6 +422,15 @@ internal sealed class FloorEditor
             case FloorOptions.Chute: return SetKind(x, y, DungeonCell.Shoot, on);
             case FloorOptions.Key: return SetKind(x, y, DungeonCell.Key, on);
             case FloorOptions.Chest: return SetKind(x, y, DungeonCell.Chest, on);
+            case FloorOptions.Exit:
+                return (x, y) != (Start.X, Start.Y) && SetKind(x, y, DungeonCell.Exit, on);
+            case FloorOptions.Entrance:
+                // The entrance only moves: a floor always has one.
+                if (CellAt(x, y) is DungeonCell.Rock or DungeonCell.Exit)
+                    return false;
+
+                _start = _start with { X = x, Y = y };
+                return true;
             case FloorOptions.RotatorClockwise: return SetKind(x, y, DungeonCell.TurnTable, on, "CW");
             case FloorOptions.RotatorCounterClockwise: return SetKind(x, y, DungeonCell.TurnTable, on, "CCW");
         }
@@ -468,6 +485,7 @@ internal sealed class FloorEditor
         DungeonEdgeMark[] hidden = [.. _hidden.OrderBy(mark => mark.Y).ThenBy(mark => mark.X).ThenBy(mark => mark.Side)];
         return _source with
         {
+            Start = _start,
             Map = [.. _map.Select(row => new string(row))],
             Warps = warps.Length == 0 ? null : warps,
             Notes = notes.Length == 0 ? null : notes,
