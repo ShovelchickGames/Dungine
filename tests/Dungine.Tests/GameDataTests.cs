@@ -32,6 +32,18 @@ public class GameDataTests
         }
     }
 
+    /// <summary>A mode reports it was switched on only the first time, so it is announced once.</summary>
+    [Fact]
+    public void ModesAreAnnouncedOnlyWhenSwitchedOn()
+    {
+        using var data = new GameData(Root);
+        Assert.True(data.EnableDebugMode());
+        Assert.False(data.EnableDebugMode());
+        Assert.True(data.DebugMode && !data.DesignMode);
+        Assert.True(data.EnableDesignMode());
+        Assert.False(data.EnableDesignMode());
+    }
+
     /// <summary>Clicks map onto the image's pixels, so a hotspot is hit only inside its rectangle on the image's own screen area.</summary>
     [Fact]
     public void StudioLogoHotspotsAreFoundInImagePixels()

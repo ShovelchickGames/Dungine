@@ -5,6 +5,10 @@
   ],
   "holdSeconds": 3,
   "slideSeconds": 1,
+  "announcements": {
+    "debug": { "text": "DEBUG MODE ENABLED", "voice": "AnnouncerDebug" },
+    "design": { "text": "DESIGN MODE ENABLED", "voice": "AnnouncerDesign" }
+  },
   "hotspots": [
     { "image": 0, "action": "skip", "x": 495, "y": 115, "width": 70, "height": 125 },
     { "image": 0, "action": "debug", "x": 570, "y": 830, "width": 120, "height": 145 },

@@ -4,6 +4,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Dungine.Audio;
 using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
@@ -34,6 +35,19 @@ internal sealed class GameData(string root) : IDisposable
 
     /// <summary>Whether design mode is on. Clicking the left torch on the Powered by Dungine screen turns it on until the game exits; it is not saved.</summary>
     public bool DesignMode { get; set; }
+
+    /// <summary>Turns debug mode on. Does nothing if it is already on.</summary>
+    /// <returns><see langword="true"/> if the mode was off, so that it is announced once.</returns>
+    public bool EnableDebugMode() => !DebugMode && (DebugMode = true);
+
+    /// <summary>Turns design mode on. Does nothing if it is already on.</summary>
+    /// <returns><see langword="true"/> if the mode was off, so that it is announced once.</returns>
+    public bool EnableDesignMode() => !DesignMode && (DesignMode = true);
+
+    private ModeAnnouncer? _announcer;
+
+    /// <summary>The speaker of the mode announcements, made when first needed and kept until the game exits.</summary>
+    public ModeAnnouncer Announcer => _announcer ??= new ModeAnnouncer(this);
 
     /// <summary>Resolves an AppData path for assets read directly from disk.</summary>
     /// <param name="file">The path inside AppData.</param>
@@ -484,6 +498,7 @@ internal sealed class GameData(string root) : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        _announcer?.Dispose();
         foreach (Texture2D texture in _textures.Values)
             texture.Dispose();
         _textures.Clear();
