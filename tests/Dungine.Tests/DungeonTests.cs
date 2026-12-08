@@ -55,19 +55,29 @@ public class DungeonTests
         Assert.Equal(0, floor.ExitLightAt(1.5f, 1.5f, 2));
     }
 
-    /// <summary>A lit sign glows and tints the ceiling of its square but not the floor; a sign that is not lit does neither.</summary>
+    /// <summary>A lit sign reflects on nearby surfaces and the reflections follow its swing.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ExitSignGlowsAndLeavesTheFloorDark(bool lit)
+    public void ExitSignProjectsMovingReflections(bool lit)
     {
-        DungeonFloor floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(0, 0, Facing.North, ExitSign: true, ExitSignLit: lit), 1, 2,
+        DungeonFloor floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(0, 0, Facing.North, ExitSign: true, ExitSignLit: lit, ExitSignSwing: true), 1, 2,
             ["+#+", "# #", "+ +", "# #", "+#+"]).Validate("exit");
         List<DungeonFace> faces = DungeonViewGeometry.Build(floor, new DungeonPosition(0, 1, Facing.North), new Rectangle(0, 0, 600, 400), 4, 0.6f);
 
         Assert.Equal(lit, faces.Any(face => face.Kind == DungeonFaceKind.ExitGlow));
-        Assert.Equal(lit, faces.Any(face => face.Kind == DungeonFaceKind.Ceiling && face.ExitLight != default));
-        Assert.All(faces.Where(face => face.Kind == DungeonFaceKind.Floor), face => Assert.Equal(default, face.ExitLight));
+        Assert.Equal(lit, faces.Any(face => face.Kind == DungeonFaceKind.ExitWallGlow));
+        DungeonFace[] ceiling = [.. faces.Where(face => face.Kind == DungeonFaceKind.ExitCeilingGlow)];
+        Assert.Equal(lit ? 1 : 0, ceiling.Length);
+        if (lit)
+        {
+            List<DungeonFace> swung = DungeonViewGeometry.Build(floor, new DungeonPosition(0, 1, Facing.North),
+                new Rectangle(0, 0, 600, 400), 4, 0.6f, exitSwing: 0.10f);
+            DungeonFace swungCeiling = Assert.Single(swung, face => face.Kind == DungeonFaceKind.ExitCeilingGlow);
+            Assert.NotEqual(ceiling[0].Corners[0], swungCeiling.Corners[0]);
+            Assert.NotEqual(faces.First(face => face.Kind == DungeonFaceKind.ExitWallGlow).Corners[0],
+                swung.First(face => face.Kind == DungeonFaceKind.ExitWallGlow).Corners[0]);
+        }
     }
 
     /// <summary>The lettering of a sign turns about its light.</summary>

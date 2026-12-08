@@ -51,6 +51,10 @@ internal enum DungeonFaceKind
     ExitChain,
     /// <summary>The glow around a lit exit sign, added over what is behind it.</summary>
     ExitGlow,
+    /// <summary>A small red reflection on a wall at the height of the exit lamp.</summary>
+    ExitWallGlow,
+    /// <summary>A small red reflection on the ceiling over the exit lamp.</summary>
+    ExitCeilingGlow,
 }
 
 /// <summary>One four-cornered piece of the dungeon view, in screen pixels.</summary>
@@ -63,12 +67,11 @@ internal enum DungeonFaceKind
 /// <param name="Light">How brightly the torches light the face, from 0 to 1 (<see cref="DungeonFloor.LightAt"/>); for a torch or its glow, the cell it is in is in <paramref name="Sign"/>.</param>
 /// <param name="Dark"><see langword="true"/> for a face in a Darkness cell: it is black except where torchlight reaches it.</param>
 /// <param name="DoorStyle">The appearance of a door face.</param>
-/// <param name="ExitLight">The red exit light received at the four corners.</param>
 /// <param name="ExitSurface">Exact 3D depths and texture coordinates for the hanging sign, when present.</param>
 /// <param name="WallStyle">The texture index of the shared wall edge.</param>
 internal readonly record struct DungeonFace(
     DungeonFaceKind Kind, Vector2[] Corners, float Fog, float StartU = 0, (int X, int Y)? Sign = null, float HeightCells = 1, float Light = 0,
-    bool Dark = false, DungeonDoorStyle DoorStyle = DungeonDoorStyle.Arched, Vector4 ExitLight = default,
+    bool Dark = false, DungeonDoorStyle DoorStyle = DungeonDoorStyle.Arched,
     ExitSignSurface? ExitSurface = null, int WallStyle = 0);
 
 /// <summary>
@@ -160,6 +163,8 @@ internal static class DungeonViewGeometry
             x + 0.5f + right * (rightX - originX) + forward * (forwardX - originX),
             y + 0.5f + right * (rightY - originY) + forward * (forwardY - originY), exitLightRadius);
 
+        float exitYaw = -(int)position.Facing * MathHelper.PiOver2;
+
         // The far darkness, then the floor and ceiling of each cell from the far end towards the party.
         float far = depth + near;
         int reach = (int)MathF.Ceiling(view.Width / 2f / focal * far + 0.5f);
@@ -180,11 +185,9 @@ internal static class DungeonViewGeometry
                 (int x, int y) = position.Relative(ahead, right);
                 float light = floor.LightAt(x + 0.5f, y + 0.5f);
                 bool dark = floor.IsDark(x, y);
-                float frontLeft = ExitLight(x, y, -0.49f, -0.49f), frontRight = ExitLight(x, y, 0.49f, -0.49f);
-                float backLeft = ExitLight(x, y, -0.49f, 0.49f), backRight = ExitLight(x, y, 0.49f, 0.49f);
                 faces.Add(Quad(DungeonFaceKind.Ceiling, fog, Project(left, -0.5f, front), Project(across, -0.5f, front),
-                    Project(across, -0.5f, back), Project(left, -0.5f, back), light: light, dark: dark)
-                    with { ExitLight = new Vector4(frontLeft, frontRight, backRight, backLeft) });
+                    Project(across, -0.5f, back), Project(left, -0.5f, back), light: light, dark: dark));
+                AddExitReflection(x, y, right, back - 0.5f, Vector2.Zero);
                 // An exit sign's light does not reach the floor.
                 faces.Add(Quad(DungeonFaceKind.Floor, fog, Project(left, 0.5f, back), Project(across, 0.5f, back),
                     Project(across, 0.5f, front), Project(left, 0.5f, front), light: light, dark: dark));
@@ -236,16 +239,12 @@ internal static class DungeonViewGeometry
                 DungeonFace wall = Quad(DungeonFaceKind.Front, Fog(front),
                     Project(right - 0.5f, -0.5f, front), Project(right + 0.5f, -0.5f, front),
                     Project(right + 0.5f, 0.5f, front), Project(right - 0.5f, 0.5f, front), light: WallLight(floor, x, y, position.Facing), dark: floor.IsDark(x, y));
-                float leftLight = ExitLight(x, y, -0.49f, 0.49f), rightLight = ExitLight(x, y, 0.49f, 0.49f);
-                wall = wall with
-                {
-                    ExitLight = new Vector4(leftLight, rightLight, rightLight, leftLight),
-                    WallStyle = floor.WallStyleAt(x, y, position.Facing),
-                };
+                wall = wall with { WallStyle = floor.WallStyleAt(x, y, position.Facing) };
                 faces.Add(wall);
                 // A door stands in the wall: its doorway is drawn over the stone.
                 if (edge != DungeonEdge.Wall)
                     faces.Add(wall with { Kind = DungeonFaceKind.Door, DoorStyle = floor.DoorStyleAt(x, y, position.Facing) });
+                AddExitReflection(x, y, right, front - 0.5f, Vector2.UnitY);
                 if (edge == DungeonEdge.Wall && floor.MessageWall(x, y) == position.Facing)
                     AddBoard(DungeonFaceKind.SignBoard, floor, (x, y), Fog(front), (u, v) => Project(right + u, v, front),
                         floor.HasTorch(x, y, position.Facing));
@@ -283,7 +282,7 @@ internal static class DungeonViewGeometry
                 (int x, int y) = position.Relative(ahead, right);
                 if (floor.ExitSignAt(x, y) is { } sign)
                     DungeonExitSign.Add(faces, right, back - 0.5f, sign.Swings ? exitSwing : 0, exitSpin, sign.Lit, unlitGlow,
-                        -(int)position.Facing * MathHelper.PiOver2, ClipDistance, Project, Fog);
+                        exitYaw, ClipDistance, Project, Fog);
             }
 
             // The side between the cells at lateral boundary - 1 and boundary, seen from the party's own side of it.
@@ -301,16 +300,11 @@ internal static class DungeonViewGeometry
                     Project(across, -0.5f, sideNear), Project(across, -0.5f, back),
                     Project(across, 0.5f, back), Project(across, 0.5f, sideNear), sideNear - front, null, 1,
                     WallLight(floor, x, y, wallSide), floor.IsDark(x, y));
-                float offset = boundary >= 1 ? 0.49f : -0.49f;
-                float nearLight = ExitLight(x, y, offset, -0.49f), farLight = ExitLight(x, y, offset, 0.49f);
-                wall = wall with
-                {
-                    ExitLight = new Vector4(nearLight, farLight, farLight, nearLight),
-                    WallStyle = floor.WallStyleAt(x, y, wallSide),
-                };
+                wall = wall with { WallStyle = floor.WallStyleAt(x, y, wallSide) };
                 faces.Add(wall);
                 if (edge != DungeonEdge.Wall)
                     faces.Add(wall with { Kind = DungeonFaceKind.SideDoor, DoorStyle = floor.DoorStyleAt(x, y, wallSide) });
+                AddExitReflection(x, y, nearer, back - 0.5f, new Vector2(boundary >= 1 ? 1 : -1, 0));
                 // A sign bolted to this wall, along the middle of the cell's length of it. Along a wall as it is read, the
                 // right-hand end is the nearer one on the party's right and the further one on its left. A torch sharing the
                 // wall takes the further end: turned toward the party, one at the nearer end would stand in front of the sign.
@@ -362,6 +356,41 @@ internal static class DungeonViewGeometry
         }
 
         return faces;
+
+        // A zero normal selects the ceiling. Other normals point from the lamp's cell to its wall.
+        void AddExitReflection(int x, int y, float right, float distance, Vector2 normal)
+        {
+            if (floor.ExitSignAt(x, y) is not { Lit: true } sign)
+                return;
+
+            Vector3 lamp = DungeonExitSign.LampOffset(sign.Swings ? exitSwing : 0, exitYaw);
+            bool ceiling = normal == Vector2.Zero;
+            bool side = normal.X != 0;
+            Vector3 middle = new(right + lamp.X, -0.5f + lamp.Y, distance + lamp.Z);
+            if (ceiling)
+                middle.Y = -0.5f;
+            else if (side)
+                middle.X = right + normal.X * 0.5f;
+            else
+                middle.Z = distance + 0.5f;
+
+            Vector3 horizontal = side ? new Vector3(0, 0, 0.31f) : new Vector3(ceiling ? 0.24f : 0.31f, 0, 0);
+            Vector3 vertical = ceiling ? new Vector3(0, 0, 0.24f) : new Vector3(0, 0.15f, 0);
+            Vector3 a = middle - horizontal - vertical, b = middle + horizontal - vertical;
+            Vector3 c = middle + horizontal + vertical, d = middle - horizontal + vertical;
+            if (Math.Min(a.Z, Math.Min(b.Z, Math.Min(c.Z, d.Z))) < ClipDistance)
+                return;
+
+            float approach = normal.X * lamp.X + normal.Y * lamp.Z;
+            float brightness = Math.Clamp(ExitLight(x, y, normal.X * 0.49f, normal.Y * 0.49f) * (1 + 2 * approach), 0, 1);
+            if (brightness <= 0)
+                return;
+
+            Vector2 Screen(Vector3 p) => Project(p.X, p.Y, p.Z);
+            faces.Add(new DungeonFace(ceiling ? DungeonFaceKind.ExitCeilingGlow : DungeonFaceKind.ExitWallGlow,
+                [Screen(a), Screen(b), Screen(c), Screen(d)], Fog(middle.Z),
+                ExitSurface: new ExitSignSurface(new Vector4(a.Z, b.Z, c.Z, d.Z), 1, brightness)));
+        }
     }
 
     private static Facing Turned(Facing facing, int quarters) => (Facing)(((int)facing + quarters) % 4);

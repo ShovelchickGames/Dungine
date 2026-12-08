@@ -592,7 +592,7 @@ internal sealed class DungeonScene : IScene
                 DungeonFaceKind.Torch or DungeonFaceKind.TorchSide when face.Sign is { } torch => FlameOf(torch),
                 DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => _glow,
                 DungeonFaceKind.ExitCylinder => _exitLettering,
-                DungeonFaceKind.ExitGlow => _exitHalo,
+                DungeonFaceKind.ExitGlow or DungeonFaceKind.ExitWallGlow or DungeonFaceKind.ExitCeilingGlow => _exitHalo,
                 _ => null,
             };
             bool wall = texture is not null;
@@ -645,11 +645,7 @@ internal sealed class DungeonScene : IScene
                 float depth = AtCorner(depths, corner);
                 var position = new Vector3(corners[corner] * depth, -depth);
                 var uv = new Vector2(left ? face.StartU : endU, corner < 2 ? 0 : 1);
-                float redLight = AtCorner(face.ExitLight, corner) * (wall ? 1 : 1 - face.Fog);
-                Color lit = redLight > 0
-                    ? Color.Lerp(surface, _exitSign.LightColor, _exitSign.SurfaceGlow * redLight) with { A = surface.A }
-                    : surface;
-                vertices.Add(new VertexPositionColorTexture(position, lit, uv));
+                vertices.Add(new VertexPositionColorTexture(position, surface, uv));
             }
         }
 
@@ -691,6 +687,8 @@ internal sealed class DungeonScene : IScene
             DungeonFaceKind.ExitCap => Color.Lerp(_exitSign.BodyColor, Color.White, 0.34f),
             DungeonFaceKind.ExitChain => new Color(155, 137, 135),
             DungeonFaceKind.ExitGlow => new Color(_exitSign.LightColor, _exitSign.HaloStrength),
+            DungeonFaceKind.ExitWallGlow or DungeonFaceKind.ExitCeilingGlow => new Color(
+                _exitSign.LightColor, _exitSign.SurfaceGlow * 0.42f),
             DungeonFaceKind.Torch or DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => Color.White,
             DungeonFaceKind.TorchSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
             _ => settings.FogColor,

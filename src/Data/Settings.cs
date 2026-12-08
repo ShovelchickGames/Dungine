@@ -388,7 +388,7 @@ internal sealed record DungeonViewSettings(
 /// <param name="SwingSeconds">The duration of one swing cycle in seconds.</param>
 /// <param name="SpinSeconds">How long the lettering takes to go once round the light; 0 holds it still.</param>
 /// <param name="UnlitBrightness">How bright a sign that is not lit is drawn, from 0 to 1.</param>
-/// <param name="SurfaceGlow">How strongly the light tints the walls and ceiling of its square, from 0 to 1.</param>
+/// <param name="SurfaceGlow">How strongly the light reflects in small patches on the walls and ceiling of its square, from 0 to 1.</param>
 /// <param name="HaloStrength">How strong the glow around a lit sign itself is, from 0 to 1.</param>
 internal sealed record DungeonExitSignSettings(
     string Text, Color BodyColor, Color TextColor, Color LightColor, float LightRadius, float SwingDegrees, float SwingSeconds,

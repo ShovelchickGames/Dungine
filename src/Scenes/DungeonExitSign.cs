@@ -41,6 +41,20 @@ internal static class DungeonExitSign
         return pixels;
     }
 
+    /// <summary>Gets the displacement from the ceiling mount to the bulb in camera space.</summary>
+    /// <param name="angle">The swing angle in radians.</param>
+    /// <param name="yaw">The camera's quarter turns relative to the sign.</param>
+    /// <returns>The offset to the centre of the cylinder.</returns>
+    public static Vector3 LampOffset(float angle, float yaw) =>
+        Vector3.Transform(new Vector3(0, ChainLength + Height / 2, 0), Orientation(angle, yaw));
+
+    /// <summary>Builds the orientation shared by the sign and its projected light.</summary>
+    /// <param name="angle">The swing angle in radians.</param>
+    /// <param name="yaw">The camera's quarter turns relative to the sign.</param>
+    /// <returns>The rotation about the ceiling mount.</returns>
+    private static Matrix Orientation(float angle, float yaw) =>
+        Matrix.CreateRotationZ(angle) * Matrix.CreateRotationY(yaw);
+
     /// <summary>Projects the sign at a cell's centre and adds its visible surfaces in painter order.</summary>
     /// <param name="faces">The view's surfaces.</param>
     /// <param name="x">The lateral distance to the cell centre.</param>
@@ -59,7 +73,7 @@ internal static class DungeonExitSign
         if (depth <= clip + Radius + (ChainLength + Height) * MathF.Abs(MathF.Sin(angle)))
             return;
 
-        var orientation = Matrix.CreateRotationZ(angle) * Matrix.CreateRotationY(yaw);
+        var orientation = Orientation(angle, yaw);
         var hinge = new Vector3(x, Ceiling, depth);
         Vector3 At(float across, float down, float forward) =>
             hinge + Vector3.Transform(new Vector3(across, down, forward), orientation);
@@ -68,7 +82,7 @@ internal static class DungeonExitSign
         if (lit)
         {
             // First, so that the sign is drawn over the middle of its own glow.
-            Vector3 middle = At(0, ChainLength + Height / 2, 0);
+            Vector3 middle = hinge + LampOffset(angle, yaw);
             Vector3 across = new(HaloHalfWidth, 0, 0), down = new(0, HaloHalfHeight, 0);
             AddFace(DungeonFaceKind.ExitGlow, middle - across - down, middle + across - down, middle + across + down, middle - across + down);
         }
