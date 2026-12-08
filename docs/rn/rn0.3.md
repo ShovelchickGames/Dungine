@@ -3,7 +3,7 @@
 
 # Dungine: Version 0.3 release notes
 
-The story is in the [making-of](../making-of/0.2.3/README.md); the list of changes is in the [changelog](../CHANGELOG.md).
+The story is in the making-of ([0.3.0](../making-of/0.3.0/README.md), and [0.2.3](../making-of/0.2.3/README.md) for the work before it); the list of changes is in the [changelog](../CHANGELOG.md).
 
 ## Version 0.3.0.0 (in development)
 

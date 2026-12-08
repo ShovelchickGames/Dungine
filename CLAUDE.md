@@ -12,7 +12,7 @@ Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist i
 - Building and testing need the .NET 11 SDK. If you cannot run `dotnet build` and `dotnet test`, say so plainly and do not claim a change works.
 - Read a file back after writing it to confirm it saved, and keep its line endings.
 - Follow the file header stamps (`// YYMMDD_code`, `// YYMMDD_documentation`) described in the conventions file.
-- Every meaningful step gets a making-of chapter in its version's folder, `docs/making-of/<version>/` (such as `0.2.3/`), and a row in that folder's README. Version 0.3.0's chapters are still in `0.2.3/`.
+- Every meaningful step gets a making-of chapter in its version's folder, `docs/making-of/<version>/` (such as `0.3.0/`), and a row in that folder's README. Chapters restart at 001 for each version.
 - Work one item at a time, and do not start the next item until the owner asks.
 
 ## Review checklist

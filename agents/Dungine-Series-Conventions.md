@@ -81,7 +81,8 @@ The game is defined by [`src/AppData/`](../src/AppData/README.md); the source co
 
 ### Making-of journal
 
-- Each version has its own folder, `docs/making-of/<version>/` (such as [`0.2.3/`](../docs/making-of/0.2.3/README.md)), with its own `README.md`, `_TEMPLATE.md` and `assets/`. A chapter goes in the folder of the version being worked on; a new version's folder is started with its own README and template, and gets a row on the main page, [`docs/making-of/README.md`](../docs/making-of/README.md). Version 0.3.0's chapters are still in `0.2.3/`, until the owner says otherwise.
+- Each version has its own folder, `docs/making-of/<version>/` (such as [`0.3.0/`](../docs/making-of/0.3.0/README.md)), with its own `README.md`, `_TEMPLATE.md` and `assets/`. A chapter goes in the folder of the version being worked on; a new version's folder is started with its own README and template, and gets a row on the main page, [`docs/making-of/README.md`](../docs/making-of/README.md).
+- Chapters restart at 001 for each version; each version has its own `docs/making-of/<version>/` folder.
 - Follow that folder's README: one numbered, dated chapter for each meaningful step, never renumbered, honest about what was verified. When your work changes the game (features, setup, tooling, notable decisions or problems), add the chapter as part of the task, not afterwards. Use the template and conventions in that README, put images or attachments in `docs/making-of/<version>/assets/<chapter>/`, and add the chapter to the index table.
 - End each game with a "What carries forward" chapter (TheLight's was its chapter 063): the code, data formats, conventions and lessons the next game should take, and what it should leave behind.
 

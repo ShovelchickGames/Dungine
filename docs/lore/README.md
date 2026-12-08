@@ -13,4 +13,4 @@ What is known about the world of *Dungine*, which is set in Vielloom, where the 
 | [Mob-Colors.md](Mob-Colors.md) | The colour of each mob and Everwoven (Canon). |
 | [Voices.md](Voices.md) | Who speaks, and how each voice sounds. |
 
-The story of the game's making is in the [making-of](../making-of/0.2.3/README.md), not here.
+The story of the game's making is in the [making-of](../making-of/README.md), not here.

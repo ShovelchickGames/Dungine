@@ -1,7 +1,7 @@
 <!-- 261207_code -->
 <!-- 261207_documentation -->
 
-# 043: The code is named Dungine
+# 002: The code is named Dungine
 
 - **Date:** 2026-12-07
 - **Status:** Done
@@ -25,4 +25,4 @@ The project had been named Dungine, but its files still said `TheVampireAndHisDo
 
 ## Verification
 
-The solution built with no warnings and all 314 tests passed (macOS).
+The solution built with no warnings and all 314 tests passed (macOS). The game was started; its screen was not checked by eye.
