@@ -464,13 +464,18 @@ internal sealed record DungeonKeys(
 /// <param name="PanelColor">A question box's fill.</param>
 /// <param name="TextColor">The words.</param>
 /// <param name="DimTextColor">The floor's name and the cell information.</param>
+/// <param name="LeftColumnColor">The background of the space left of the grid (off-white).</param>
+/// <param name="LeftColumnTextColor">The words on the left column's background: the message and the floors not shown.</param>
+/// <param name="TooltipColor">The box of a tooltip.</param>
+/// <param name="TooltipTextColor">The words of a tooltip.</param>
 internal sealed record MapEditorSettings(
     int WindowWidth, int WindowHeight, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
     float ButtonWidthFraction, float ButtonHeightFraction, float ButtonTextFraction, float LabelTextFraction,
     float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float PromptWidthFraction, int InfoLines, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
-    Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor)
+    Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color LeftColumnTextColor,
+    Color TooltipColor, Color TooltipTextColor)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -569,10 +574,11 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Info">The words of the cell information.</param>
 /// <param name="Panel">The words of the options for the selected cell.</param>
 /// <param name="Prompt">The words of the questions asked before something is lost.</param>
+/// <param name="Tooltips">The words that appear by the pointer over each icon of the options, by the icon's key (see <c>PanelIcon</c>).</param>
 internal sealed record MapEditorText(
     string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
     string NothingToSave, string SaveFailed, string Refused, string Level, string Insert, string Remove, MapEditorInfoText Info,
-    MapEditorPanelText Panel, MapEditorPromptText Prompt);
+    MapEditorPanelText Panel, MapEditorPromptText Prompt, Dictionary<string, string> Tooltips);
 
 /// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name.</summary>
 /// <param name="Unsaved">Asked when the floor on the grid has changes that are not saved.</param>

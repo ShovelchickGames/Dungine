@@ -25,3 +25,4 @@ Numbering starts at 001 for each version. The next free number is 004.
 | 002 | 2026-12-07 | [The code is named Dungine](002-the-code-is-named-dungine.md) | The solution, projects, namespaces and executable are renamed from TheVampireAndHisDog. |
 | 003 | 2026-12-07 | [Map editor buttons move left](003-map-editor-buttons-move-left.md) | Save and Close sit side by side at the bottom left, below the legend. |
 | 004 | 2026-12-07 | [Map editor icon rows](004-map-editor-icon-rows.md) | The legend merges into the options panel: each line is an icon followed by its tick boxes. |
+| 005 | 2026-12-07 | [Tooltips, off-white column, clickable icons](005-map-editor-tooltips-and-clickable-icons.md) | Icons get tooltips, the left column turns off-white, and eight options are switched by clicking their icon. |

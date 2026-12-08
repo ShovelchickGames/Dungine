@@ -227,11 +227,11 @@ internal sealed class MapEditorScene : IScene
         if (_editor is null || _selected is not { } cell)
             return false;
 
-        PanelWidget? hit = Options.Widgets.FirstOrDefault(widget => widget.Kind != PanelWidgetKind.Icon && widget.Area.Contains(_pointer));
+        PanelWidget? hit = Options.Widgets.FirstOrDefault(widget => (widget.Kind != PanelWidgetKind.Icon || widget.Option.Length > 0) && widget.Area.Contains(_pointer));
         if (hit is null)
             return false;
 
-        if (hit.Kind == PanelWidgetKind.Check)
+        if (hit.Kind is PanelWidgetKind.Check or PanelWidgetKind.Icon)
         {
             if (!_editor.Toggle(hit.Option, cell.X, cell.Y))
             {
@@ -602,6 +602,8 @@ internal sealed class MapEditorScene : IScene
             _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, selectedColumn, selectedRow), 0, 3, _settings.SelectedColor);
         }
 
+        Rectangle left = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
+        _art.Rect(_sprites, new Rectangle(0, 0, left.Right + left.X, WindowHeight), _settings.LeftColumnColor);
         DrawButton(SaveButton, _settings.Text.Save);
         DrawButton(CloseButton, _settings.Text.Close);
         DrawLabel();
@@ -611,6 +613,8 @@ internal sealed class MapEditorScene : IScene
             DrawOptions();
         if (_dropdownOpen)
             DrawDropdown();
+        if (_selected is not null && !_dropdownOpen && _prompt is null)
+            DrawTooltip();
         if (_prompt is not null)
             DrawPrompt();
 
@@ -734,7 +738,7 @@ internal sealed class MapEditorScene : IScene
         Rectangle column = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
         float size = WindowHeight * _settings.LabelTextFraction;
         _font.DrawMiddle(_sprites, _label, new Vector2(column.Center.X, MapEditorLayout.ButtonsTop(WindowHeight, _settings.ButtonHeightFraction) - size * 1.2f), size,
-            _settings.DimTextColor, column.Width);
+            _settings.LeftColumnTextColor, column.Width);
     }
 
     /// <summary>Draws what is known about the cell under the pointer, one fact to a line, to the right of the grid.</summary>
@@ -775,6 +779,15 @@ internal sealed class MapEditorScene : IScene
                     else
                         _art.DrawSwatchEdge(_sprites, swatch, widget.Icon.Edge, widget.Icon.Hidden);
 
+                    if (widget.Option.Length > 0)
+                    {
+                        // An icon that is an option itself is outlined while the cell has it, and lightly while the pointer is over it.
+                        if (_editor.IsOn(widget.Option, cell.X, cell.Y))
+                            _rounded.Outline(_sprites, swatch, 0, 3, _settings.SelectedColor);
+                        else if (_prompt is null && swatch.Contains(_pointer))
+                            _rounded.Outline(_sprites, swatch, 0, 2, _settings.HoverColor);
+                    }
+
                     break;
                 case PanelWidgetKind.Check:
                     int side = Math.Max(4, (int)(rowHeight * 0.66f));
@@ -811,6 +824,24 @@ internal sealed class MapEditorScene : IScene
         }
     }
 
+    /// <summary>Draws the tooltip of the icon under the pointer, to the left of the pointer so it stays over the grid, not off the window.</summary>
+    private void DrawTooltip()
+    {
+        (List<PanelWidget> widgets, int rowHeight) = Options;
+        PanelWidget? icon = widgets.FirstOrDefault(widget => widget.Icon is not null && widget.Area.Contains(_pointer));
+        if (icon?.Icon is null || !_settings.Text.Tooltips.TryGetValue(icon.Icon.Key, out string? words))
+            return;
+
+        float size = rowHeight * _settings.PanelTextFraction;
+        int pad = Math.Max(3, (int)(size * 0.35f));
+        var box = new Rectangle(0, 0, (int)MathF.Ceiling(_font.Width(words, size)) + 2 * pad, (int)(size * _font.LineHeightFraction) + 2 * pad);
+        box.X = Math.Clamp(_pointer.X - box.Width - 8, 0, Math.Max(0, WindowWidth - box.Width));
+        box.Y = Math.Clamp(_pointer.Y - box.Height / 2, 0, Math.Max(0, WindowHeight - box.Height));
+        _rounded.Fill(_sprites, box, 3, _settings.TooltipColor);
+        _rounded.Outline(_sprites, box, 3, 1, _settings.ButtonBorderColor);
+        _font.DrawLeft(_sprites, words, new Vector2(box.X + pad, box.Y + pad), size, _settings.TooltipTextColor, box.Width);
+    }
+
     /// <summary>Draws the list of mobs under a combat's box, the one picked marked and the row under the pointer lighter.</summary>
     private void DrawDropdown()
     {
@@ -844,7 +875,7 @@ internal sealed class MapEditorScene : IScene
         {
             Rectangle column = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
             _font.DrawMiddle(_sprites, _settings.Text.NoFloorFiles, new Vector2(column.Center.X, WindowHeight * 0.05f),
-                WindowHeight * _settings.LabelTextFraction, _settings.DimTextColor, column.Width);
+                WindowHeight * _settings.LabelTextFraction, _settings.LeftColumnTextColor, column.Width);
             return;
         }
 
@@ -868,7 +899,7 @@ internal sealed class MapEditorScene : IScene
 
             _font.DrawLeft(_sprites, entry.Number > 0 ? _settings.Text.Level.Replace("{0}", entry.Number.ToString()) : entry.Name,
                 new Vector2(name.X + 6, name.Center.Y - size * _font.LineHeightFraction / 2), size,
-                loaded ? _settings.TextColor : _settings.DimTextColor, name.Width - 8);
+                loaded ? _settings.TextColor : _settings.LeftColumnTextColor, name.Width - 8);
             if (entry.Number > 0)
             {
                 DrawSmallButton(plus, _settings.Text.Insert);
@@ -918,10 +949,11 @@ internal sealed class MapEditorScene : IScene
 internal sealed record Prompt(string Message, (string Label, Action Answer)[] Buttons);
 
 /// <summary>The picture beside an option's tick boxes: a swatch of a tile or an edge.</summary>
+/// <param name="Key">Its name in <c>tooltips</c> in the editor's settings, where its tooltip is.</param>
 /// <param name="Tile">The tile it shows, or <see cref="EditorTile.Empty"/> if it shows an edge.</param>
 /// <param name="Edge">The edge it shows, if it shows one.</param>
 /// <param name="Hidden">Whether the edge is a hidden door.</param>
-internal sealed record PanelIcon(EditorTile Tile, DungeonEdge Edge = DungeonEdge.Open, bool Hidden = false);
+internal sealed record PanelIcon(string Key, EditorTile Tile, DungeonEdge Edge = DungeonEdge.Open, bool Hidden = false);
 
 /// <summary>Says in words what a grid cell holds.</summary>
 internal static class MapEditorInfo
@@ -987,7 +1019,7 @@ internal static class MapEditorInfo
 /// <summary>What a widget in the options for a cell is.</summary>
 internal enum PanelWidgetKind
 {
-    /// <summary>A swatch of what the options after it set.</summary>
+    /// <summary>A swatch of what the options after it set; when it has an option of its own, clicking it turns the option on or off.</summary>
     Icon,
     /// <summary>A tick box with its words.</summary>
     Check,
@@ -999,7 +1031,7 @@ internal enum PanelWidgetKind
 
 /// <summary>One widget in the options for a cell.</summary>
 /// <param name="Kind">What it is.</param>
-/// <param name="Option">The option it belongs to; see <see cref="FloorOptions"/>. Empty for an icon.</param>
+/// <param name="Option">The option it belongs to; see <see cref="FloorOptions"/>. Empty for an icon that is not itself an option.</param>
 /// <param name="Label">Its words; empty when the icon says it.</param>
 /// <param name="Area">Where it is, in the window.</param>
 /// <param name="Icon">The swatch an icon widget shows; null for the others.</param>
@@ -1172,13 +1204,16 @@ internal static class MapEditorLayout
         return new Rectangle(info.X, top, info.Width, Math.Max(1, info.Bottom - top));
     }
 
+    /// <summary>The least width, in the weights of a line's widgets, a line is shared over, so an icon with no tick box does not stretch across the panel.</summary>
+    private const float IconRowWeight = 4.6f;
+
     /// <summary>The number of lines the options for a cell take.</summary>
     public const int OptionRows = 18;
 
     /// <summary>
     /// Lays out the options for a cell, one line to each: its icon, then its tick boxes. The four kinds of door and the light
     /// source have a tick box for each side, the others one tick box, and a message, comment, key, combat and teleporter a
-    /// text box or list as well. The lines share the height of the area equally.
+    /// text box or list as well. The darkness, magic seal, pit, chute, rotators, key and combat have no tick box: their icon is clicked. The lines share the height of the area equally.
     /// </summary>
     /// <param name="area">The area for the options.</param>
     /// <param name="words">The words on them.</param>
@@ -1191,7 +1226,7 @@ internal static class MapEditorLayout
 
         void Row(params (PanelWidgetKind Kind, string Option, string Label, float Weight, PanelIcon? Icon)[] parts)
         {
-            float total = parts.Sum(part => part.Weight);
+            float total = Math.Max(parts.Sum(part => part.Weight), IconRowWeight);
             float used = 0;
             int y = area.Y + row * rowHeight;
             foreach ((PanelWidgetKind kind, string option, string label, float weight, PanelIcon? icon) in parts)
@@ -1205,8 +1240,8 @@ internal static class MapEditorLayout
             row++;
         }
 
-        (PanelWidgetKind, string, string, float, PanelIcon?) Icon(PanelIcon icon, float weight = 0.6f) =>
-            (PanelWidgetKind.Icon, "", "", weight, icon);
+        (PanelWidgetKind, string, string, float, PanelIcon?) Icon(PanelIcon icon, string option = "") =>
+            (PanelWidgetKind.Icon, option, "", 0.6f, icon);
 
         (PanelWidgetKind, string, string, float, PanelIcon?) Check(string option, string label = "", float weight = 1) =>
             (PanelWidgetKind.Check, option, label, weight, null);
@@ -1217,27 +1252,27 @@ internal static class MapEditorLayout
         void Sides(PanelIcon icon, string kind) =>
             Row([Icon(icon), .. Enum.GetValues<Facing>().Select(side => Check(FloorOptions.ForSide(kind, side), words.SideOf(side)))]);
 
-        PanelIcon Tile(EditorTile tile) => new(tile);
+        PanelIcon Tile(string key, EditorTile tile) => new(key, tile);
 
-        Sides(new PanelIcon(EditorTile.Empty, DungeonEdge.Door), FloorOptions.VisibleDoor);
-        Sides(new PanelIcon(EditorTile.Empty, DungeonEdge.Door, true), FloorOptions.HiddenDoor);
-        Sides(new PanelIcon(EditorTile.Empty, DungeonEdge.OneWayNorth), FloorOptions.VisibleOneWay);
-        Sides(new PanelIcon(EditorTile.Empty, DungeonEdge.OneWayNorth, true), FloorOptions.HiddenOneWay);
-        Row(Icon(Tile(EditorTile.StairsUp)), Check(FloorOptions.StairsUp), Icon(Tile(EditorTile.StairsDown)), Check(FloorOptions.StairsDown));
-        Sides(Tile(EditorTile.LightSource), FloorOptions.LightSource);
-        Row(Icon(Tile(EditorTile.Darkness)), Check(FloorOptions.Darkness));
-        Row(Icon(Tile(EditorTile.MagicSeal)), Check(FloorOptions.MagicSeal));
-        Row(Icon(Tile(EditorTile.Inaccessible)), Check(FloorOptions.Inaccessible));
-        Row(Icon(Tile(EditorTile.Pit)), Check(FloorOptions.Pit));
-        Row(Icon(Tile(EditorTile.Chute)), Check(FloorOptions.Chute));
-        Row(Icon(Tile(EditorTile.RotatorClockwise)), Check(FloorOptions.RotatorClockwise),
-            Icon(Tile(EditorTile.RotatorCounterClockwise)), Check(FloorOptions.RotatorCounterClockwise));
-        Row(Icon(Tile(EditorTile.Message)), Icon(Tile(EditorTile.MessagePost)), Check(FloorOptions.Message, "", 1), Box(PanelWidgetKind.Text, FloorOptions.Message, 4));
-        Row(Icon(Tile(EditorTile.Comment)), Check(FloorOptions.Comment, "", 1.4f), Box(PanelWidgetKind.Text, FloorOptions.Comment, 4));
-        Row(Icon(Tile(EditorTile.Key)), Check(FloorOptions.Key, "", 1.4f), Box(PanelWidgetKind.Text, FloorOptions.Key, 4));
-        Row(Icon(Tile(EditorTile.Combat)), Check(FloorOptions.Combat, "", 1.4f), Box(PanelWidgetKind.Choice, FloorOptions.Combat, 4));
-        Row(Icon(Tile(EditorTile.SpecialEvent)), Check(FloorOptions.SpecialEvent));
-        Row(Icon(Tile(EditorTile.Teleporter)), Check(FloorOptions.TeleporterStart, words.Start, 2.2f), Box(PanelWidgetKind.Text, FloorOptions.TeleporterStart, 1),
+        Sides(new PanelIcon("visibleDoor", EditorTile.Empty, DungeonEdge.Door), FloorOptions.VisibleDoor);
+        Sides(new PanelIcon("hiddenDoor", EditorTile.Empty, DungeonEdge.Door, true), FloorOptions.HiddenDoor);
+        Sides(new PanelIcon("visibleOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth), FloorOptions.VisibleOneWay);
+        Sides(new PanelIcon("hiddenOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth, true), FloorOptions.HiddenOneWay);
+        Row(Icon(Tile("stairsUp", EditorTile.StairsUp)), Check(FloorOptions.StairsUp), Icon(Tile("stairsDown", EditorTile.StairsDown)), Check(FloorOptions.StairsDown));
+        Sides(Tile("lightSource", EditorTile.LightSource), FloorOptions.LightSource);
+        Row(Icon(Tile("darkness", EditorTile.Darkness), FloorOptions.Darkness));
+        Row(Icon(Tile("magicSeal", EditorTile.MagicSeal), FloorOptions.MagicSeal));
+        Row(Icon(Tile("inaccessible", EditorTile.Inaccessible)), Check(FloorOptions.Inaccessible));
+        Row(Icon(Tile("pit", EditorTile.Pit), FloorOptions.Pit));
+        Row(Icon(Tile("chute", EditorTile.Chute), FloorOptions.Chute));
+        Row(Icon(Tile("rotatorClockwise", EditorTile.RotatorClockwise), FloorOptions.RotatorClockwise),
+            Icon(Tile("rotatorCounterClockwise", EditorTile.RotatorCounterClockwise), FloorOptions.RotatorCounterClockwise));
+        Row(Icon(Tile("messageSign", EditorTile.Message)), Icon(Tile("messagePost", EditorTile.MessagePost)), Check(FloorOptions.Message, "", 1), Box(PanelWidgetKind.Text, FloorOptions.Message, 4));
+        Row(Icon(Tile("comment", EditorTile.Comment)), Check(FloorOptions.Comment, "", 1.4f), Box(PanelWidgetKind.Text, FloorOptions.Comment, 4));
+        Row(Icon(Tile("key", EditorTile.Key), FloorOptions.Key), Box(PanelWidgetKind.Text, FloorOptions.Key, 4));
+        Row(Icon(Tile("combat", EditorTile.Combat), FloorOptions.Combat), Box(PanelWidgetKind.Choice, FloorOptions.Combat, 4));
+        Row(Icon(Tile("specialEvent", EditorTile.SpecialEvent)), Check(FloorOptions.SpecialEvent));
+        Row(Icon(Tile("teleporter", EditorTile.Teleporter)), Check(FloorOptions.TeleporterStart, words.Start, 2.2f), Box(PanelWidgetKind.Text, FloorOptions.TeleporterStart, 1),
             Check(FloorOptions.TeleporterEnd, words.End, 1.8f), Box(PanelWidgetKind.Text, FloorOptions.TeleporterEnd, 1));
         return (widgets, rowHeight);
     }

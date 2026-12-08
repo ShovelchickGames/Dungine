@@ -267,12 +267,21 @@ public class MapEditorTests
         Assert.All(FloorOptions.WithText, option =>
         {
             Assert.Contains(widgets, widget => widget.Kind == PanelWidgetKind.Text && widget.Option == option);
-            Assert.Contains(widgets, widget => widget.Kind == PanelWidgetKind.Check && widget.Option == option);
+            Assert.Contains(widgets, widget => widget.Kind is PanelWidgetKind.Check or PanelWidgetKind.Icon && widget.Option == option);
         });
         Assert.All(FloorOptions.WithChoice, option =>
         {
             Assert.Contains(widgets, widget => widget.Kind == PanelWidgetKind.Choice && widget.Option == option);
-            Assert.Contains(widgets, widget => widget.Kind == PanelWidgetKind.Check && widget.Option == option);
+            Assert.Contains(widgets, widget => widget.Kind is PanelWidgetKind.Check or PanelWidgetKind.Icon && widget.Option == option);
+        });
+        // Every icon has a tooltip, and the options that are clicked on their icon have no tick box of their own.
+        Assert.All(widgets.Where(widget => widget.Icon is not null), widget => Assert.True(settings.Text.Tooltips.ContainsKey(widget.Icon!.Key), widget.Icon!.Key));
+        string[] clicked = [FloorOptions.Darkness, FloorOptions.MagicSeal, FloorOptions.Pit, FloorOptions.Chute, FloorOptions.RotatorClockwise,
+            FloorOptions.RotatorCounterClockwise, FloorOptions.Key, FloorOptions.Combat];
+        Assert.All(clicked, option =>
+        {
+            Assert.Single(widgets, widget => widget.Kind == PanelWidgetKind.Icon && widget.Option == option);
+            Assert.DoesNotContain(widgets, widget => widget.Kind == PanelWidgetKind.Check && widget.Option == option);
         });
         // Each side of a light source has room beside its box for its letter, as the doors' sides do.
         PanelWidget[] lights = [.. widgets.Where(widget => widget.Option.StartsWith(FloorOptions.LightSource + ":"))];
