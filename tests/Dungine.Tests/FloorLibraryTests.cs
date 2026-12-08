@@ -1,5 +1,5 @@
 // 261208_code
-// 261207_documentation
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -27,7 +27,7 @@ public class FloorLibraryTests
     [Fact]
     public void BlankFloorIsValidAndRoundTrips()
     {
-        DungeonFloorFile blank = FloorLibrary.Blank(3, "Level 3", 20, 20);
+        DungeonFloorFile blank = FloorLibrary.Blank(3, "Floor 3", 20, 20);
         blank.Validate("blank");
         FloorEditor floor = FloorEditor.From(blank);
         string root = Directory.CreateTempSubdirectory().FullName;
@@ -58,7 +58,7 @@ public class FloorLibraryTests
         try
         {
             using var data = new GameData(root);
-            var blank = new BlankFloorSettings("Level 1", 24, 24);
+            var blank = new BlankFloorSettings("Floor 1", 24, 24);
 
             FloorLibrary.EnsureFirst(data, "Floors/Floor02.json", blank);
             Assert.False(Directory.Exists(Path.Combine(root, Folder)));
@@ -66,7 +66,7 @@ public class FloorLibraryTests
             FloorLibrary.EnsureFirst(data, "Floors/Floor01.json", blank);
             DungeonFloorFile made = data.Load<DungeonFloorFile>("Floors/Floor01.json");
             DungeonFloor floor = made.Validate("Floor01.json");
-            Assert.Equal((1, "Level 1", 24, 24), (floor.Number, floor.Name, floor.Width, floor.Height));
+            Assert.Equal((1, "Floor 1", 24, 24), (floor.Number, floor.Name, floor.Width, floor.Height));
             for (int y = 0; y < floor.Height; y++)
             {
                 for (int x = 0; x < floor.Width; x++)
@@ -100,7 +100,7 @@ public class FloorLibraryTests
 
                 Assert.Equal([1, 2], floors.Select(floor => floor.Number));
                 Assert.Equal(["Floors/Floor01.json", "Floors/Floor02.json"], floors.Select(floor => floor.File));
-                Assert.Equal("Level 2", floors[1].Name);
+                Assert.Equal("Floor 2", floors[1].Name);
             }
         }
         finally
@@ -121,14 +121,14 @@ public class FloorLibraryTests
                 string first = File.ReadAllText(Path.Combine(root, Folder, "Floor01.json"));
                 string second = File.ReadAllText(Path.Combine(root, Folder, "Floor02.json"));
 
-                FloorEntry added = FloorLibrary.Insert(data, Folder, 1, 32);
+                FloorEntry added = FloorLibrary.Insert(data, Folder, 1, 32, 32, new DungeonLimits(32, 99));
 
                 Assert.Equal(2, added.Number);
                 Assert.Equal(first, File.ReadAllText(Path.Combine(root, Folder, "Floor01.json")));
-                Assert.Equal(FloorLibrary.Blank(2, "Level 2", 32, 32).ToJson(), File.ReadAllText(Path.Combine(root, Folder, "Floor02.json")));
+                Assert.Equal(FloorLibrary.Blank(2, "Floor 2", 32, 32).ToJson(), File.ReadAllText(Path.Combine(root, Folder, "Floor02.json")));
                 DungeonFloorFile moved = data.Load<DungeonFloorFile>("Floors/Floor03.json");
-                Assert.Equal((3, "Level 3"), (moved.Floor, moved.Name));
-                Assert.Equal(second.Replace("\"floor\": 2", "\"floor\": 3").Replace("Level 2", "Level 3"), File.ReadAllText(Path.Combine(root, Folder, "Floor03.json")));
+                Assert.Equal((3, "Floor 3"), (moved.Floor, moved.Name));
+                Assert.Equal(second.Replace("\"floor\": 2", "\"floor\": 3").Replace("Floor 2", "Floor 3"), File.ReadAllText(Path.Combine(root, Folder, "Floor03.json")));
                 Assert.Equal(3, FloorLibrary.List(data, Folder).Count);
 
                 FloorLibrary.Remove(data, Folder, 2);
@@ -154,9 +154,64 @@ public class FloorLibraryTests
         {
             using (data)
             {
-                Assert.Equal("Floors/Floor03.json", FloorLibrary.Insert(data, Folder, 2, 32).File);
+                Assert.Equal("Floors/Floor03.json", FloorLibrary.Insert(data, Folder, 2, 32, 32, new DungeonLimits(32, 99)).File);
                 Assert.Throws<InvalidDataException>(() => FloorLibrary.Remove(data, Folder, 9));
                 Assert.Equal(3, FloorLibrary.List(data, Folder).Count);
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    /// <summary>A floor can be inserted above the first, at the size asked for, and a size past the most is refused.</summary>
+    [Fact]
+    public void InsertingAboveTheFirstFloorAtAChosenSize()
+    {
+        (string root, GameData data) = TwoFloors();
+        try
+        {
+            using (data)
+            {
+                var limits = new DungeonLimits(32, 99);
+
+                FloorEntry added = FloorLibrary.Insert(data, Folder, 0, 12, 5, limits);
+
+                Assert.Equal(1, added.Number);
+                DungeonFloorFile floor = data.Load<DungeonFloorFile>(added.File);
+                Assert.Equal((12, 5), (floor.Width, floor.Height));
+                floor.Validate(added.File, limits);
+                Assert.Equal([1, 2, 3], FloorLibrary.List(data, Folder).Select(entry => entry.Number));
+                Assert.Throws<InvalidDataException>(() => FloorLibrary.Insert(data, Folder, 0, 33, 5, limits));
+                Assert.Throws<InvalidDataException>(() => FloorLibrary.Insert(data, Folder, 0, 5, 0, limits));
+                Assert.Equal(3, FloorLibrary.List(data, Folder).Count);
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    /// <summary>No floor is inserted once the highest number is taken, and a floor numbered past it is refused.</summary>
+    [Fact]
+    public void FloorsStopAtTheHighestNumber()
+    {
+        (string root, GameData data) = TwoFloors();
+        try
+        {
+            using (data)
+            {
+                var limits = new DungeonLimits(32, 2);
+
+                Assert.False(FloorLibrary.HasRoom(FloorLibrary.List(data, Folder), 2));
+                Assert.True(FloorLibrary.HasRoom(FloorLibrary.List(data, Folder), 3));
+                Assert.Throws<InvalidDataException>(() => FloorLibrary.Insert(data, Folder, 1, 32, 32, limits));
+                Assert.Equal([1, 2], FloorLibrary.List(data, Folder).Select(floor => floor.Number));
+                Assert.Throws<InvalidDataException>(() => FloorLibrary.Blank(3, "Floor 3", 4, 4).Validate("Floor03.json", limits));
+                using var shipped = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+                Assert.Equal(99, DungeonLimits.Load(shipped).MaxFloorNumber);
             }
         }
         finally

@@ -226,8 +226,13 @@ internal sealed class MapEditorArt : IDisposable
                 new Vector2(length, thickness), SpriteEffects.None, 0);
     }
 
-    // Fills a triangle with one-pixel rows, so its edges are the same at any angle.
-    private void Triangle(SpriteBatch sprites, Vector2 a, Vector2 b, Vector2 c, Color color)
+    /// <summary>Fills a triangle with one-pixel rows, so its edges are the same at any angle.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="a">A corner.</param>
+    /// <param name="b">A corner.</param>
+    /// <param name="c">A corner.</param>
+    /// <param name="color">The fill.</param>
+    public void Triangle(SpriteBatch sprites, Vector2 a, Vector2 b, Vector2 c, Color color)
     {
         Vector2[] corners = [a, b, c];
         int top = (int)MathF.Floor(MathF.Min(a.Y, MathF.Min(b.Y, c.Y)));

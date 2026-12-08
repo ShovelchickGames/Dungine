@@ -25,8 +25,8 @@ internal static class FloorLibrary
 
     /// <summary>The name a floor is given until it is renamed.</summary>
     /// <param name="number">The floor's number.</param>
-    /// <returns>The name, such as <c>Level 3</c>.</returns>
-    public static string DefaultName(int number) => $"Level {number}";
+    /// <returns>The name, such as <c>Floor 3</c>.</returns>
+    public static string DefaultName(int number) => $"Floor {number}";
 
     /// <summary>Lists the floor files in a folder.</summary>
     /// <param name="data">The loader for the AppData files.</param>
@@ -102,21 +102,33 @@ internal static class FloorLibrary
         data.WriteText(file, Blank(1, blank.Name, blank.Width, blank.Height).ToJson());
     }
 
-    /// <summary>Inserts a blank floor below a floor: it takes the next number, and every floor after it moves down one.</summary>
+    /// <summary>
+    /// Inserts a blank floor below a floor: it takes the next number, and every floor after it moves down one. To insert
+    /// above a floor, give the number before it.
+    /// </summary>
     /// <param name="data">The loader for the AppData files.</param>
     /// <param name="folder">The folder inside AppData.</param>
     /// <param name="after">The number of the floor to insert below; 0 to insert at the top.</param>
-    /// <param name="size">The new floor's width and height, in cells.</param>
+    /// <param name="width">The new floor's number of cells across.</param>
+    /// <param name="height">The new floor's number of cells down.</param>
+    /// <param name="limits">The most cells across or down, and the highest floor number.</param>
     /// <returns>The new floor.</returns>
     /// <exception cref="IOException">A file cannot be written, or a file already has the name a floor would be moved to.</exception>
-    /// <exception cref="InvalidDataException">A floor file cannot be read.</exception>
-    public static FloorEntry Insert(GameData data, string folder, int after, int size)
+    /// <exception cref="InvalidDataException">A floor file cannot be read, the size is out of range, or there is no number left for another floor.</exception>
+    public static FloorEntry Insert(GameData data, string folder, int after, int width, int height, DungeonLimits limits)
     {
-        foreach (FloorEntry entry in List(data, folder).Where(entry => entry.Number > after).OrderByDescending(entry => entry.Number))
+        if (width < 1 || height < 1 || width > limits.MaxFloorSize || height > limits.MaxFloorSize)
+            throw new InvalidDataException($"A floor is from 1 to {limits.MaxFloorSize} cells across and down, not {width} by {height}.");
+
+        List<FloorEntry> entries = List(data, folder);
+        if (!HasRoom(entries, limits.MaxFloorNumber))
+            throw new InvalidDataException($"{folder} already has a floor {limits.MaxFloorNumber}, the highest there can be.");
+
+        foreach (FloorEntry entry in entries.Where(entry => entry.Number > after).OrderByDescending(entry => entry.Number))
             Move(data, folder, entry, entry.Number + 1);
 
         int number = after + 1;
-        DungeonFloorFile blank = Blank(number, DefaultName(number), size, size);
+        DungeonFloorFile blank = Blank(number, DefaultName(number), width, height);
         string file = $"{folder}/{FileName(number)}";
         if (File.Exists(data.AssetPath(file)))
             throw new IOException($"{file} is already there.");
@@ -124,6 +136,12 @@ internal static class FloorLibrary
         data.WriteText(file, blank.ToJson());
         return new FloorEntry(file, number, blank.Name);
     }
+
+    /// <summary>Says whether another floor can be inserted without a floor number going past the highest there can be.</summary>
+    /// <param name="floors">The floors there are.</param>
+    /// <param name="maxNumber">The highest floor number.</param>
+    /// <returns><see langword="true"/> if there is a number left.</returns>
+    public static bool HasRoom(IEnumerable<FloorEntry> floors, int maxNumber) => floors.All(floor => floor.Number < maxNumber);
 
     /// <summary>Removes a floor: its file is deleted, and every floor after it moves up one.</summary>
     /// <param name="data">The loader for the AppData files.</param>

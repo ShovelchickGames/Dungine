@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -59,7 +59,7 @@ public class DungeonTests
     {
         using var data = new GameData(AppData);
         DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json");
-        DungeonFloor floor = FloorLibrary.Blank(1, "Level 1", settings.BlankFloor.Width, settings.BlankFloor.Height).Validate("blank");
+        DungeonFloor floor = FloorLibrary.Blank(1, "Floor 1", settings.BlankFloor.Width, settings.BlankFloor.Height).Validate("blank");
 
         (Point origin, int cell) = DungeonLayout.MapCells(settings.DebugMap, floor.Width, floor.Height);
         var drawn = new Rectangle(origin.X, origin.Y, cell * floor.Width, cell * floor.Height);
@@ -365,7 +365,7 @@ public class DungeonTests
     {
         DungeonFloor floor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 3, 1,
             ["+#+#+#+", "#K Kd #", "+#+#+#+"],
-            Notes: [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))]).Validate("Test.json", 24);
+            Notes: [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))]).Validate("Test.json", new DungeonLimits(24, 99));
         var own = new HashSet<DungeonPoint> { new(1, 0) };
         var other = new HashSet<DungeonPoint> { new(0, 0) };
 

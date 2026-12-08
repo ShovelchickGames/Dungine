@@ -11,6 +11,9 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Added
 
+- The map editor's options are always shown, and one can be picked first and then put on squares ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
+- The visible two-way door's sides and style show right of the grid ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
+- The map editor's "+" asks whether to insert above or below, and the new floor's size ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
 - A mini-map in the map editor shows the whole floor and outlines the part the zoomed grid shows ([0.3.0 chapter 026](making-of/0.3.0/026-mini-map-and-small-controls.md)).
 - The mouse wheel zooms the map editor's grid, down to 8×8 ([0.3.0 chapter 020](making-of/0.3.0/020-map-editor-zoom.md)).
 - Entrance (IN) and Exit (OUT) squares: the entrance is where the party starts, and stepping onto an exit returns to the town ([0.3.0 chapter 021](making-of/0.3.0/021-entrance-and-exit.md)).
@@ -20,6 +23,10 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Changed
 
+- Black lines part the map editor's grid from its columns ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
+- The ponytail on the first startup screen goes on to "Powered by Dungine" instead of skipping to the title ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
+- The map editor says FLOOR instead of LEVEL, and floors are named "Floor #". "+" and "-" are bigger and bold, the floor box has no arrow, the mini-map is narrower, and a selected cell's options are in the left column ([0.3.0 chapter 027](making-of/0.3.0/027-floors-and-a-single-column.md)).
+- Floors run from 1 to 99 (`maxFloorNumber` in `Dungeon.json`) ([0.3.0 chapter 027](making-of/0.3.0/027-floors-and-a-single-column.md)).
 - The map editor's floor controls are smaller, in a regular-weight font, black with white text; SAVE sits in the same row, grey until there is something to save and then light green; CLOSE matches it ([0.3.0 chapter 026](making-of/0.3.0/026-mini-map-and-small-controls.md)).
 - The solution file is `src/Dungine.slnx`, no longer at the repository root, so build and test commands run from the root name it ([0.3.0 chapter 025](making-of/0.3.0/025-the-solution-moves-into-src.md)).
 - The project is named Dungine in code and files too: `Dungine.slnx`, `src/Dungine.csproj`, the `Dungine` namespace and executable, and `tests/Dungine.Tests/`. Preferences stay in the `TheVampireAndHisDog` folder ([0.3.0 chapter 002](making-of/0.3.0/002-the-code-is-named-dungine.md)).

@@ -16,17 +16,17 @@ internal sealed class FloorEdits
     /// <summary>Opens a floor: as it was left if it has unsaved changes, otherwise as its file is now.</summary>
     /// <param name="data">The loader for the AppData files.</param>
     /// <param name="file">The floor's path inside AppData.</param>
-    /// <param name="maxSize">The most cells a floor can be across or down.</param>
+    /// <param name="limits">The most cells across or down and the highest floor number.</param>
     /// <returns>The floor's editor.</returns>
     /// <exception cref="InvalidDataException">The file is not a valid floor.</exception>
-    public FloorEditor Open(GameData data, string file, int maxSize)
+    public FloorEditor Open(GameData data, string file, DungeonLimits limits)
     {
         if (IsChanged(file))
             return _floors[file].Editor;
 
         _floors.Remove(file);
         DungeonFloorFile floor = data.Load<DungeonFloorFile>(file);
-        floor.Validate(file, maxSize);
+        floor.Validate(file, limits);
         var editor = FloorEditor.From(floor);
         _floors[file] = (editor, editor.ToFile().ToJson());
         return editor;

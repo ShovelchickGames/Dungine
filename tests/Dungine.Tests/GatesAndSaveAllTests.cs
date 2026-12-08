@@ -22,7 +22,7 @@ public sealed class GatesAndSaveAllTests : IDisposable
     [Fact]
     public void SettingTheEntranceMovesTheStart()
     {
-        var editor = FloorEditor.From(FloorLibrary.Blank(1, "Level 1", 4, 4));
+        var editor = FloorEditor.From(FloorLibrary.Blank(1, "Floor 1", 4, 4));
 
         Assert.True(editor.IsOn(FloorOptions.Entrance, 0, 3));
         Assert.True(editor.Toggle(FloorOptions.Entrance, 2, 1));
@@ -37,7 +37,7 @@ public sealed class GatesAndSaveAllTests : IDisposable
     [Fact]
     public void ExitsAreSavedAndKeptApartFromTheEntrance()
     {
-        var editor = FloorEditor.From(FloorLibrary.Blank(1, "Level 1", 4, 4));
+        var editor = FloorEditor.From(FloorLibrary.Blank(1, "Floor 1", 4, 4));
 
         Assert.False(editor.Toggle(FloorOptions.Exit, 0, 3));
         Assert.True(editor.Toggle(FloorOptions.Exit, 1, 0));
@@ -59,10 +59,10 @@ public sealed class GatesAndSaveAllTests : IDisposable
         using GameData data = TwoFloors();
         var edits = new FloorEdits();
 
-        edits.Open(data, Second, 32).Toggle(FloorOptions.Pit, 1, 1);
-        edits.Open(data, First, 32).Toggle(FloorOptions.Exit, 2, 2);
+        edits.Open(data, Second, new DungeonLimits(32, 99)).Toggle(FloorOptions.Pit, 1, 1);
+        edits.Open(data, First, new DungeonLimits(32, 99)).Toggle(FloorOptions.Exit, 2, 2);
 
-        Assert.True(edits.Open(data, Second, 32).IsOn(FloorOptions.Pit, 1, 1));
+        Assert.True(edits.Open(data, Second, new DungeonLimits(32, 99)).IsOn(FloorOptions.Pit, 1, 1));
         Assert.Equal([First, Second], edits.Changed());
         foreach (string file in edits.Changed())
             edits.Save(data, file);
@@ -78,19 +78,19 @@ public sealed class GatesAndSaveAllTests : IDisposable
     {
         using GameData data = TwoFloors();
         var edits = new FloorEdits();
-        edits.Open(data, First, 32).Toggle(FloorOptions.Pit, 1, 1);
+        edits.Open(data, First, new DungeonLimits(32, 99)).Toggle(FloorOptions.Pit, 1, 1);
 
         edits.Clear();
 
         Assert.Empty(edits.Changed());
-        Assert.False(edits.Open(data, First, 32).IsOn(FloorOptions.Pit, 1, 1));
+        Assert.False(edits.Open(data, First, new DungeonLimits(32, 99)).IsOn(FloorOptions.Pit, 1, 1));
     }
 
     private GameData TwoFloors()
     {
         var data = new GameData(_root);
-        data.WriteText(First, FloorLibrary.Blank(1, "Level 1", 4, 4).ToJson());
-        data.WriteText(Second, FloorLibrary.Blank(2, "Level 2", 4, 4).ToJson());
+        data.WriteText(First, FloorLibrary.Blank(1, "Floor 1", 4, 4).ToJson());
+        data.WriteText(Second, FloorLibrary.Blank(2, "Floor 2", 4, 4).ToJson());
         return data;
     }
 }

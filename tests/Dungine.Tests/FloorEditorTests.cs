@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -349,8 +349,8 @@ public class FloorEditorTests
 
         var bad = good with { Notes = [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(1, 0, Facing.North))] };
         Assert.Null(FloorEditor.From(bad).ToFile().Notes);
-        Assert.Throws<InvalidDataException>(() => bad.Validate("Test.json", 24));
-        Assert.Throws<InvalidDataException>(() => (good with { Notes = [new DungeonCellNotes(0, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))] }).Validate("Test.json", 24));
-        good.Validate("Test.json", 24);
+        Assert.Throws<InvalidDataException>(() => bad.Validate("Test.json", new DungeonLimits(24, 99)));
+        Assert.Throws<InvalidDataException>(() => (good with { Notes = [new DungeonCellNotes(0, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))] }).Validate("Test.json", new DungeonLimits(24, 99)));
+        good.Validate("Test.json", new DungeonLimits(24, 99));
     }
 }

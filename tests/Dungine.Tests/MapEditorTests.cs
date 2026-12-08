@@ -121,16 +121,16 @@ public class MapEditorTests
         Assert.True(close.Y > save.Bottom && close.Bottom <= 720 && close.Right <= grid.X);
     }
 
-    /// <summary>The mini-map is a square across the space left of the grid, above the floor bar.</summary>
+    /// <summary>The mini-map is a square above the floor bar, as wide as its "+", box and "-".</summary>
     [Fact]
     public void MiniMapSitsAboveTheFloorBar()
     {
-        Rectangle column = MapEditorLayout.LeftColumn(1280, 720);
-        Rectangle map = MapEditorLayout.MiniMap(1280, 720);
+        (Rectangle plus, _, Rectangle minus, _) = MapEditorLayout.FloorBar(1280, 720, 0.03f);
+        Rectangle map = MapEditorLayout.MiniMap(1280, 720, 0.03f);
 
         Assert.Equal(map.Width, map.Height);
-        Assert.Equal(column.Width, map.Width);
-        Assert.True(map.Y >= 0 && map.Bottom < MapEditorLayout.FloorBar(1280, 720, 0.03f).Plus.Y);
+        Assert.Equal((plus.X, minus.Right), (map.Left, map.Right));
+        Assert.True(map.Y >= 0 && map.Bottom < plus.Y);
     }
 
     /// <summary>The square in the view's upper-left corner starts at the view's corner.</summary>
@@ -160,15 +160,30 @@ public class MapEditorTests
                 Assert.Equal((column, row), MapEditorLayout.CellAt(grid, 32, MapEditorLayout.Cell(grid, 32, column, row).Center));
     }
 
-    /// <summary>The options go in the space to the right of the grid, inside the window.</summary>
-    [Fact]
-    public void RightColumnSitsRightOfTheGrid()
+    /// <summary>The box that inserts a floor and the door options keep their parts inside them and apart.</summary>
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1440, 920)]
+    public void InsertBoxAndDoorOptionsFit(int width, int height)
     {
-        Rectangle grid = MapEditorLayout.Grid(1280, 720);
-        Rectangle info = MapEditorLayout.RightColumn(1280, 720);
+        InsertPopupLayout insert = MapEditorLayout.InsertPopup(width, height);
+        Rectangle[] parts =
+        [
+            insert.Title, insert.Above, insert.Below, insert.SizeTitle, insert.WidthUp, insert.WidthValue, insert.WidthDown, insert.Times,
+            insert.HeightUp, insert.HeightValue, insert.HeightDown, insert.Line, insert.Add, insert.Cancel,
+        ];
+        Assert.True(new Rectangle(0, 0, width, height).Contains(insert.Panel));
+        Assert.All(parts, part => Assert.True(insert.Panel.Contains(part)));
+        for (int i = 0; i < parts.Length; i++)
+            for (int j = i + 1; j < parts.Length; j++)
+                Assert.False(parts[i].Intersects(parts[j]), $"part {i} overlaps part {j}");
 
-        Assert.True(info.X > grid.Right);
-        Assert.True(info.Right <= 1280 && info.Bottom <= 720 && info.Width > 100);
+        int left = MapEditorLayout.Grid(width, height).Right + 21;
+        DoorOptionsLayout door = MapEditorLayout.DoorOptions(width, height, left, 22, 21);
+        Assert.Equal(4, door.Boxes.Length);
+        Assert.True(door.Area.X > left && door.Area.Right <= width);
+        Assert.All(door.Boxes, box => Assert.True(door.Area.Contains(box) && box.Bottom < door.Line.Y));
+        Assert.True(door.Style.Y > door.Line.Bottom && door.Area.Contains(door.Style));
     }
 
     private static FloorListLayout Floors(int floors, int firstLine = 0) =>
@@ -249,7 +264,7 @@ public class MapEditorTests
         using var data = new GameData(AppData);
         MapEditorText text = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Text;
         MapEditorInfoText words = text.Info;
-        DungeonFloorFile file = FloorLibrary.Blank(1, "Level 1", 20, 20) with { Warps = [new(new(2, 3), new(7, 8))] };
+        DungeonFloorFile file = FloorLibrary.Blank(1, "Floor 1", 20, 20) with { Warps = [new(new(2, 3), new(7, 8))] };
         var editor = FloorEditor.From(file);
         int offset = (24 - editor.Height) / 2, across = (24 - editor.Width) / 2;
 
@@ -286,11 +301,11 @@ public class MapEditorTests
     {
         using var data = new GameData(AppData);
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
-        Rectangle area = MapEditorLayout.OptionsArea(width, height);
+        Rectangle area = MapEditorLayout.OptionsArea(width, height, settings.FloorRowFraction);
         (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.CompassPerRow, IconSideAt(width, height, settings), settings.CompassBoxSide, settings.CompassBoxGap);
 
         Assert.True(rowHeight >= 12, $"a line of the options is only {rowHeight} pixels high");
-        Assert.True(area.Right <= width && area.Bottom <= height && area.Width > 200);
+        Assert.True(area.Right < MapEditorLayout.Grid(width, height).X && area.Bottom <= height && area.Width > 150);
         Assert.All(widgets, widget => Assert.True(area.Contains(widget.Area), $"{widget.Label} {widget.Area} is outside {area}"));
         for (int i = 0; i < widgets.Count; i++)
             for (int j = i + 1; j < widgets.Count; j++)
@@ -365,7 +380,7 @@ public class MapEditorTests
     public void SavedFloorsLoadBackTheSame()
     {
         const string name = "DungeonCrawler/DungeonMap/Floor01.json";
-        DungeonFloorFile floor = FloorLibrary.Blank(1, "Level 1", 20, 20) with { Warps = [new(new(2, 3), new(7, 8))] };
+        DungeonFloorFile floor = FloorLibrary.Blank(1, "Floor 1", 20, 20) with { Warps = [new(new(2, 3), new(7, 8))] };
         string json = floor.ToJson();
 
         // Opening the floor in the editor and writing it back changes nothing, teleporters included.

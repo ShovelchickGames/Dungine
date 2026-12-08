@@ -1,3 +1,4 @@
 {
-  "maxFloorSize": 32
+  "maxFloorSize": 32,
+  "maxFloorNumber": 99
 }

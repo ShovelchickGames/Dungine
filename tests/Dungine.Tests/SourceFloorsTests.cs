@@ -1,5 +1,5 @@
 // 261208_code
-// 261207_documentation
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -12,7 +12,7 @@ public sealed class SourceFloorsTests : IDisposable
 {
     private const string Folder = "DungeonCrawler/DungeonMap";
     private const string First = Folder + "/Floor01.json";
-    private static readonly BlankFloorSettings BlankFloor = new("Level 1", 24, 24);
+    private static readonly BlankFloorSettings BlankFloor = new("Floor 1", 24, 24);
     private readonly string _tree = Path.Combine(Path.GetTempPath(), "TvhdSource-" + Guid.NewGuid().ToString("N"));
 
     /// <inheritdoc/>
@@ -49,7 +49,7 @@ public sealed class SourceFloorsTests : IDisposable
         FloorLibrary.EnsureFirst(data, First, BlankFloor);
         Assert.Equal(24, data.Load<DungeonFloorFile>(First).Width);
         Assert.True(File.Exists(Path.Combine(source, First)));
-        FloorLibrary.Insert(data, Folder, 1, 24);
+        FloorLibrary.Insert(data, Folder, 1, 24, 24, new DungeonLimits(24, 99));
         Assert.Equal(2, FloorLibrary.List(data, Folder).Count);
         FloorLibrary.Remove(data, Folder, 1);
         Assert.Equal([First], FloorLibrary.List(data, Folder).Select(floor => floor.File));

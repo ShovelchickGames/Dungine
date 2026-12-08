@@ -23,7 +23,7 @@ internal sealed class DungeonScene : IScene
 
     private readonly GraphicsDevice _device;
     private readonly DungeonSettings _settings;
-    private readonly int _maxFloorSize;
+    private readonly DungeonLimits _limits;
     private readonly GameData _data;
     private readonly Func<IScene> _leave;
     private bool _leaving;
@@ -104,18 +104,18 @@ internal sealed class DungeonScene : IScene
         _data = data;
         _debugMode = data.DebugMode;
         _settings = data.Load<DungeonSettings>(SettingsFile).Validate(SettingsFile);
-        _maxFloorSize = DungeonLimits.Load(data).MaxFloorSize;
+        _limits = DungeonLimits.Load(data);
         // The floors are the source's own where there is a source, as in the editor.
         data.KeepInSource(Path.GetDirectoryName(_settings.Floor)!);
         FloorLibrary.EnsureFirst(data, _settings.Floor, _settings.BlankFloor);
-        _floor = data.Load<DungeonFloorFile>(_settings.Floor).Validate(_settings.Floor, _maxFloorSize);
+        _floor = data.Load<DungeonFloorFile>(_settings.Floor).Validate(_settings.Floor, _limits);
         if (resume is { } back)
         {
             string folder = Path.GetDirectoryName(_settings.Floor)!.Replace('\\', '/');
             string file = $"{folder}/{FloorLibrary.FileName(back.Floor)}";
             // The floor may have been removed in the editor; then the party starts where the settings say.
             if (File.Exists(data.AssetPath(file)))
-                _floor = data.Load<DungeonFloorFile>(file).Validate(file, _maxFloorSize);
+                _floor = data.Load<DungeonFloorFile>(file).Validate(file, _limits);
             else
                 resume = null;
         }
@@ -334,7 +334,7 @@ internal sealed class DungeonScene : IScene
             return;
         }
 
-        _floor = _data.Load<DungeonFloorFile>(file).Validate(file, _maxFloorSize);
+        _floor = _data.Load<DungeonFloorFile>(file).Validate(file, _limits);
         PrepareSigns();
         _floorNumber = _floor.Number;
         _position = _floor.Arrive(down ? DungeonCell.UpStairs : DungeonCell.DownStairs);

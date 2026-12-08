@@ -1,6 +1,7 @@
 // 261208_code
-// 261207_documentation
+// 261208_documentation
 
+using Dungine.Data;
 using Dungine.Rules;
 using Xunit;
 
@@ -23,9 +24,9 @@ public class DungeonFloorTests
         DungeonFloorFile floor = FloorLibrary.Blank(1, "Big", width, height);
 
         if (allowed)
-            floor.Validate("Floor.json", 32);
+            floor.Validate("Floor.json", new DungeonLimits(32, 99));
         else
-            Assert.Contains("Floor.json", Assert.Throws<InvalidDataException>(() => floor.Validate("Floor.json", 32)).Message);
+            Assert.Contains("Floor.json", Assert.Throws<InvalidDataException>(() => floor.Validate("Floor.json", new DungeonLimits(32, 99))).Message);
     }
 
     /// <summary>One-way doors pass the party only one way.</summary>

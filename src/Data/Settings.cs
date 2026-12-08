@@ -158,7 +158,7 @@ internal sealed record StudioLogoAnnouncements(string Debug, string Design);
 
 /// <summary>A place on one of the studio logo images that does something when it is clicked.</summary>
 /// <param name="Image">The place of the image in <c>images</c>, from 0.</param>
-/// <param name="Action"><c>skip</c> leaves the screen, <c>debug</c> turns debug mode on and <c>design</c> turns design mode on, until the game exits.</param>
+/// <param name="Action"><c>skip</c> leaves the screens, <c>next</c> goes on to the next image, <c>debug</c> turns debug mode on and <c>design</c> turns design mode on, until the game exits.</param>
 /// <param name="X">The left edge, in pixels of the image's own file.</param>
 /// <param name="Y">The top edge, in pixels of the image's own file.</param>
 /// <param name="Width">The width, in pixels of the image's own file.</param>
@@ -289,7 +289,8 @@ internal sealed record DungeonSettings(
 
 /// <summary>AppData/DungeonCrawler/Dungeon.json: the limits of a dungeon, which the crawler and the map editor share.</summary>
 /// <param name="MaxFloorSize">The most cells a floor can be across or down; the editor's square grid is this size.</param>
-internal sealed record DungeonLimits(int MaxFloorSize)
+/// <param name="MaxFloorNumber">The highest floor number. Floors count from 1; floor 0 is kept for a possible special floor.</param>
+internal sealed record DungeonLimits(int MaxFloorSize, int MaxFloorNumber)
 {
     /// <summary>The file inside AppData.</summary>
     public const string File = "DungeonCrawler/Dungeon.json";
@@ -301,7 +302,9 @@ internal sealed record DungeonLimits(int MaxFloorSize)
     public static DungeonLimits Load(GameData data)
     {
         DungeonLimits limits = data.Load<DungeonLimits>(File);
-        return limits.MaxFloorSize >= 1 ? limits : throw new InvalidDataException($"{File}: \"maxFloorSize\" must be at least 1.");
+        return limits is { MaxFloorSize: >= 1, MaxFloorNumber: >= 1 and <= 99 }
+            ? limits
+            : throw new InvalidDataException($"{File}: \"maxFloorSize\" must be at least 1 and \"maxFloorNumber\" from 1 to 99.");
     }
 }
 
@@ -467,11 +470,12 @@ internal sealed record DungeonKeys(
 /// <param name="FloorRowFraction">The height of the floor bar's controls, the Close button and one line of the floor list as a part of the window's height.</param>
 /// <param name="ControlFont">The font settings file for the words on the floor bar, its list and the Close button.</param>
 /// <param name="ControlTextFraction">The size of those words as a part of a control's height.</param>
+/// <param name="StepSymbolFraction">The size of the bold "+" and "-" as a part of their buttons' height.</param>
 /// <param name="ControlColor">The background of the floor bar's "+", "-" and box, and of the floor list.</param>
 /// <param name="ControlHoverColor">One of those, or a line of the list, under the pointer.</param>
 /// <param name="ControlSelectedColor">The box while its list is open, the list's chosen floor and its border.</param>
 /// <param name="ControlTextColor">The words on the floor bar and its list.</param>
-/// <param name="ControlDimTextColor">The words of a "+" or "-" that does nothing now, and the box's arrow.</param>
+/// <param name="ControlScrollColor">The handle of the floor list's scroll bar.</param>
 /// <param name="DisabledColor">The Save button while there is nothing to save.</param>
 /// <param name="DisabledTextColor">Its words then.</param>
 /// <param name="ReadyColor">The Save button while there is something to save, and the Close button.</param>
@@ -479,6 +483,8 @@ internal sealed record DungeonKeys(
 /// <param name="ReadyTextColor">Their words.</param>
 /// <param name="MiniMapViewColor">The outline on the mini-map of the part the zoomed grid shows.</param>
 /// <param name="MiniMapViewWidth">The width in pixels of that outline.</param>
+/// <param name="ColumnLineColor">The lines that part the grid and its numbers from the columns either side.</param>
+/// <param name="ColumnLineWidth">The width in pixels of those lines.</param>
 /// <param name="FloorScrollBarFraction">The width of the floor drop-down list's scroll bar as a part of the window's height.</param>
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
@@ -521,8 +527,9 @@ internal sealed record MapEditorSettings(
     Color TooltipColor, Color TooltipTextColor, Color IconOutlineColor, int IconBorderWidth, int CompassBoxSide, int CompassBoxGap, int CompassPerRow,
     int GridNumberMargin, float GridNumberTextFraction, Color GridNumberColor, int ZoomMinCells, int ZoomStepCells,
     string ControlFont, float ControlTextFraction, Color ControlColor, Color ControlHoverColor, Color ControlSelectedColor,
-    Color ControlTextColor, Color ControlDimTextColor, Color DisabledColor, Color DisabledTextColor, Color ReadyColor,
-    Color ReadyHoverColor, Color ReadyTextColor, Color MiniMapViewColor, int MiniMapViewWidth)
+    Color ControlTextColor, Color ControlScrollColor, Color DisabledColor, Color DisabledTextColor, Color ReadyColor,
+    Color ReadyHoverColor, Color ReadyTextColor, Color MiniMapViewColor, int MiniMapViewWidth,
+    float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -530,6 +537,10 @@ internal sealed record MapEditorSettings(
     /// <exception cref="InvalidDataException">A count or fraction is out of range.</exception>
     public MapEditorSettings Validate(string file)
     {
+        if (Text.Sides.Length != 4)
+            throw new InvalidDataException($"{file}: \"sides\" needs the four letters north, east, south and west.");
+        if (ColumnLineWidth is < 0 or > 20)
+            throw new InvalidDataException($"{file}: \"columnLineWidth\" must be from 0 to 20.");
         if (ZoomMinCells < 1 || ZoomStepCells < 1)
             throw new InvalidDataException($"{file}: \"zoomMinCells\" and \"zoomStepCells\" must be at least 1.");
         if (CompassPerRow is < 1 or > 3)
@@ -540,7 +551,7 @@ internal sealed record MapEditorSettings(
             throw new InvalidDataException($"{file}: \"gridNumberMargin\" or \"gridNumberTextFraction\" is out of range.");
         if (WindowWidth < 640 || WindowHeight < 480)
             throw new InvalidDataException($"{file}: \"windowWidth\" and \"windowHeight\" must be at least 640 and 480.");
-        if (ControlTextFraction is <= 0 or > 1 || MiniMapViewWidth is < 1 or > 6
+        if (ControlTextFraction is <= 0 or > 1 || StepSymbolFraction is <= 0 or > 1.5f || MiniMapViewWidth is < 1 or > 6
             || ButtonTextFraction is <= 0 or > 1 || LabelTextFraction is <= 0 or > 0.2f || InfoTextFraction is <= 0 or > 0.2f
             || FloorRowFraction is <= 0 or > 0.2f || FloorScrollBarFraction is <= 0 or > 0.05f || PromptWidthFraction is <= 0 or > 1
             || PanelTextFraction is <= 0 or > 1)
@@ -627,7 +638,10 @@ internal sealed record MapEditorArtSettings(
 /// <param name="KeyPending">Shown after a key is placed, while the door it opens is awaited.</param>
 /// <param name="NotADoor">When the square or side clicked while a key waits for its door is not a door.</param>
 /// <param name="TeleporterPending">Shown while the first square of a teleporter is picked and the second is awaited.</param>
-/// <param name="Level">A floor in the list; <c>{0}</c> stands for its number.</param>
+/// <param name="NoSide">When a square is clicked with a door or light source picked and no side ticked.</param>
+/// <param name="Sides">The letters beside the side tick boxes: north, east, south and west.</param>
+/// <param name="Floor">A floor in the box, the list and the questions; <c>{0}</c> stands for its number.</param>
+/// <param name="FloorLimit">When "+" is clicked and no more floors are allowed; <c>{0}</c> stands for the highest number.</param>
 /// <param name="Floors">The count of floors in the message after several are saved; <c>{0}</c> stands for the count.</param>
 /// <param name="Close">The button that leaves the editor for the game.</param>
 /// <param name="Insert">The button left of a floor's name, which inserts a blank floor below it.</param>
@@ -638,7 +652,7 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Tooltips">The words that appear by the pointer over each icon of the options, by the icon's key (see <c>PanelIcon</c>).</param>
 internal sealed record MapEditorText(
     string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
-    string SaveFailed, string Refused, string KeyPending, string NotADoor, string TeleporterPending, string Level, string Floors, string Insert, string Remove, MapEditorInfoText Info,
+    string SaveFailed, string Refused, string NoSide, string[] Sides, string KeyPending, string NotADoor, string TeleporterPending, string Floor, string FloorLimit, string Floors, string Insert, string Remove, MapEditorInfoText Info,
     MapEditorPanelText Panel, MapEditorPromptText Prompt, Dictionary<string, string> Tooltips);
 
 /// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name, or the numbers of the changed floors.</summary>
@@ -647,14 +661,19 @@ internal sealed record MapEditorText(
 /// <param name="Save">The answer that saves them first.</param>
 /// <param name="Discard">The answer that throws them away.</param>
 /// <param name="Cancel">The answer that does nothing.</param>
-/// <param name="Insert">Asked before a blank floor is inserted below a floor.</param>
+/// <param name="Insert">The title of the box that inserts a blank floor.</param>
+/// <param name="Above">The choice to insert above the shown floor; <c>{0}</c> stands for it.</param>
+/// <param name="Below">The choice to insert below it; <c>{0}</c> stands for it.</param>
+/// <param name="Size">The heading of the new floor's width and height.</param>
+/// <param name="Times">Between the width and the height.</param>
+/// <param name="AddFloor">The button that inserts the floor.</param>
 /// <param name="Remove">Asked before a floor is removed.</param>
 /// <param name="Yes">The answer that goes ahead.</param>
 /// <param name="No">The answer that does nothing.</param>
 /// <param name="Failed">Before the reason when a floor cannot be inserted or removed.</param>
 internal sealed record MapEditorPromptText(
     string Unsaved, string SaveAll, string Save, string Discard, string Cancel, string Insert, string Remove, string Yes, string No,
-    string Failed);
+    string Failed, string Above, string Below, string Size, string Times, string AddFloor);
 
 /// <summary>The words of the options for the selected cell.</summary>
 /// <param name="MagicSeal">The magic seal.</param>

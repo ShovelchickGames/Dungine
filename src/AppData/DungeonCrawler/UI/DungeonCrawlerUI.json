@@ -1,6 +1,6 @@
 {
   "floor": "DungeonCrawler/DungeonMap/Floor01.json",
-  "blankFloor": { "name": "Level 1", "width": 32, "height": 32 },
+  "blankFloor": { "name": "Floor 1", "width": 32, "height": 32 },
   "question": "leaveDungeon",
   "designWidth": 1280,
   "designHeight": 720,

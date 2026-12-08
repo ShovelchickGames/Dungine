@@ -1,6 +1,6 @@
 {
   "floor": 1,
-  "name": "Level 1",
+  "name": "Floor 1",
   "entryMessage": "",
   "start": { "x": 0, "y": 31, "facing": "North" },
   "width": 32,

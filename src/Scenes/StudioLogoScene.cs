@@ -1,5 +1,5 @@
-// 261207_code
-// 261204_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -57,21 +57,39 @@ internal sealed class StudioLogoScene : IScene
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
-        if (input.SkipPressed || (input.Clicked && ClickedHotspot(input.Pointer)))
+        if (input.SkipPressed)
             return _next();
+
+        if (input.Clicked)
+        {
+            switch (ClickedHotspot(input.Pointer))
+            {
+                case "skip":
+                    return _next();
+                case "next" when ImageShown < _images.Length - 1:
+                    // Starts the slide to the next image at once.
+                    _time = TimeSpan.FromSeconds(ImageShown * Step + Hold);
+                    break;
+                case "next":
+                    return _next();
+            }
+        }
 
         _time += elapsed;
         double total = Step * (_images.Length - 1) + Hold;
         return _time.TotalSeconds >= total ? _next() : this;
     }
 
-    // Acts on the hotspot under the pointer, if one is on the image held on screen, and says whether it asks to leave.
-    private bool ClickedHotspot(Point pointer)
+    /// <summary>The place of the image on screen, or of the one sliding off.</summary>
+    private int ImageShown => Math.Min(_images.Length - 1, (int)(_time.TotalSeconds / Step));
+
+    // Acts on the hotspot under the pointer, if one is on the image held on screen, and gives its action.
+    private string? ClickedHotspot(Point pointer)
     {
         double into = _time.TotalSeconds % Step;
-        int index = Math.Min(_images.Length - 1, (int)(_time.TotalSeconds / Step));
+        int index = ImageShown;
         if (index < _images.Length - 1 && into > Hold)
-            return false;
+            return null;
 
         Rectangle panel = ImageArea(index, 0, _device.Viewport.Bounds);
         string? action = HotspotAt(_settings.Hotspots, index, panel, _images[index].Width, _images[index].Height, pointer);
@@ -85,7 +103,7 @@ internal sealed class StudioLogoScene : IScene
                 break;
         }
 
-        return action == "skip";
+        return action;
     }
 
     /// <summary>Finds the action of the hotspot of an image under a point.</summary>
@@ -114,7 +132,7 @@ internal sealed class StudioLogoScene : IScene
     public void Draw()
     {
         Rectangle view = _device.Viewport.Bounds;
-        int index = Math.Min(_images.Length - 1, (int)(_time.TotalSeconds / Step));
+        int index = ImageShown;
         double into = _time.TotalSeconds - index * Step;
         double slide = index < _images.Length - 1 ? Math.Clamp((into - Hold) / Slide, 0, 1) : 0;
         double eased = slide * slide * (3 - 2 * slide);
