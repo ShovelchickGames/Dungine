@@ -1,5 +1,5 @@
 // 261207_code
-// 261205_documentation
+// 261207_documentation
 
 namespace Dungine.Audio;
 
@@ -107,6 +107,19 @@ internal struct Resonator
         _second = -radius * radius;
     }
 
+    /// <summary>
+    /// Tunes the filter so that very low pitches pass through unchanged, which is what filters in a chain need: each
+    /// one then adds its own resonance without turning the others down.
+    /// </summary>
+    /// <param name="hertz">The pitch it rings at.</param>
+    /// <param name="bandwidth">How wide the pitches are that it lets through, in hertz.</param>
+    /// <param name="sampleRate">Samples a second.</param>
+    public void TuneForChain(float hertz, float bandwidth, int sampleRate)
+    {
+        Tune(hertz, bandwidth, sampleRate);
+        _gain = 1 - _first - _second;
+    }
+
     /// <summary>Passes one sample through the filter.</summary>
     /// <param name="input">The sample.</param>
     /// <returns>The filtered sample.</returns>
@@ -115,6 +128,41 @@ internal struct Resonator
         float output = _gain * input + _first * _previous + _second * _beforePrevious;
         _beforePrevious = _previous;
         _previous = output;
+        return output;
+    }
+}
+
+/// <summary>The opposite of a <see cref="Resonator"/>: a filter that takes a pitch away, which is what the nose does to a hum.</summary>
+internal struct AntiResonator
+{
+    private float _now;
+    private float _once;
+    private float _twice;
+    private float _previous;
+    private float _beforePrevious;
+
+    /// <summary>Tunes the filter.</summary>
+    /// <param name="hertz">The pitch it takes away.</param>
+    /// <param name="bandwidth">How wide the pitches are that it takes away, in hertz.</param>
+    /// <param name="sampleRate">Samples a second.</param>
+    public void Tune(float hertz, float bandwidth, int sampleRate)
+    {
+        float radius = MathF.Exp(-MathF.PI * bandwidth / sampleRate);
+        float first = 2 * radius * MathF.Cos(2 * MathF.PI * hertz / sampleRate);
+        float second = -radius * radius;
+        _now = 1 / (1 - first - second);
+        _once = -first * _now;
+        _twice = -second * _now;
+    }
+
+    /// <summary>Passes one sample through the filter.</summary>
+    /// <param name="input">The sample.</param>
+    /// <returns>The filtered sample.</returns>
+    public float Next(float input)
+    {
+        float output = _now * input + _once * _previous + _twice * _beforePrevious;
+        _beforePrevious = _previous;
+        _previous = input;
         return output;
     }
 }

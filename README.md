@@ -41,7 +41,7 @@ What it carries from *TheLight*:
 
 - **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which shows "Dungine v0.3.0" centred in the standard UI font, with the menu buttons below it in the same font.
 - **The card game:** Magic-style combat, the twelve keywords, the card sets in `src/AppData/Set/` and Shards. During a match, Esc and Close ask whether to forfeit. The town does not lead to a match yet.
-- **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `src/AppData/Game/Voices.json`.
+- **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `src/AppData/Game/Voices.json`, and a hand-tuned announcer in `src/AppData/Game/Announcer.json`.
 - **TheLight's town**, as a placeholder: the intro placeholder opens it. Whether this game keeps it is open.
 
 ## Build and run from source

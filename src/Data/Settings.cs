@@ -151,15 +151,10 @@ internal sealed record StudioIntroSettings(
 /// <param name="BackgroundColor">The colour that fills the rest of the screen behind every image; each image's top-left pixel when left out.</param>
 internal sealed record StudioLogoSettings(string[] Images, float HoldSeconds, float SlideSeconds, StudioLogoHotspot[] Hotspots, StudioLogoAnnouncements Announcements, Color? BackgroundColor = null);
 
-/// <summary>The lines spoken, by the speech engine, when a mode is switched on from a hotspot.</summary>
+/// <summary>The announcer's lines said when a mode is switched on from a hotspot, by their names in <c>Game/Announcer.json</c>.</summary>
 /// <param name="Debug">Said when debug mode is switched on.</param>
 /// <param name="Design">Said when design mode is switched on.</param>
-internal sealed record StudioLogoAnnouncements(StudioLogoAnnouncement Debug, StudioLogoAnnouncement Design);
-
-/// <summary>One spoken announcement.</summary>
-/// <param name="Text">The words said.</param>
-/// <param name="Voice">The name of the voice, in <c>Game/Voices.json</c>, that says them.</param>
-internal sealed record StudioLogoAnnouncement(string Text, string Voice);
+internal sealed record StudioLogoAnnouncements(string Debug, string Design);
 
 /// <summary>A place on one of the studio logo images that does something when it is clicked.</summary>
 /// <param name="Image">The place of the image in <c>images</c>, from 0.</param>

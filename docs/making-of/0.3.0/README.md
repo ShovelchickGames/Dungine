@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 004.
+Numbering starts at 001 for each version. The next free number is 018.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -37,3 +37,4 @@ Numbering starts at 001 for each version. The next free number is 004.
 | 014 | 2026-12-07 | [Icon size and chest](014-map-editor-icon-size-and-chest.md) | Icons match the grid square with a 2px border, compass boxes shrink, the Chest is new, and the Seal, Pit and Chute get new art. |
 | 015 | 2026-12-07 | [Intro hotspots, session modes and key tooltips](015-intro-hotspots-and-session-modes.md) | Startup screens skip only on a hotspot; debug and design modes switch on by clicking; key tooltip names its door. |
 | 016 | 2026-12-07 | [Spoken mode announcements](016-mode-announcer-voices.md) | Debug and design modes announce themselves in two code-made announcer voices, once. |
+| 017 | 2026-12-07 | [One announcer voice](017-one-announcer-voice.md) | Both mode lines are spoken by one hand-tuned formant announcer with a hall echo. |

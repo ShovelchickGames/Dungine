@@ -78,17 +78,15 @@ internal sealed class StudioLogoScene : IScene
         switch (action)
         {
             case "debug" when _data.EnableDebugMode():
-                Announce(_settings.Announcements.Debug);
+                _data.Announcer.Say(_settings.Announcements.Debug);
                 break;
             case "design" when _data.EnableDesignMode():
-                Announce(_settings.Announcements.Design);
+                _data.Announcer.Say(_settings.Announcements.Design);
                 break;
         }
 
         return action == "skip";
     }
-
-    private void Announce(StudioLogoAnnouncement line) => _data.Announcer.Say(line.Text, line.Voice);
 
     /// <summary>Finds the action of the hotspot of an image under a point.</summary>
     /// <param name="hotspots">The hotspots, in pixels of the images' files.</param>

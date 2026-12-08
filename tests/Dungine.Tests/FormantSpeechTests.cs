@@ -222,25 +222,6 @@ public class FormantSpeechTests
         Assert.True(Peak(samples[..window]) < 0.6f * short.MaxValue, "the start of the word is clipped");
     }
 
-    /// <summary>The two mode announcements name voices that exist, which render sound, the debug one deeper and slower.</summary>
-    [Fact]
-    public void ModeAnnouncementsUseShippedVoices()
-    {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        StudioLogoAnnouncements lines = data.Load<StudioLogoSettings>("Game/StudioLogo/StudioLogo.json").Announcements;
-        VoiceSettings voices = data.Load<VoiceSettings>("Game/Voices.json").Validate("Game/Voices.json");
-        Lexicon lexicon = data.Load<PronunciationSettings>("Game/Pronunciations.json").Build("Game/Pronunciations.json");
-        VoiceProfile debug = voices.Find(lines.Debug.Voice, "Game/Voices.json"), design = voices.Find(lines.Design.Voice, "Game/Voices.json");
-
-        int debugLength = VoiceSynthesizer.SampleCount(lines.Debug.Text, debug, voices.SampleRate, lexicon);
-        int designLength = VoiceSynthesizer.SampleCount(lines.Design.Text, design, voices.SampleRate, lexicon);
-        Assert.True(debugLength > designLength && designLength > 0);
-        Assert.True(debug.BasePitchHertz < design.BasePitchHertz);
-        short[] samples = new short[debugLength];
-        VoiceSynthesizer.Render(lines.Debug.Text, debug, voices.SampleRate, voices.Volume, samples, lexicon);
-        Assert.True(Peak(samples) > 0);
-    }
-
     /// <summary>The root-mean-square loudness of some samples.</summary>
     /// <param name="samples">The samples.</param>
     /// <returns>The loudness.</returns>
