@@ -4,7 +4,7 @@
 # 018: An arena announcer style
 
 - **Date:** 2026-12-07
-- **Status:** Done (not yet judged by ear)
+- **Status:** Done (faster pace not yet judged by ear)
 - **Area:** Speech engine, startup screens
 
 ## The goal
@@ -16,6 +16,7 @@ The owner asked for the announcer of [chapter 017](017-one-announcer-voice.md) t
 - The announcer now has styles in `Game/Announcer.json`. The words stay as written; a style sets the pitch, throat size, pace, pauses, the punch on each word, the gravel, the drive, an arcade loudspeaker and the arena's echo.
 - `Arena`, now chosen, is deeper, slower and growling, with a wall slap and a longer hall.
 - `Classic` is the voice of chapter 017. Set `"style": "Classic"` to bring it back; it renders the same samples as before.
+- After listening, the owner asked for it a little faster: `stretch` went from 1.3 to 1.05 and `wordPauseMilliseconds` from 90 to 55, which says each line about a fifth quicker.
 
 ## Decisions and trade-offs
 
@@ -25,8 +26,8 @@ The owner asked for the announcer of [chapter 017](017-one-announcer-voice.md) t
 ## Verification
 
 - `dotnet test`: all 327 tests passed.
-- The `Classic` debug line was compared byte for byte with the one rendered before this change. The `Arena` style has not been judged by ear.
+- The `Classic` debug line was compared byte for byte with the one rendered before this change. The owner heard the `Arena` style and asked for it faster; the faster pace has not been judged yet.
 
 ## What's next
 
-The owner listens and says what to tune.
+The owner listens to the faster pace.

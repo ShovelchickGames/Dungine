@@ -6,7 +6,7 @@
     "Classic": { "breath": 0.05, "jitter": 0.008, "drive": 2.2, "echoMix": 0.22, "echoSeconds": 0.9 },
     "Arena": {
       "breath": 0.12, "jitter": 0.022, "drive": 4.5, "echoMix": 0.35, "echoSeconds": 1.8,
-      "pitchScale": 0.68, "formantScale": 0.84, "stretch": 1.3, "wordPauseMilliseconds": 90, "wordFall": 0.16,
+      "pitchScale": 0.68, "formantScale": 0.84, "stretch": 1.05, "wordPauseMilliseconds": 55, "wordFall": 0.16,
       "rasp": 0.55, "speakerHertz": 4200, "slapMilliseconds": 165, "slapMix": 0.22
     }
   },
