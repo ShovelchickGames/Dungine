@@ -123,11 +123,9 @@ internal sealed class MapEditorScene : IScene
 
     private float InfoTextSize => WindowHeight * _settings.InfoTextFraction;
 
-    private float InfoLineHeight => InfoTextSize * 1.3f;
-
     /// <summary>The widgets of the options for the selected cell, and the height of one line of them.</summary>
     private (List<PanelWidget> Widgets, int RowHeight) Options => MapEditorLayout.PanelWidgets(
-        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight, _settings.InfoLines * InfoLineHeight), _settings.CompassPerRow);
+        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight), _settings.CompassPerRow);
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
@@ -648,13 +646,14 @@ internal sealed class MapEditorScene : IScene
         DrawButton(CloseButton, _settings.Text.Close);
         DrawLabel();
         DrawFloors();
-        DrawInfo(hovered);
         if (_selected is not null)
             DrawOptions();
         if (_dropdownOpen)
             DrawDropdown();
         if (_selected is not null && !_dropdownOpen && _prompt is null)
             DrawTooltip();
+        if (hovered is { } over && !_dropdownOpen && _prompt is null)
+            DrawCellTooltip(over);
         if (_prompt is not null)
             DrawPrompt();
 
@@ -810,23 +809,29 @@ internal sealed class MapEditorScene : IScene
             _settings.LeftColumnTextColor, column.Width);
     }
 
-    /// <summary>Draws what is known about the cell under the pointer, one fact to a line, to the right of the grid.</summary>
-    /// <param name="hovered">The grid cell under the pointer, if there is one.</param>
-    private void DrawInfo((int Column, int Row)? hovered)
+    /// <summary>Draws what is known about the grid cell under the pointer, one fact to a line, in a small tooltip below and right of the pointer.</summary>
+    /// <param name="hovered">The grid cell under the pointer.</param>
+    private void DrawCellTooltip((int Column, int Row) hovered)
     {
-        if (hovered is not { } at)
+        List<string> lines = MapEditorInfo.Describe(_settings.Text, _editor, _gridCells, hovered.Column, hovered.Row);
+        if (lines.Count == 0)
             return;
 
-        Rectangle area = MapEditorLayout.InfoArea(WindowWidth, WindowHeight);
-        float top = area.Y;
-        foreach (string line in MapEditorInfo.Describe(_settings.Text, _editor, _gridCells, at.Column, at.Row).Take(_settings.InfoLines))
-        {
-            _font.DrawLeft(_sprites, line, new Vector2(area.X, top), InfoTextSize, _settings.LeftColumnTextColor, area.Width);
-            top += InfoLineHeight;
-        }
+        float size = InfoTextSize;
+        float lineHeight = size * _font.LineHeightFraction * 1.15f;
+        int pad = Math.Max(3, (int)(size * 0.35f));
+        int width = (int)MathF.Ceiling(lines.Max(line => _font.Width(line, size))) + 2 * pad;
+        var box = new Rectangle(0, 0, width, (int)MathF.Ceiling(lines.Count * lineHeight) + 2 * pad);
+        // Below and right of the pointer, or the other side of it where the window ends.
+        box.X = _pointer.X + 16 + box.Width <= WindowWidth ? _pointer.X + 16 : Math.Max(0, _pointer.X - 8 - box.Width);
+        box.Y = Math.Clamp(_pointer.Y + 16, 0, Math.Max(0, WindowHeight - box.Height));
+        _rounded.Fill(_sprites, box, 3, _settings.TooltipColor);
+        _rounded.Outline(_sprites, box, 3, 1, _settings.ButtonBorderColor);
+        for (int i = 0; i < lines.Count; i++)
+            _font.DrawLeft(_sprites, lines[i], new Vector2(box.X + pad, box.Y + pad + i * lineHeight), size, _settings.TooltipTextColor, box.Width);
     }
 
-    /// <summary>Draws the options for the selected cell under the cell information.</summary>
+    /// <summary>Draws the options for the selected cell in the right column.</summary>
     private void DrawOptions()
     {
         if (_editor is null || _selected is not { } cell)
@@ -1040,18 +1045,18 @@ internal static class MapEditorInfo
     /// <param name="column">The grid column.</param>
     /// <param name="row">The grid row from the top.</param>
     /// <returns>
-    /// The lines: the cell's places on the floor and the grid, its kind, its four edges, its teleporter, whether the party
-    /// starts there, and what is noted on it.
+    /// The lines: the cell's place on the floor, its kind, its four edges, its teleporter, whether the party starts there, and
+    /// what is noted on it; none when no floor is loaded or the grid cell is off the floor.
     /// </returns>
     public static List<string> Describe(MapEditorText text, FloorEditor? editor, int cells, int column, int row)
     {
         MapEditorInfoText words = text.Info;
         if (editor is null)
-            return [$"{words.Grid} {column}, {row}"];
+            return [];
 
         (int x, int y) = MapEditorLayout.FloorCell(cells, editor.Width, editor.Height, column, row);
         if (!editor.InFloor(x, y))
-            return [$"{words.Grid} {column}, {row}", words.Outside];
+            return [];
 
         CellMarks? marks = editor.MarksAt(x, y);
         string kind = editor.CellAt(x, y).ToString().ToUpperInvariant();
@@ -1064,7 +1069,7 @@ internal static class MapEditorInfo
             (editor.IsHidden(x, y, side) ? $"{words.Hidden} " : "") + editor.EdgeAt(x, y, side).ToString().ToUpperInvariant();
         var lines = new List<string>
         {
-            $"{words.Cell} {x}, {y}   {words.Grid} {column}, {row}",
+            $"{words.Cell} {x}, {y}",
             $"{words.Type} {kind}",
             $"{words.North} {Edge(Facing.North)}   {words.East} {Edge(Facing.East)}",
             $"{words.South} {Edge(Facing.South)}   {words.West} {Edge(Facing.West)}",
@@ -1256,29 +1261,22 @@ internal static class MapEditorLayout
         return (panel, message, answers);
     }
 
-    /// <summary>The space to the right of the grid, with a small gap from it and from the window's edge, where the cell information goes.</summary>
+    /// <summary>The space to the right of the grid, with a small gap from it and from the window's edge, where the options go.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <returns>The area, starting level with the Load button's top.</returns>
-    public static Rectangle InfoArea(int width, int height)
+    public static Rectangle RightColumn(int width, int height)
     {
         Rectangle grid = Grid(width, height);
         int gap = Math.Max(4, height / 60);
         return new Rectangle(grid.Right + gap, (int)(height * 0.05f), Math.Max(1, width - grid.Right - 2 * gap), Math.Max(1, height - (int)(height * 0.1f)));
     }
 
-    /// <summary>The space for the options of the selected cell: the right column under the cell information.</summary>
+    /// <summary>The space for the options of the selected cell: the whole right column.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
-    /// <param name="infoHeight">The height the cell information may take.</param>
-    /// <returns>The area, as wide as the information.</returns>
-    public static Rectangle OptionsArea(int width, int height, float infoHeight)
-    {
-        Rectangle info = InfoArea(width, height);
-        int gap = Math.Max(4, height / 80);
-        int top = info.Y + (int)MathF.Ceiling(infoHeight) + gap;
-        return new Rectangle(info.X, top, info.Width, Math.Max(1, info.Bottom - top));
-    }
+    /// <returns>The area.</returns>
+    public static Rectangle OptionsArea(int width, int height) => RightColumn(width, height);
 
     /// <summary>The least width, in the weights of a line's widgets, a line is shared over, so an icon with no tick box does not stretch across the panel.</summary>
     private const float IconRowWeight = 4.6f;

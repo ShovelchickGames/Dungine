@@ -149,12 +149,12 @@ public class MapEditorTests
                 Assert.Equal((column, row), MapEditorLayout.CellAt(grid, 32, MapEditorLayout.Cell(grid, 32, column, row).Center));
     }
 
-    /// <summary>The cell information goes in the space to the right of the grid, inside the window.</summary>
+    /// <summary>The options go in the space to the right of the grid, inside the window.</summary>
     [Fact]
-    public void CellInformationSitsRightOfTheGrid()
+    public void RightColumnSitsRightOfTheGrid()
     {
         Rectangle grid = MapEditorLayout.Grid(1280, 720);
-        Rectangle info = MapEditorLayout.InfoArea(1280, 720);
+        Rectangle info = MapEditorLayout.RightColumn(1280, 720);
 
         Assert.True(info.X > grid.Right);
         Assert.True(info.Right <= 1280 && info.Bottom <= 720 && info.Width > 100);
@@ -234,7 +234,7 @@ public class MapEditorTests
         Assert.False(buttons[0].Intersects(buttons[1]));
     }
 
-    /// <summary>The cell information names the floor cell, its kind, edges, teleporter and start, and says when a cell is off the floor.</summary>
+    /// <summary>The cell information names the floor cell, its kind, edges, teleporter and start, and has nothing for a cell off the floor.</summary>
     [Fact]
     public void CellInformationDescribesTheCell()
     {
@@ -257,9 +257,9 @@ public class MapEditorTests
         Assert.Contains($"{words.Teleporter} {warp.From.X}, {warp.From.Y}",
             MapEditorInfo.Describe(text, editor, 24, across + warp.To.X, offset + warp.To.Y));
 
-        Assert.Equal([$"{words.Grid} 23, 0", words.Outside], MapEditorInfo.Describe(text, editor, 24, 23, 0));
-        Assert.Single(MapEditorInfo.Describe(text, null, 24, 3, 4));
-        Assert.True(MapEditorInfo.Describe(text, editor, 24, across, offset).Count <= data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").InfoLines);
+        Assert.Empty(MapEditorInfo.Describe(text, editor, 24, 23, 0));
+        Assert.Empty(MapEditorInfo.Describe(text, null, 24, 3, 4));
+        Assert.DoesNotContain(start, line => line.Contains("GRID", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>The options for a cell fit the area given them, do not overlap, and give each text box a tick box of its own.</summary>
@@ -270,7 +270,7 @@ public class MapEditorTests
     {
         using var data = new GameData(AppData);
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
-        Rectangle area = MapEditorLayout.OptionsArea(width, height, settings.InfoLines * height * settings.InfoTextFraction * 1.3f);
+        Rectangle area = MapEditorLayout.OptionsArea(width, height);
         (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.CompassPerRow);
 
         Assert.True(rowHeight >= 12, $"a line of the options is only {rowHeight} pixels high");

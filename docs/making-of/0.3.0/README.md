@@ -31,3 +31,4 @@ Numbering starts at 001 for each version. The next free number is 004.
 | 008 | 2026-12-07 | [No direction letters](008-map-editor-no-direction-letters.md) | The N, E, S and W letters beside the compass tick boxes go; the box positions say the direction. |
 | 009 | 2026-12-07 | [Grid numbers](009-map-editor-grid-numbers.md) | Small column and row numbers run along all four sides of the grid. |
 | 010 | 2026-12-07 | [Door arrows, centred boxes, stairs beside doors](010-map-editor-door-arrows-and-stairs-placement.md) | One-way arrows match the two-way ones, compass boxes are centred, and the stairs join the hidden door rows. |
+| 011 | 2026-12-07 | [Cell tooltip](011-map-editor-cell-tooltip.md) | The cell information becomes a small tooltip over the hovered square; the Grid line goes. |

@@ -17,7 +17,6 @@
     "saveFailed": "NOT SAVED:",
     "info": {
       "cell": "CELL",
-      "grid": "GRID",
       "type": "TYPE",
       "north": "NORTH",
       "east": "EAST",
@@ -25,7 +24,6 @@
       "west": "WEST",
       "none": "NONE",
       "start": "START FACING",
-      "outside": "OUTSIDE THE FLOOR",
       "teleporter": "TELEPORTER",
       "hidden": "HIDDEN",
       "notes": "NOTES"
@@ -82,7 +80,7 @@
   "buttonHeightFraction": 0.045,
   "buttonTextFraction": 0.5,
   "labelTextFraction": 0.03,
-  "infoTextFraction": 0.024,
+  "infoTextFraction": 0.017,
   "floorRowFraction": 0.04,
   "floorScrollBarFraction": 0.01,
   "promptWidthFraction": 0.5,
@@ -105,7 +103,6 @@
   "gridNumberMargin": 16,
   "gridNumberTextFraction": 0.0135,
   "gridNumberColor": "#6B6252",
-  "infoLines": 7,
   "panelTextFraction": 0.64,
   "selectedColor": "#C9A24B",
   "checkColor": "#C9A24B",

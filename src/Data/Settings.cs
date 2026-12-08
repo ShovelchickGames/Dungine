@@ -444,11 +444,10 @@ internal sealed record DungeonKeys(
 /// <param name="ButtonHeightFraction">A button's height as a part of the window's height.</param>
 /// <param name="ButtonTextFraction">The size of a button's words as a part of its height.</param>
 /// <param name="LabelTextFraction">The size of the message above the buttons as a part of the window's height.</param>
-/// <param name="InfoTextFraction">The size of the cell information as a part of the window's height.</param>
+/// <param name="InfoTextFraction">The size of the cell tooltip's small text as a part of the window's height.</param>
 /// <param name="FloorRowFraction">The height of one line of the floor list as a part of the window's height.</param>
 /// <param name="FloorScrollBarFraction">The width of the floor list's scroll bar as a part of the window's height.</param>
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
-/// <param name="InfoLines">How many lines the cell information may take; the options for the selected cell start below them.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
 /// <param name="BackgroundColor">The screen behind the grid.</param>
 /// <param name="GridColor">An empty cell of the grid (light yellow).</param>
@@ -477,7 +476,7 @@ internal sealed record DungeonKeys(
 internal sealed record MapEditorSettings(
     int WindowWidth, int WindowHeight, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
     float ButtonWidthFraction, float ButtonHeightFraction, float ButtonTextFraction, float LabelTextFraction,
-    float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float PromptWidthFraction, int InfoLines, float PanelTextFraction,
+    float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float PromptWidthFraction, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
     Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color RightColumnColor, Color LeftColumnTextColor,
@@ -504,8 +503,6 @@ internal sealed record MapEditorSettings(
         if (Art.ReferenceHeight < 1 || Art.LineWidth < 1 || Art.DoorWhiteFraction is < 0 or > 0.5f
             || Art.ChipFraction is <= 0 or > 0.5f || Art.SymbolTextFraction is <= 0 or > 1)
             throw new InvalidDataException($"{file}: \"art\" has a size or fraction out of range.");
-        if (InfoLines < 1)
-            throw new InvalidDataException($"{file}: \"infoLines\" must be at least 1.");
         if (string.IsNullOrWhiteSpace(FloorsFolder) || string.IsNullOrWhiteSpace(MobsFolder))
             throw new InvalidDataException($"{file}: \"floorsFolder\" and \"mobsFolder\" must name folders.");
         return this;
@@ -617,7 +614,6 @@ internal sealed record MapEditorPanelText(
 
 /// <summary>The words of the cell information shown while the pointer is over a grid cell.</summary>
 /// <param name="Cell">Before the cell's place on the floor, counted from the floor's top left.</param>
-/// <param name="Grid">Before the cell's place on the grid, counted from the grid's top left.</param>
 /// <param name="Type">Before the kind of cell.</param>
 /// <param name="North">Before the edge on the cell's north side.</param>
 /// <param name="East">Before the edge on the cell's east side.</param>
@@ -628,10 +624,9 @@ internal sealed record MapEditorPanelText(
 /// <param name="Notes">Before the list of things noted on the cell.</param>
 /// <param name="None">When there is nothing to say, such as no teleporter.</param>
 /// <param name="Start">Before the way the party faces, in the cell where it starts.</param>
-/// <param name="Outside">For a grid cell that the floor does not cover.</param>
 internal sealed record MapEditorInfoText(
-    string Cell, string Grid, string Type, string North, string East, string South, string West, string Teleporter,
-    string Hidden, string Notes, string None, string Start, string Outside);
+    string Cell, string Type, string North, string East, string South, string West, string Teleporter,
+    string Hidden, string Notes, string None, string Start);
 
 /// <summary>AppData/Game/Town/Town.json</summary>
 /// <param name="Art">The town image's path inside AppData.</param>
