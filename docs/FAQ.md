@@ -25,7 +25,7 @@ Walk its floors (a blank first floor is made if there is none), and take the sta
 
 ## How do I edit the dungeon's floors?
 
-Turn on Design Mode (an empty `design.mode` file in the runtime `AppData/` folder), start the dungeon from the town's well and click the upper-left corner of the view. The [manual](man/README.md#design-mode-and-the-map-editor) explains the editor.
+Turn on Design Mode (click the left torch on the Powered by Dungine startup screen; it lasts until the game exits), start the dungeon from the town's well and click the upper-left corner of the view. The [manual](man/README.md#design-mode-and-the-map-editor) explains the editor.
 
 ## Where did my edited floor go?
 

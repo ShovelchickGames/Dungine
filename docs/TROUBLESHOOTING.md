@@ -17,11 +17,11 @@ The game unpacks `AppData.pak` only the first time it runs and then reads the `A
 
 ## Debug mode does not turn on
 
-Create an empty `debug.mode` file in the *runtime* `AppData/` folder, beside `Game/` (a build, a published copy and each of the Debug and Release outputs have their own), then restart. Builds never create the file. Start the game with `QOTD_DIAGNOSTICS=1` to log the marker path it looked for and whether debug mode is enabled.
+On the Shovelchick Games logo (the first startup screen) click the shovel head. Debug mode then lasts until the game exits. Old `debug.mode` files are ignored.
 
 ## Design mode does not turn on
 
-Create an empty `design.mode` file in the *runtime* `AppData/` folder, the same place as `debug.mode`, then restart. With `QOTD_DIAGNOSTICS=1` the game logs the marker path and whether design mode is enabled. In design mode, start the dungeon from the town's well as usual and click the upper-left corner of its view (40 design pixels) to open the Dungeon Crawler Map Editor; its CLOSE button returns to the dungeon.
+On the Powered by Dungine screen (the second startup screen) click the left torch. Design mode then lasts until the game exits. Old `design.mode` files are ignored. In design mode, start the dungeon from the town's well as usual and click the upper-left corner of its view (40 design pixels) to open the Dungeon Crawler Map Editor; its CLOSE button returns to the dungeon.
 
 ## No sound
 

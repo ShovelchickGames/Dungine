@@ -14,6 +14,7 @@ namespace Dungine.Scenes;
 internal sealed class StudioLogoScene : IScene
 {
     private readonly GraphicsDevice _device;
+    private readonly GameData _data;
     private readonly Func<IScene> _next;
     private readonly StudioLogoSettings _settings;
     private readonly Texture2D[] _images;
@@ -30,6 +31,7 @@ internal sealed class StudioLogoScene : IScene
     public StudioLogoScene(GraphicsDevice device, GameData data, Func<IScene> next)
     {
         _device = device;
+        _data = data;
         _next = next;
         _settings = data.Load<StudioLogoSettings>("Game/StudioLogo/StudioLogo.json");
         if (_settings.Images.Length == 0)
@@ -55,12 +57,52 @@ internal sealed class StudioLogoScene : IScene
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
-        if (input.SkipPressed || input.Clicked)
+        if (input.SkipPressed || (input.Clicked && ClickedHotspot(input.Pointer)))
             return _next();
 
         _time += elapsed;
         double total = Step * (_images.Length - 1) + Hold;
         return _time.TotalSeconds >= total ? _next() : this;
+    }
+
+    // Acts on the hotspot under the pointer, if one is on the image held on screen, and says whether it asks to leave.
+    private bool ClickedHotspot(Point pointer)
+    {
+        double into = _time.TotalSeconds % Step;
+        int index = Math.Min(_images.Length - 1, (int)(_time.TotalSeconds / Step));
+        if (index < _images.Length - 1 && into > Hold)
+            return false;
+
+        Rectangle panel = ImageArea(index, 0, _device.Viewport.Bounds);
+        string? action = HotspotAt(_settings.Hotspots, index, panel, _images[index].Width, _images[index].Height, pointer);
+        switch (action)
+        {
+            case "debug":
+                _data.DebugMode = true;
+                break;
+            case "design":
+                _data.DesignMode = true;
+                break;
+        }
+
+        return action == "skip";
+    }
+
+    /// <summary>Finds the action of the hotspot of an image under a point.</summary>
+    /// <param name="hotspots">The hotspots, in pixels of the images' files.</param>
+    /// <param name="image">The place of the image shown.</param>
+    /// <param name="area">Where the image is drawn on the screen.</param>
+    /// <param name="width">The width of the image's file.</param>
+    /// <param name="height">The height of the image's file.</param>
+    /// <param name="point">The point on the screen.</param>
+    /// <returns>The action, or <see langword="null"/> if the point is on no hotspot.</returns>
+    public static string? HotspotAt(StudioLogoHotspot[] hotspots, int image, Rectangle area, int width, int height, Point point)
+    {
+        if (!area.Contains(point))
+            return null;
+
+        float x = (point.X - area.X) * (float)width / area.Width, y = (point.Y - area.Y) * (float)height / area.Height;
+        return hotspots.FirstOrDefault(spot => spot.Image == image && x >= spot.X && x < spot.X + spot.Width && y >= spot.Y && y < spot.Y + spot.Height)?.Action;
     }
 
     /// <inheritdoc/>
@@ -88,12 +130,18 @@ internal sealed class StudioLogoScene : IScene
 
     private void DrawPanel(int index, int left, Rectangle view)
     {
-        Texture2D image = _images[index];
         _sprites.Draw(_pixel, new Rectangle(left, 0, view.Width, view.Height), _backgrounds[index]);
+        _sprites.Draw(_images[index], ImageArea(index, left, view), Color.White);
+    }
+
+    // The image as large as fits the screen, centred on a panel whose left edge is given.
+    private Rectangle ImageArea(int index, int left, Rectangle view)
+    {
+        Texture2D image = _images[index];
         float scale = Math.Min((float)view.Width / image.Width, (float)view.Height / image.Height);
         int width = (int)MathF.Round(image.Width * scale);
         int height = (int)MathF.Round(image.Height * scale);
-        _sprites.Draw(image, new Rectangle(left + (view.Width - width) / 2, (view.Height - height) / 2, width, height), Color.White);
+        return new Rectangle(left + (view.Width - width) / 2, (view.Height - height) / 2, width, height);
     }
 
     /// <inheritdoc/>

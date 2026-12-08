@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using Dungine.Data;
+using Dungine.Scenes;
 using Xunit;
 
 namespace Dungine.Tests;
@@ -9,29 +10,43 @@ public class GameDataTests
 {
     private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "AppData");
 
-    /// <summary>Design mode and debug mode are each on only when their own marker file is in the AppData folder.</summary>
+    /// <summary>Both modes start off, even if old marker files are in the AppData folder, and are turned on only in the session.</summary>
     [Fact]
-    public void ModeMarkersTurnOnTheirOwnModes()
+    public void ModesStartOffAndIgnoreMarkerFiles()
     {
         string folder = Path.Combine(Path.GetTempPath(), "TvhdModes-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
         {
-            using (var none = new GameData(folder))
-                Assert.False(none.DesignMode || none.DebugMode);
-
             File.WriteAllText(Path.Combine(folder, "design.mode"), "");
-            using (var design = new GameData(folder))
-                Assert.True(design.DesignMode && !design.DebugMode);
-
             File.WriteAllText(Path.Combine(folder, "debug.mode"), "");
-            using var both = new GameData(folder);
-            Assert.True(both.DesignMode && both.DebugMode);
+            using var data = new GameData(folder);
+            Assert.False(data.DesignMode || data.DebugMode);
+
+            data.DebugMode = true;
+            Assert.True(data.DebugMode && !data.DesignMode);
         }
         finally
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    /// <summary>Clicks map onto the image's pixels, so a hotspot is hit only inside its rectangle on the image's own screen area.</summary>
+    [Fact]
+    public void StudioLogoHotspotsAreFoundInImagePixels()
+    {
+        StudioLogoHotspot[] spots =
+        [
+            new(0, "skip", 100, 100, 50, 50),
+            new(1, "design", 100, 100, 50, 50),
+        ];
+        var area = new Microsoft.Xna.Framework.Rectangle(10, 20, 500, 500);
+
+        Assert.Equal("skip", StudioLogoScene.HotspotAt(spots, 0, area, 1000, 1000, new(10 + 60, 20 + 60)));
+        Assert.Equal("design", StudioLogoScene.HotspotAt(spots, 1, area, 1000, 1000, new(10 + 60, 20 + 60)));
+        Assert.Null(StudioLogoScene.HotspotAt(spots, 0, area, 1000, 1000, new(10 + 40, 20 + 60)));
+        Assert.Null(StudioLogoScene.HotspotAt(spots, 0, area, 1000, 1000, new(5, 5)));
     }
 
     /// <summary>Every settings file loads, and the images and sounds they name are there.</summary>

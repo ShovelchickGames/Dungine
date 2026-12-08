@@ -29,11 +29,11 @@ internal sealed class GameData(string root) : IDisposable
     private readonly Dictionary<string, Texture2D> _textures = [];
     private readonly Dictionary<string, SoundEffect?> _sounds = [];
 
-    /// <summary>Whether the debug marker was present when the game loaded AppData.</summary>
-    public bool DebugMode { get; } = File.Exists(Path.Combine(root, "debug.mode"));
+    /// <summary>Whether debug mode is on. Clicking the shovel head on the Shovelchick Games logo turns it on until the game exits; it is not saved.</summary>
+    public bool DebugMode { get; set; }
 
-    /// <summary>Whether the design marker (<c>design.mode</c>) was present when the game loaded AppData.</summary>
-    public bool DesignMode { get; } = File.Exists(Path.Combine(root, "design.mode"));
+    /// <summary>Whether design mode is on. Clicking the left torch on the Powered by Dungine screen turns it on until the game exits; it is not saved.</summary>
+    public bool DesignMode { get; set; }
 
     /// <summary>Resolves an AppData path for assets read directly from disk.</summary>
     /// <param name="file">The path inside AppData.</param>

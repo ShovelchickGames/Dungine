@@ -77,7 +77,7 @@ This is the first of the game's styles and only a basic interface. There is noth
 
 ## Design Mode and the map editor
 
-Design Mode is for making the dungeon's floors. The editor takes the window to 1440×920 (or what the desktop has room for) and keeps it there: it cannot be resized or made full screen until the editor is closed, which puts the window back. Create an empty file named `design.mode` in the runtime `AppData/` folder, beside `Game/` (as for [debug mode](#debug-mode)), and restart.
+Design Mode is for making the dungeon's floors. The editor takes the window to 1440×920 (or what the desktop has room for) and keeps it there: it cannot be resized or made full screen until the editor is closed, which puts the window back. Turn it on by clicking the left torch on the Powered by Dungine startup screen; it stays on until the game exits and is not saved.
 
 In the dungeon, click the upper-left corner of the view (a square of 40 design pixels) to open the **Dungeon Crawler Map Editor**. Its CLOSE button, at the top of the right-hand column, returns you to the dungeon on the same floor and square; if the floor on the grid has unsaved edits it first asks you to save, discard or cancel. Esc still asks whether to leave the dungeon.
 
@@ -110,7 +110,7 @@ The voices are Zombie and LadyLight (formant) and Rat and Bat (babble). Every se
 
 ## Debug mode
 
-Debug mode lets you change the town without waiting. Create an empty file named `debug.mode` in the runtime `AppData/` folder, beside `Game/`, and restart. For a build from source that folder is the build output, for example `src/bin/Debug/net11.0/AppData/`. A build never creates the file, and publishing never packs it.
+Debug mode lets you change the town without waiting. Turn it on by clicking the shovel head on the Shovelchick Games logo, the first startup screen. It stays on until the game exits and is not saved. (On the startup screens a plain click does nothing: click the ponytail on the first or the right-hand torch on the second to skip, or press Space, Enter or Start.)
 
 In town, click a chimney:
 
@@ -120,7 +120,7 @@ In town, click a chimney:
 | Upper-right workshop | Weather: Sunny, Windy, Rainy, Thunderstorm, None (Snow and Blizzard in Winter). |
 | Lower-left building | Season: Summer, Spring, Fall, Winter. |
 
-In the dungeon, debug mode also shows the map of the level (see [The dungeon](#the-dungeon)). Design Mode is a separate marker file; see [Design Mode and the map editor](#design-mode-and-the-map-editor). A label shows the current time and weather in town, and the chimneys pulse white. Remove the file and restart to turn debug mode off. Setting `QOTD_DIAGNOSTICS=1` before starting logs the marker path and whether debug mode is on.
+In the dungeon, debug mode also shows the map of the level (see [The dungeon](#the-dungeon)). Design Mode is turned on separately; see [Design Mode and the map editor](#design-mode-and-the-map-editor). A label shows the current time and weather in town, and the chimneys pulse white. Restart the game to turn debug mode off.
 
 ## Where things are saved
 

@@ -146,8 +146,18 @@ internal sealed record StudioIntroSettings(
 /// <param name="Images">The images shown in order, each as large as fits and centred; each slides off to the left as the next slides in from the right.</param>
 /// <param name="HoldSeconds">How long each image stays on screen.</param>
 /// <param name="SlideSeconds">How long the slide from one image to the next takes.</param>
+/// <param name="Hotspots">The places on the images that can be clicked. A click anywhere else does nothing; Space, Enter and the Start button still skip.</param>
 /// <param name="BackgroundColor">The colour that fills the rest of the screen behind every image; each image's top-left pixel when left out.</param>
-internal sealed record StudioLogoSettings(string[] Images, float HoldSeconds, float SlideSeconds, Color? BackgroundColor = null);
+internal sealed record StudioLogoSettings(string[] Images, float HoldSeconds, float SlideSeconds, StudioLogoHotspot[] Hotspots, Color? BackgroundColor = null);
+
+/// <summary>A place on one of the studio logo images that does something when it is clicked.</summary>
+/// <param name="Image">The place of the image in <c>images</c>, from 0.</param>
+/// <param name="Action"><c>skip</c> leaves the screen, <c>debug</c> turns debug mode on and <c>design</c> turns design mode on, until the game exits.</param>
+/// <param name="X">The left edge, in pixels of the image's own file.</param>
+/// <param name="Y">The top edge, in pixels of the image's own file.</param>
+/// <param name="Width">The width, in pixels of the image's own file.</param>
+/// <param name="Height">The height, in pixels of the image's own file.</param>
+internal sealed record StudioLogoHotspot(int Image, string Action, int X, int Y, int Width, int Height);
 
 /// <summary>AppData/Dungine/Dungine.json</summary>
 /// <param name="Frames">A ZIP archive of JPEG frames, named in playback order.</param>
@@ -637,9 +647,10 @@ internal sealed record MapEditorPanelText(
 /// <param name="Notes">Before the list of things noted on the cell.</param>
 /// <param name="None">When there is nothing to say, such as no teleporter.</param>
 /// <param name="Start">Before the way the party faces, in the cell where it starts.</param>
+/// <param name="Opens">Before the door a key opens: the door's cell and the side of it, or <c>None</c> if the key has no door yet.</param>
 internal sealed record MapEditorInfoText(
     string Cell, string Type, string North, string East, string South, string West, string Teleporter,
-    string Hidden, string Notes, string None, string Start);
+    string Hidden, string Notes, string None, string Start, string Opens);
 
 /// <summary>AppData/Game/Town/Town.json</summary>
 /// <param name="Art">The town image's path inside AppData.</param>

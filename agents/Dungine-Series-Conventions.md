@@ -89,7 +89,7 @@ The game is defined by [`src/AppData/`](../src/AppData/README.md); the source co
 ### Title screen, town and voices
 
 - The title screen's buttons (New Game, Load Game, Settings, Quit) are the `menuButtons` list in `Game/TitleScreen/TitleScreen.json`, laid out by `TitleButtonRow`; a button with no `action` is a placeholder. New Game uses the `Play` action, which goes to the next screen in `Game/Flow.json`.
-- The town (`TownScene`, `Town*.cs` in `src/Scenes/`) is one painted backdrop with lit and unlit art, five times of day, weather, four seasons, lanterns, chimneys, a bell and ambience. Everything placeable is in source-image pixels in `Game/Town/Town.json`; portraits are in `Town/<Building>/`. An empty `debug.mode` file in the runtime `AppData/` folder (never copied by a build, never packed) turns chimneys into controls for time of day, weather and season.
+- The town (`TownScene`, `Town*.cs` in `src/Scenes/`) is one painted backdrop with lit and unlit art, five times of day, weather, four seasons, lanterns, chimneys, a bell and ambience. Everything placeable is in source-image pixels in `Game/Town/Town.json`; portraits are in `Town/<Building>/`. Debug mode (switched on for the session by clicking the shovel head on the Shovelchick Games logo; `GameData.DebugMode`, never saved) turns chimneys into controls for time of day, weather and season.
 - Speech is made by code, never recorded. `src/Audio/` holds the babble and formant engines, `Game/Voices.json` the voices and `Game/Pronunciations.json` the dictionary; a character or mob names its `voice` and `lines` in its own file. Voices, like town visuals, must be heard and seen by the owner before they count as verified.
 
 ### Game styles and the dungeon crawler

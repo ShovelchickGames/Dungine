@@ -71,8 +71,6 @@ public class DungineGame : Game
         };
         // Found here rather than in the field, so that SDL is already running if an error box is needed.
         _data = new GameData(AppDataFolder.Locate());
-        BoardDiagnostics.Say($"Debug mode {(_data.DebugMode ? "enabled" : "disabled")}; marker: {_data.AssetPath("debug.mode")}");
-        BoardDiagnostics.Say($"Design mode {(_data.DesignMode ? "enabled" : "disabled")}; marker: {_data.AssetPath("design.mode")}");
         _settings = _data.Load<GameSettings>("Game/Game.json").Validate("Game/Game.json");
         _input = _data.Load<InputSettings>("Game/Input.json");
         _graphics = new GraphicsDeviceManager(this)

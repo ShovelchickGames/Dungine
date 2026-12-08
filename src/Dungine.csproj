@@ -46,8 +46,6 @@
   <!-- The files that define the game, copied beside a built executable. Publishing packs them instead. -->
   <ItemGroup>
     <None Update="AppData\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
-    <None Update="AppData\debug.mode" CopyToOutputDirectory="Never" />
-    <None Update="AppData\design.mode" CopyToOutputDirectory="Never" />
   </ItemGroup>
 
   <!--
@@ -60,7 +58,7 @@
       <PakStaging>$(IntermediateOutputPath)pak/</PakStaging>
     </PropertyGroup>
     <ItemGroup>
-      <PakFile Include="AppData/**/*" Exclude="AppData/Dungine/Dungine-Intro.mp4;AppData/Game/Pak.json;AppData/debug.mode;AppData/design.mode;AppData/**/*.bak;AppData/**/*.saving;AppData/**/.DS_Store" />
+      <PakFile Include="AppData/**/*" Exclude="AppData/Dungine/Dungine-Intro.mp4;AppData/Game/Pak.json;AppData/**/*.bak;AppData/**/*.saving;AppData/**/.DS_Store" />
     </ItemGroup>
     <!-- Staged afresh, so that a file since removed from AppData does not stay in the pack. -->
     <RemoveDir Directories="$(PakStaging)" />

@@ -256,6 +256,14 @@ public class MapEditorTests
         Assert.Empty(MapEditorInfo.Describe(text, editor, 24, 23, 0));
         Assert.Empty(MapEditorInfo.Describe(text, null, 24, 3, 4));
         Assert.DoesNotContain(start, line => line.Contains("GRID", StringComparison.OrdinalIgnoreCase));
+
+        var keyed = FloorEditor.From(file);
+        int ky = offset + 2, kx = across + 2;
+        Assert.True(keyed.Toggle("key", 2, 2));
+        Assert.True(keyed.Toggle("door:E", 3, 2));
+        Assert.Contains($"{words.Opens} {words.None}", MapEditorInfo.Describe(text, keyed, 24, kx, ky));
+        Assert.True(keyed.LinkKey(2, 2, 3, 2, Facing.East));
+        Assert.Contains($"{words.Opens} 4, 2 {words.West}", MapEditorInfo.Describe(text, keyed, 24, kx, ky));
     }
 
     /// <summary>The options for a cell fit the area given them, do not overlap, and give each text box a tick box of its own.</summary>

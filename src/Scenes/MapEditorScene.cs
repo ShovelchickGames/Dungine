@@ -1181,6 +1181,9 @@ internal static class MapEditorInfo
             $"{words.South} {Edge(Facing.South)}   {words.West} {Edge(Facing.West)}",
             $"{words.Teleporter} {(marks?.Partner is { } partner ? $"{partner.X}, {partner.Y}" : words.None)}",
         };
+        if (editor.KeyDoorOf(x, y) is { } keyDoor || editor.CellAt(x, y) == DungeonCell.Key)
+            lines.Add($"{words.Opens} {(editor.KeyDoorOf(x, y) is { } door ? $"{door.X}, {door.Y} {SideWord(words, door.Side)}" : words.None)}");
+
         if (editor.Start.X == x && editor.Start.Y == y)
             lines.Add($"{words.Start} {editor.Start.Facing.ToString().ToUpperInvariant()}");
 
@@ -1200,6 +1203,14 @@ internal static class MapEditorInfo
 
         return lines;
     }
+
+    private static string SideWord(MapEditorInfoText words, Facing side) => side switch
+    {
+        Facing.North => words.North,
+        Facing.East => words.East,
+        Facing.South => words.South,
+        _ => words.West,
+    };
 }
 
 /// <summary>What a widget in the options for a cell is.</summary>

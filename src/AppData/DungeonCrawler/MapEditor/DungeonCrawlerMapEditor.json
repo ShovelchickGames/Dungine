@@ -26,7 +26,8 @@
       "start": "START FACING",
       "teleporter": "TELEPORTER",
       "hidden": "HIDDEN",
-      "notes": "NOTES"
+      "notes": "NOTES",
+      "opens": "OPENS DOOR"
     },
     "refused": "NOT ALLOWED HERE",
     "keyPending": "CLICK THE DOOR THIS KEY OPENS - NEAR ITS EDGE (ESC CANCELS)",
