@@ -41,6 +41,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 ### Removed
 
 - The ten floors carried over from the first iteration.
+- The lore documents in `docs/lore/`; the folder stays, empty ([0.3.0 chapter 024](making-of/0.3.0/024-the-lore-is-removed.md)).
 - Elevators: the elevator cells on floors 1 to 9 are ordinary floor, and the `E` cell kind is gone from the floor format and the map editor ([chapter 030](making-of/0.2.3/030-no-more-elevators.md)).
 
 ### Planned, in order

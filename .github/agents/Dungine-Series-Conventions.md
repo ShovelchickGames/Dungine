@@ -29,7 +29,7 @@ To retire an iteration, when the owner asks:
 
 - Repo-wide files sit at the root: `global.json`, `nuget.config`, `.config/dotnet-tools.json`, `.gitignore` and the `.slnx` solution.
 - The game project sits directly in `src/` (no per-project subfolder), and `tests/` holds the test projects, and `tools/` holds scripts that generate assets and the programs publishing runs.
-- `docs/` holds what people read, including `lore/` and `making-of/`.
+- `docs/` holds what people read, including `making-of/`.
 - Screens are `IScene` classes in `src/Scenes/`. `src/Data/` loads `AppData`.
 
 ### Startup

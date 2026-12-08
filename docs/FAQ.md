@@ -1,5 +1,5 @@
 <!-- 261206_code -->
-<!-- 261207_documentation -->
+<!-- 261208_documentation -->
 
 # Dungine: Frequently Asked Questions
 
@@ -9,7 +9,7 @@ A game from Shovelchick Games, grown from *The Vampire and his Dog*, game 8 in i
 
 ## Who are the vampire and his dog?
 
-Not decided yet. See the [lore](lore/README.md).
+Not decided yet.
 
 ## Can I play a match?
 

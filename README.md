@@ -63,7 +63,7 @@ On 2026-12-07 the build had no warnings and all 296 tests passed (on macOS arm64
 | `src/` | The engine (C#, MonoGame) and, in `src/AppData/`, everything that defines the game as data. See the [AppData guide](src/AppData/README.md). |
 | `tests/Dungine.Tests/` | The test project. |
 | `tools/` | Scripts that generate art and the program that packs images for publishing. |
-| `docs/` | Everything people read: the [manual](docs/man/README.md), [lore](docs/lore/README.md), the [making-of](docs/making-of/README.md) diary and release notes. |
+| `docs/` | Everything people read: the [manual](docs/man/README.md), the [making-of](docs/making-of/README.md) diary and release notes. |
 | `.github/agents/` | Instructions for AI coding tools, starting with [AGENTS.md](AGENTS.md). |
 
 ## Documentation
@@ -71,5 +71,5 @@ On 2026-12-07 the build had no warnings and all 296 tests passed (on macOS arm64
 - [Manual](docs/man/README.md)
 - [Changelog](docs/CHANGELOG.md) and release notes for [0.3](docs/rn/rn0.3.md) and [0.2](docs/rn/rn0.2.md)
 - [Roadmap](docs/ROADMAP.md), [Known issues](docs/KNOWN-ISSUES.md), [FAQ](docs/FAQ.md) and [Troubleshooting](docs/TROUBLESHOOTING.md)
-- [Lore](docs/lore/README.md) and the [making-of](docs/making-of/README.md)
+- [Making-of](docs/making-of/README.md)
 - [Notices](docs/NOTICES.md) and the [Apache 2.0 license](LICENSE)
