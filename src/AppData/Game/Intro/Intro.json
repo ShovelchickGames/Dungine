@@ -1,7 +1,6 @@
 {
   "script": "DungeonCrawler/Town/Intro/Narrator.md",
   "font": "Game/Fonts/UiFont.json",
-  "title": "Dudeburg",
   "skipText": "[SKIP]",
   "backgroundColor": "#13110F",
   "textColor": "#F0EADB",
@@ -10,5 +9,6 @@
   "pronunciations": "Game/Intro/Pronunciations.json",
   "paragraphPauseSeconds": 0.6,
   "eastWatercolor": "DungeonCrawler/Town/Intro/Dudeburg-East-Watercolor.jpg",
+  "wellWatercolor": "DungeonCrawler/Town/Intro/Dudeburg-Well-Watercolor.jpg",
   "watercolorFadeSeconds": 4
 }

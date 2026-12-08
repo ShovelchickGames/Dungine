@@ -23,6 +23,7 @@ internal sealed class DudeburgIntroScene : IScene
     private readonly SpriteBatch _sprites;
     private readonly UiFont _font;
     private readonly Texture2D _eastWatercolor;
+    private readonly Texture2D _wellWatercolor;
     private readonly Chapter[] _chapters;
     private readonly int _sampleRate;
     private SoundEffect? _generatedSound;
@@ -47,6 +48,7 @@ internal sealed class DudeburgIntroScene : IScene
         Lexicon lexicon = LoadLexicon(data, _settings.Pronunciations);
         _sampleRate = voices.SampleRate;
         _eastWatercolor = data.LoadTexture(device, _settings.EastWatercolor);
+        _wellWatercolor = data.LoadTexture(device, _settings.WellWatercolor);
         _font = new UiFont(device, data, _settings.Font);
         _sprites = new SpriteBatch(device);
         _chapters = [.. story.Select(text => new Chapter(text, Task.Run(() => RenderNarration(text, narrator, voices, lexicon, _settings.ParagraphPauseSeconds))))];
@@ -172,7 +174,8 @@ internal sealed class DudeburgIntroScene : IScene
         float size = view.Height * 0.032f;
         int width = (int)MathF.Ceiling(_font.Width(_settings.SkipText, size) + size);
         int height = (int)MathF.Ceiling(size * 1.6f);
-        return new Rectangle((view.Width - width) / 2, (int)(view.Height * 0.96f) - height, width, height);
+        int center = (int)(view.Width * (_chapter == 0 ? 0.265f : 0.735f));
+        return new Rectangle(center - width / 2, (int)(view.Height * 0.96f) - height, width, height);
     }
 
     /// <inheritdoc/>
@@ -186,24 +189,25 @@ internal sealed class DudeburgIntroScene : IScene
         float height = view.Height;
         float size = height * 0.038f;
         float columnWidth = width * 0.39f;
-        float scrollTop = height * 0.24f;
+        float scrollTop = height * 0.08f;
         float scrollBottom = height * 0.86f;
         _device.Clear(_settings.BackgroundColor);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
         _font.SetTransform(Matrix.Identity);
-        _font.DrawMiddle(_sprites, _settings.Title, new Vector2(width / 2, height * 0.10f),
-            height * 0.068f, _settings.HeadingColor, width * 0.9f);
 
         for (int i = 0; i < Headings.Length; i++)
         {
             float x = width * (i == 0 ? 0.07f : 0.54f);
-            if (i == 1 && _chapter == 0)
+            if (i != _chapter)
             {
-                DrawEastWatercolor(x, scrollTop, columnWidth, scrollBottom - scrollTop);
+                int split = view.Width / 2;
+                var column = new Rectangle(i == 0 ? 0 : split, 0,
+                    i == 0 ? split : view.Width - split, view.Height);
+                DrawWatercolor(_chapter == 0 ? _eastWatercolor : _wellWatercolor, column);
                 continue;
             }
 
-            if (i == _chapter && _duration > 0)
+            if (_duration > 0)
                 DrawChapter(_chapters[i], x, columnWidth, size, scrollTop, scrollBottom);
         }
 
@@ -213,21 +217,21 @@ internal sealed class DudeburgIntroScene : IScene
         _sprites.End();
     }
 
-    /// <summary>Fits the watercolor inside the right column and fades it with Part One's playback clock.</summary>
-    private void DrawEastWatercolor(float x, float y, float width, float height)
+    /// <summary>Fills the window height, cropping the illustration at the sides of a narrow column.</summary>
+    private void DrawWatercolor(Texture2D watercolor, Rectangle column)
     {
-        if (_duration <= 0)
+        if (_duration <= 0 || column.Width <= 0)
             return;
 
         float fade = (float)Math.Min(_settings.WatercolorFadeSeconds, _duration / 2);
         float opacity = MathHelper.SmoothStep(0, 1,
             Math.Clamp((float)Math.Min(_elapsed, _duration - _elapsed) / fade, 0, 1));
-        float scale = Math.Min(width / _eastWatercolor.Width, height / _eastWatercolor.Height);
-        int artWidth = (int)MathF.Round(_eastWatercolor.Width * scale);
-        int artHeight = (int)MathF.Round(_eastWatercolor.Height * scale);
-        var bounds = new Rectangle((int)(x + (width - artWidth) / 2), (int)(y + (height - artHeight) / 2),
-            artWidth, artHeight);
-        _sprites.Draw(_eastWatercolor, bounds, Color.White * opacity);
+        float scale = (float)column.Height / watercolor.Height;
+        int sourceWidth = Math.Clamp((int)MathF.Round(column.Width / scale), 1, watercolor.Width);
+        var source = new Rectangle((watercolor.Width - sourceWidth) / 2, 0, sourceWidth, watercolor.Height);
+        int width = Math.Clamp((int)MathF.Round(sourceWidth * scale), 1, column.Width);
+        var bounds = new Rectangle(column.X + (column.Width - width) / 2, 0, width, column.Height);
+        _sprites.Draw(watercolor, bounds, source, Color.White * opacity);
     }
 
     /// <summary>Draws the active column, fading each line at the top and bottom of the scroll area.</summary>
@@ -274,9 +278,9 @@ internal sealed class DudeburgIntroScene : IScene
     }
 
     /// <summary>Defines the intro's source, styling and speech settings.</summary>
-    private sealed record IntroSettings(string Script, string Font, string Title, string SkipText,
+    private sealed record IntroSettings(string Script, string Font, string SkipText,
         Color BackgroundColor, Color TextColor, Color HeadingColor, string Voice, string Pronunciations,
-        float ParagraphPauseSeconds, string EastWatercolor, float WatercolorFadeSeconds);
+        float ParagraphPauseSeconds, string EastWatercolor, string WellWatercolor, float WatercolorFadeSeconds);
 
     /// <summary>Holds a chapter's script, prepared speech and wrapped display lines.</summary>
     private sealed class Chapter(string text, Task<byte[]> narration)

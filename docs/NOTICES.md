@@ -17,7 +17,7 @@ Check each package's own license before redistributing; the table is a summary, 
 
 ## Fonts
 
-Emberkeep Sans is used under the SIL Open Font License; its text is in `src/AppData/Game/Fonts/EmberkeepSans-OFL.txt`. The licenses of the three Veilthorn display fonts in the same folder are not recorded in the repository and should be confirmed by the owner.
+Emberkeep Sans is used under the SIL Open Font License; its text is in `src/AppData/Game/Fonts/EmberkeepSans-OFL.txt`. The three Veilthorn display fonts in the same folder are derived from Emberkeep Sans Bold, and their font files name the same license, the SIL Open Font License, Version 1.1.
 
 ## Content
 

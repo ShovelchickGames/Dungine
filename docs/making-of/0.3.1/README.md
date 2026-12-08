@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 013.
+Numbering starts at 001 for each version. The next free number is 015.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -33,3 +33,5 @@ Numbering starts at 001 for each version. The next free number is 013.
 | 010 | 2026-12-08 | [Headings are not narrated](010-headings-are-not-narrated.md) | Only the body text of a narrated file is used, whatever headings it holds. |
 | 011 | 2026-12-08 | [Headings are not displayed](011-headings-are-not-displayed.md) | The “One” and “Two” column labels leave the intro. |
 | 012 | 2026-12-08 | [Brighter washes for eastern Dudeburg](012-dudeburg-brighter-watercolor.md) | The intro painting gets wider strokes and a brighter palette. |
+| 013 | 2026-12-08 | [Mist at the Dudeburg well](013-dudeburg-well-watercolor.md) | A watercolor of the well accompanies Part Two. |
+| 014 | 2026-12-08 | [Fog across the square](014-dudeburg-full-height-watercolors.md) | The mist engulfs the square and both intro paintings fill their side vertically. |
