@@ -28,6 +28,7 @@ internal sealed class DungeonScene : IScene
     private readonly GameData _data;
     private readonly Func<IScene> _leave;
     private bool _leaving;
+    private string? _asks;
     private readonly Func<IScene>? _openEditor;
     private DungeonFloor _floor;
     private int _floorNumber;
@@ -44,7 +45,7 @@ internal sealed class DungeonScene : IScene
     private Rectangle _drawnArea;
     private VertexPositionColorTexture[] _viewTriangles = [];
     private readonly List<(Texture2D? Texture, int Start, int Count)> _viewBatches = [];
-    private readonly Texture2D _stone;
+    private readonly Texture2D[] _stone;
     private readonly Texture2D[] _torchFrames;
     private readonly Dictionary<DungeonDoorStyle, Texture2D> _doors;
     private readonly Texture2D _glow;
@@ -136,7 +137,10 @@ internal sealed class DungeonScene : IScene
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
         _font = new UiFont(device, data, _settings.Font);
-        _stone = data.LoadMippedTexture(device, _settings.View.StoneTexture);
+        Texture2D primaryStone = data.LoadMippedTexture(device, _settings.View.StoneTexture);
+        _stone = _settings.View.StoneVariants is { } variants
+            ? [primaryStone, .. variants.Select(file => data.LoadMippedTexture(device, file))]
+            : [primaryStone, primaryStone, primaryStone, primaryStone];
         // The torch's flame in every height and lean it flickers through; the view picks one for each torch each moment.
         _torchFrames = new Texture2D[FlameSteps * FlameSteps];
         for (int rise = 0; rise < FlameSteps; rise++)
@@ -164,7 +168,7 @@ internal sealed class DungeonScene : IScene
         _effect = new BasicEffect(device)
         {
             VertexColorEnabled = true,
-            Texture = _stone,
+            Texture = _stone[0],
             FogColor = _settings.View.FogColor.ToVector3(),
             FogStart = _settings.View.NearDistance,
             FogEnd = _settings.View.NearDistance + _settings.View.Depth,
@@ -262,6 +266,18 @@ internal sealed class DungeonScene : IScene
     /// <inheritdoc/>
     public bool ResizableWindow => true;
 
+    /// <inheritdoc/>
+    public string? TakeQuestion()
+    {
+        string? asked = _asks;
+        _asks = null;
+        return asked;
+    }
+
+    /// <summary>The party has said it will return to town.</summary>
+    /// <param name="question">The question answered yes.</param>
+    public void Confirmed(string question) => _leaving = question == _settings.EntranceQuestion;
+
     /// <summary>The floor the party is on and where, so a new screen can pick up from here.</summary>
     public (int Floor, DungeonPosition Position) Where => (_floorNumber, _position);
 
@@ -305,6 +321,7 @@ internal sealed class DungeonScene : IScene
     private void Move(DungeonMove move)
     {
         DungeonPosition before = _position;
+        int floorBefore = _floorNumber;
         (DungeonPosition next, bool blocked) = _position.Apply(_floor, move, TakenKeys);
         _position = next;
         if (blocked)
@@ -321,6 +338,9 @@ internal sealed class DungeonScene : IScene
                 Say(_settings.Text.KeyTaken);
             if (_floor.MessageAt(_position.X, _position.Y) is { Length: > 0 } message)
                 Say(message);
+            // Arriving by a stair is not walking back onto the entrance.
+            if (_floorNumber == floorBefore && _floor.OffersExit(_position.X, _position.Y))
+                _asks = _settings.EntranceQuestion;
         }
     }
 
@@ -459,10 +479,10 @@ internal sealed class DungeonScene : IScene
             _device.BlendState = texture == _glow ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
                 : texture is not null && _doors.ContainsValue(texture) ? BlendState.AlphaBlend : BlendState.Opaque;
             bool textured = texture is not null;
-            _effect.Texture = texture ?? _stone;
+            _effect.Texture = texture ?? _stone[0];
             _effect.TextureEnabled = textured;
             _effect.FogEnabled = textured;
-            _device.SamplerStates[0] = texture == _stone ? SamplerState.AnisotropicWrap : SamplerState.LinearClamp;
+            _device.SamplerStates[0] = Array.IndexOf(_stone, texture) >= 0 ? SamplerState.AnisotropicWrap : SamplerState.LinearClamp;
             foreach (EffectPass pass in _effect.CurrentTechnique.Passes)
             {
                 pass.Apply();
@@ -484,14 +504,15 @@ internal sealed class DungeonScene : IScene
         float focalLength = area.Height * settings.NearDistance;
         float wave = MathF.Sin(MathHelper.TwoPi * (float)(_time % _exitSign.SwingSeconds) / _exitSign.SwingSeconds);
         float swing = wave * MathHelper.ToRadians(_exitSign.SwingDegrees);
+        float spin = _exitSign.SpinSeconds > 0 ? MathHelper.TwoPi * (float)(_time % _exitSign.SpinSeconds) / _exitSign.SpinSeconds : 0;
         foreach (DungeonFace face in DungeonViewGeometry.Build(_floor, _position, area, settings.Depth, settings.NearDistance,
-            TakenKeys, _exitSign.LightRadius, swing))
+            TakenKeys, _exitSign.LightRadius, swing, spin, _exitSign.UnlitBrightness))
         {
             Vector2[] corners = face.Corners;
             // A board is painted with its own picture; walls share the stone; the rest is flat colour.
             Texture2D? texture = face.Kind switch
             {
-                DungeonFaceKind.Front or DungeonFaceKind.Side => _stone,
+                DungeonFaceKind.Front or DungeonFaceKind.Side => _stone[face.WallStyle],
                 DungeonFaceKind.Door or DungeonFaceKind.SideDoor => _doors[face.DoorStyle],
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
                 DungeonFaceKind.Torch or DungeonFaceKind.TorchSide when face.Sign is { } torch => FlameOf(torch),
@@ -524,7 +545,7 @@ internal sealed class DungeonScene : IScene
                 depths = exit.Depths;
                 endU = exit.EndU;
                 surface = new Color(surface.ToVector3() * exit.Brightness);
-                _exitAnimated = _exitSign.SwingDegrees > 0;
+                _exitAnimated = _exitSign.SwingDegrees > 0 || _exitSign.SpinSeconds > 0;
             }
             else
             {

@@ -239,6 +239,31 @@ internal sealed class FloorEditor
     /// <summary>Where the party starts.</summary>
     public DungeonStart Start => _start;
 
+    /// <summary>Says whether a setting of the entrance is on.</summary>
+    /// <param name="setting">The setting.</param>
+    /// <returns><see langword="true"/> if it is.</returns>
+    public bool IsOn(EntranceSetting setting) => setting switch
+    {
+        EntranceSetting.AllowExit => _start.AllowExit,
+        EntranceSetting.ExitSign => _start.ExitSign,
+        EntranceSetting.ExitSignLit => _start.ExitSignLit,
+        _ => _start.ExitSignSwing,
+    };
+
+    /// <summary>Turns a setting of the entrance on or off. The settings stay with the entrance when it moves.</summary>
+    /// <param name="setting">The setting.</param>
+    public void Toggle(EntranceSetting setting)
+    {
+        bool on = !IsOn(setting);
+        _start = setting switch
+        {
+            EntranceSetting.AllowExit => _start with { AllowExit = on },
+            EntranceSetting.ExitSign => _start with { ExitSign = on },
+            EntranceSetting.ExitSignLit => _start with { ExitSignLit = on },
+            _ => _start with { ExitSignSwing = on },
+        };
+    }
+
     /// <summary>Says whether a cell is on the floor.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
@@ -481,7 +506,7 @@ internal sealed class FloorEditor
     /// <returns><see langword="true"/> if <see cref="Clear"/> would change nothing.</returns>
     public bool IsBlank(int x, int y) => !InFloor(x, y)
         || CellAt(x, y) == DungeonCell.Floor && (MarksAt(x, y)?.IsEmpty ?? true)
-        && Enum.GetValues<Facing>().All(side => _map[EdgeRow(y, side)][EdgeColumn(x, side)] == BlankEdge(x, y, side) && !IsHidden(x, y, side));
+        && Enum.GetValues<Facing>().All(side => EdgeAt(x, y, side) == DungeonFloorFile.Edges[BlankEdge(x, y, side)] && !IsHidden(x, y, side));
 
     /// <summary>
     /// Removes everything from a square: what it is, its marks and teleporter, and the doors and walls on its sides, which
@@ -500,7 +525,7 @@ internal sealed class FloorEditor
         foreach (Facing side in Enum.GetValues<Facing>())
         {
             char blank = BlankEdge(x, y, side);
-            if (_map[EdgeRow(y, side)][EdgeColumn(x, side)] == blank && !IsHidden(x, y, side))
+            if (EdgeAt(x, y, side) == DungeonFloorFile.Edges[blank] && !IsHidden(x, y, side))
                 continue;
 
             _map[EdgeRow(y, side)][EdgeColumn(x, side)] = blank;
@@ -514,6 +539,14 @@ internal sealed class FloorEditor
     {
         (int nextX, int nextY) = new DungeonPosition(x, y, side).Relative(1, 0);
         return !InFloor(nextX, nextY) || CellAt(nextX, nextY) == DungeonCell.Rock ? WallEdge : OpenEdge;
+    }
+
+    /// <summary>Keeps the wall styles assigned when the floor was written successfully.</summary>
+    /// <param name="saved">The saved floor, whose map now includes wall style characters.</param>
+    internal void AcceptSavedMap(DungeonFloorFile saved)
+    {
+        for (int row = 0; row < _map.Length; row++)
+            saved.Map[row].CopyTo(0, _map[row], 0, _map[row].Length);
     }
 
     /// <summary>Writes the floor, with its edits, as a floor file.</summary>
@@ -670,7 +703,8 @@ internal sealed class FloorEditor
             SetCell(x, y, DungeonCell.Rock);
             foreach (Facing side in Enum.GetValues<Facing>())
             {
-                _map[EdgeRow(y, side)][EdgeColumn(x, side)] = WallEdge;
+                if (EdgeAt(x, y, side) != DungeonEdge.Wall)
+                    _map[EdgeRow(y, side)][EdgeColumn(x, side)] = WallEdge;
                 _hidden.Remove(Mark(x, y, side));
                 UnlinkDoor(Mark(x, y, side));
             }

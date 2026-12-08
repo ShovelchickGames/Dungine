@@ -179,8 +179,20 @@ public class MapEditorTests
                 Assert.False(parts[i].Intersects(parts[j]), $"part {i} overlaps part {j}");
 
         int left = MapEditorLayout.Grid(width, height).Right + 21;
-        DoorOptionsLayout door = MapEditorLayout.DoorOptions(width, height, left, 22, 21);
+        (Rectangle title, Rectangle rule, Rectangle body) = MapEditorLayout.RightColumn(width, height, left, 0.028f);
+        Assert.True(title.Bottom < rule.Y && rule.Bottom < body.Y && body.Right <= width && body.Bottom <= height);
+        Assert.All(MapEditorLayout.EntranceBoxes(body, 21), box => Assert.True(body.Contains(box)));
+
+        DoorOptionsLayout door = MapEditorLayout.DoorOptions(body, 22, 36, 4);
         Assert.Equal(4, door.Boxes.Length);
+        // North over the middle, west and east side by side, south under the middle.
+        Rectangle north = door.Boxes[0], east = door.Boxes[1], south = door.Boxes[2], west = door.Boxes[3];
+        Assert.True(north.Bottom < west.Y && west.Bottom < south.Y);
+        Assert.Equal(west.Y, east.Y);
+        Assert.Equal(4, east.X - west.Right);
+        Assert.Equal(north.X, south.X);
+        Assert.True(north.Center.X > west.Center.X && north.Center.X < east.Center.X);
+        Assert.True(body.Contains(door.Area));
         Assert.True(door.Area.X > left && door.Area.Right <= width);
         Assert.All(door.Boxes, box => Assert.True(door.Area.Contains(box) && box.Bottom < door.Line.Y));
         Assert.Equal(3, door.Styles.Length);
@@ -305,7 +317,7 @@ public class MapEditorTests
         using var data = new GameData(AppData);
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
         Rectangle area = MapEditorLayout.OptionsArea(width, height, settings.FloorRowFraction);
-        (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.CompassPerRow, IconSideAt(width, height, settings), settings.CompassBoxSide, settings.CompassBoxGap);
+        (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.CompassPerRow, IconSideAt(width, height, settings), settings.CompassBoxSide, settings.CompassBoxGap, settings.VisibleDoorIconSide);
 
         Assert.True(rowHeight >= 12, $"a line of the options is only {rowHeight} pixels high");
         Assert.True(area.Right < MapEditorLayout.Grid(width, height).X && area.Bottom <= height && area.Width > 150);
@@ -334,7 +346,11 @@ public class MapEditorTests
         });
         // Every icon is as big as a grid cell, and every compass box has the smaller size from the settings.
         int cellSide = IconSideAt(width, height, settings);
-        Assert.All(widgets.Where(widget => widget.Kind == PanelWidgetKind.Icon), widget => Assert.Equal(new Point(cellSide, cellSide), widget.Area.Size));
+        Assert.All(widgets.Where(widget => widget.Kind == PanelWidgetKind.Icon && widget.Compass != FloorOptions.VisibleDoor),
+            widget => Assert.Equal(new Point(cellSide, cellSide), widget.Area.Size));
+        // The visible two-way door is a bigger icon with no tick boxes of its own.
+        Assert.Equal(new Point(48, 48), widgets.Single(widget => widget.Compass == FloorOptions.VisibleDoor).Area.Size);
+        Assert.DoesNotContain(widgets, widget => widget.Option.StartsWith(FloorOptions.VisibleDoor + ":"));
         PanelWidget[] lights = [.. widgets.Where(widget => widget.Option.StartsWith(FloorOptions.LightSource + ":"))];
         Assert.Equal(4, lights.Length);
         Assert.All(lights, widget => Assert.Equal(new Point(settings.CompassBoxSide, settings.CompassBoxSide), widget.Area.Size));
@@ -342,7 +358,7 @@ public class MapEditorTests
         string[] together = [FloorOptions.Pit, FloorOptions.Chute, FloorOptions.RotatorClockwise, FloorOptions.RotatorCounterClockwise];
         Assert.Single(widgets.Where(widget => together.Contains(widget.Option)).Select(widget => widget.Area.Y).Distinct());
         // Each compass has its north box above its icon's column, south below, west left and east right.
-        Assert.All([FloorOptions.VisibleDoor, FloorOptions.HiddenDoor, FloorOptions.VisibleOneWay, FloorOptions.HiddenOneWay, FloorOptions.LightSource], kind =>
+        Assert.All([FloorOptions.HiddenDoor, FloorOptions.VisibleOneWay, FloorOptions.HiddenOneWay, FloorOptions.LightSource], kind =>
         {
             Rectangle Side(Facing side) => widgets.Single(widget => widget.Option == FloorOptions.ForSide(kind, side)).Area;
             Rectangle north = Side(Facing.North), east = Side(Facing.East), south = Side(Facing.South), west = Side(Facing.West);
@@ -367,7 +383,7 @@ public class MapEditorTests
     {
         using var data = new GameData(AppData);
         MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
-        (List<PanelWidget> widgets, _) = MapEditorLayout.PanelWidgets(new Rectangle(0, 0, 236, 616), settings.CompassPerRow, 32, settings.CompassBoxSide, settings.CompassBoxGap);
+        (List<PanelWidget> widgets, _) = MapEditorLayout.PanelWidgets(new Rectangle(0, 0, 236, 616), settings.CompassPerRow, 32, settings.CompassBoxSide, settings.CompassBoxGap, settings.VisibleDoorIconSide);
         Rectangle Of(string option) => widgets.Single(widget => widget.Option == option).Area;
 
         foreach ((string kind, string stairs) in new[] { (FloorOptions.HiddenDoor, FloorOptions.StairsUp), (FloorOptions.HiddenOneWay, FloorOptions.StairsDown) })

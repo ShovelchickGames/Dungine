@@ -15,6 +15,7 @@
     "leaveTown": { "message": "Leave town and return to the title screen?", "confirm": "Leave town", "cancel": "Stay", "onConfirm": "ReturnToTitle" },
     "forfeit": { "message": "Forfeit the match and return to the title screen?", "confirm": "Forfeit", "cancel": "Keep playing", "onConfirm": "ReturnToTitle" },
     "leaveDungeon": { "message": "Leave the dungeon and return to the title screen?", "confirm": "Leave", "cancel": "Stay", "onConfirm": "ReturnToTitle" },
+    "returnToTown": { "message": "Return to town?", "confirm": "Return", "cancel": "Stay", "onConfirm": "TellScene" },
     "exit": { "message": "Exit the game?", "confirm": "Exit", "cancel": "Stay", "onConfirm": "ExitGame" }
   }
 }

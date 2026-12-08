@@ -108,7 +108,9 @@ internal enum DialogAction
     /// <summary>The game ends.</summary>
     ExitGame,
     /// <summary>The match is given up and the title screen comes back.</summary>
-    ReturnToTitle
+    ReturnToTitle,
+    /// <summary>The screen that asked is told, and acts itself (see <c>IScene.Confirmed</c>).</summary>
+    TellScene
 }
 
 /// <summary>One question's words.</summary>
@@ -241,6 +243,7 @@ internal sealed record PlaceholderSettings(
 /// <summary>AppData/DungeonCrawler/UI/DungeonCrawlerUI.json: the dungeon crawler's screen. Positions and sizes are in design pixels.</summary>
 /// <param name="Floor">The floor file the party starts on.</param>
 /// <param name="BlankFloor">The floor made if floor 1's file is the one to start on and is not there.</param>
+/// <param name="EntranceQuestion">The question in Game/Dialog.json asked on walking back onto an entrance that allows leaving.</param>
 /// <param name="Question">The question in Game/Dialog.json that Esc and the window's Close button ask here.</param>
 /// <param name="DesignWidth">The width of the area the positions are written for, which scales to the window.</param>
 /// <param name="DesignHeight">The height of that area.</param>
@@ -261,7 +264,7 @@ internal sealed record DungeonSettings(
     string Floor, BlankFloorSettings BlankFloor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
     Color PanelColor, Color PanelBorderColor, Color TextColor, Color DimTextColor, DungeonViewSettings View,
     DungeonLogSettings Log, DungeonPartySettings Party, DungeonCompassSettings Compass, DungeonDebugMapSettings DebugMap,
-    DungeonText Text, DungeonKeys Keys)
+    DungeonText Text, DungeonKeys Keys, string EntranceQuestion)
 {
     /// <summary>Checks the sizes and counts that the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -275,6 +278,9 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: the view needs a size above 0 and a \"depth\" from 1 to 8.");
         if (View.NearDistance is <= 0 or > 1 || View.SideShadeFraction is < 0 or > 1)
             throw new InvalidDataException($"{file}: \"nearDistance\" must be above 0 and at most 1, and \"sideShadeFraction\" from 0 to 1.");
+        if (View.StoneVariants is { } variants && (variants.Length != DungeonFloorFile.WallStyleCount - 1
+            || variants.Any(string.IsNullOrWhiteSpace)))
+            throw new InvalidDataException($"{file}: stoneVariants must name three wall images in B, C, D order.");
         if (string.IsNullOrWhiteSpace(View.StoneTexture))
             throw new InvalidDataException($"{file}: \"stoneTexture\" must name the wall image.");
         if (string.IsNullOrWhiteSpace(View.OakDoorTexture) || string.IsNullOrWhiteSpace(View.SteelDoorTexture))
@@ -282,8 +288,9 @@ internal sealed record DungeonSettings(
         if (View.ExitSign is { } exitSign && (string.IsNullOrWhiteSpace(exitSign.Text)
             || !float.IsFinite(exitSign.LightRadius) || exitSign.LightRadius <= 0
             || !float.IsFinite(exitSign.SwingDegrees) || exitSign.SwingDegrees is < 0 or > 20
-            || !float.IsFinite(exitSign.SwingSeconds) || exitSign.SwingSeconds <= 0))
-            throw new InvalidDataException($"{file}: exitSign needs text, positive lightRadius and swingSeconds, and swingDegrees from 0 to 20.");
+            || !float.IsFinite(exitSign.SwingSeconds) || exitSign.SwingSeconds <= 0
+            || !float.IsFinite(exitSign.SpinSeconds) || exitSign.SpinSeconds < 0 || exitSign.UnlitBrightness is not (>= 0 and <= 1)))
+            throw new InvalidDataException($"{file}: exitSign needs text, positive lightRadius and swingSeconds, and swingDegrees from 0 to 20, spinSeconds of 0 or more and unlitBrightness from 0 to 1.");
         if (View.EditorCorner < 1)
             throw new InvalidDataException($"{file}: \"editorCorner\" must be above 0.");
         if (string.IsNullOrWhiteSpace(BlankFloor.Name) || BlankFloor.Width < 1 || BlankFloor.Height < 1)
@@ -348,12 +355,13 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="OakDoorTexture">The rectangular oak door sprite path inside AppData.</param>
 /// <param name="SteelDoorTexture">The steel plate door sprite path inside AppData.</param>
 /// <param name="ExitSign">The appearance and animation of the illuminated exit marker.</param>
+/// <param name="StoneVariants">Additional wall texture paths in B, C, D order.</param>
 internal sealed record DungeonViewSettings(
     int X, int Y, int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
     string OakDoorTexture = "DungeonCrawler/Asset/OakDoor.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor.png",
-    DungeonExitSignSettings? ExitSign = null)
+    DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null)
 {
     /// <summary>The view's area.</summary>
     public Rectangle Bounds => new(X, Y, Width, Height);
@@ -367,8 +375,11 @@ internal sealed record DungeonViewSettings(
 /// <param name="LightRadius">How many cells the light travels before fading out.</param>
 /// <param name="SwingDegrees">The pendulum's maximum tilt in degrees.</param>
 /// <param name="SwingSeconds">The duration of one swing cycle in seconds.</param>
+/// <param name="SpinSeconds">How long the lettering takes to go once round the light; 0 holds it still.</param>
+/// <param name="UnlitBrightness">How bright a sign that is not lit is drawn, from 0 to 1.</param>
 internal sealed record DungeonExitSignSettings(
-    string Text, Color BodyColor, Color TextColor, Color LightColor, float LightRadius, float SwingDegrees, float SwingSeconds)
+    string Text, Color BodyColor, Color TextColor, Color LightColor, float LightRadius, float SwingDegrees, float SwingSeconds,
+    float SpinSeconds = 6, float UnlitBrightness = 0.45f)
 {
     /// <summary>The exit sign used by older UI settings that have no explicit sign configuration.</summary>
     public static DungeonExitSignSettings Default { get; } =
@@ -494,7 +505,7 @@ internal sealed record DungeonKeys(
 /// <param name="Text">The words on the screen.</param>
 /// <param name="ButtonTextFraction">The size of the words on a question box's button as a part of its height.</param>
 /// <param name="LabelTextFraction">The size of the message above the buttons as a part of the window's height.</param>
-/// <param name="InfoTextFraction">The size of the cell tooltip's small text as a part of the window's height.</param>
+/// <param name="InfoTextFraction">The size of the tooltips' small text as a part of the window's height.</param>
 /// <param name="FloorRowFraction">The height of the floor bar's controls, the Close button and one line of the floor list as a part of the window's height.</param>
 /// <param name="ControlFont">The font settings file for the words on the floor bar, its list and the Close button.</param>
 /// <param name="ControlTextFraction">The size of those words as a part of a control's height.</param>
@@ -514,6 +525,10 @@ internal sealed record DungeonKeys(
 /// <param name="ColumnLineColor">The lines that part the grid and its numbers from the columns either side.</param>
 /// <param name="ColumnLineWidth">The width in pixels of those lines.</param>
 /// <param name="PaintOptions">The options that, once picked, are painted by dragging over the grid.</param>
+/// <param name="ComponentsTextFraction">The size of the right column's heading as a part of the window's height.</param>
+/// <param name="VisibleDoorIconSide">The side in pixels of the visible two-way door's icon in the left column.</param>
+/// <param name="DoorSideBoxSide">The side in pixels of the N, E, S and W buttons in the right column.</param>
+/// <param name="DoorSideBoxGap">The space in pixels between those buttons.</param>
 /// <param name="FloorScrollBarFraction">The width of the floor drop-down list's scroll bar as a part of the window's height.</param>
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
@@ -523,7 +538,9 @@ internal sealed record DungeonKeys(
 /// <param name="GridLineColor">The lines between the grid's cells.</param>
 /// <param name="Art">How cells and edges are drawn.</param>
 /// <param name="HoverColor">The outline of the cell under the pointer, and a button or chooser line under it.</param>
-/// <param name="SelectedColor">The outline of the selected cell, whose options show on the right.</param>
+/// <param name="GlowColor">The light that circles the selected cell and the options that are set.</param>
+/// <param name="GlowWidth">The width in pixels of that light's core.</param>
+/// <param name="GlowSeconds">How long the light takes to go once round.</param>
 /// <param name="CheckColor">The fill of a ticked box.</param>
 /// <param name="TextBoxColor">A text box.</param>
 /// <param name="FocusColor">The text box being typed in.</param>
@@ -551,14 +568,15 @@ internal sealed record MapEditorSettings(
     float ButtonTextFraction, float LabelTextFraction,
     float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float PromptWidthFraction, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
-    Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
+    Color HoverColor, Color GlowColor, int GlowWidth, float GlowSeconds, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
     Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color RightColumnColor, Color LeftColumnTextColor,
     Color TooltipColor, Color TooltipTextColor, Color IconOutlineColor, int IconBorderWidth, int CompassBoxSide, int CompassBoxGap, int CompassPerRow,
     int GridNumberMargin, float GridNumberTextFraction, Color GridNumberColor, int ZoomMinCells, int ZoomStepCells,
     string ControlFont, float ControlTextFraction, Color ControlColor, Color ControlHoverColor, Color ControlSelectedColor,
     Color ControlTextColor, Color ControlScrollColor, Color DisabledColor, Color DisabledTextColor, Color ReadyColor,
     Color ReadyHoverColor, Color ReadyTextColor, Color MiniMapViewColor, int MiniMapViewWidth,
-    float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth, string[] PaintOptions)
+    float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth, string[] PaintOptions,
+    float ComponentsTextFraction, int VisibleDoorIconSide, int DoorSideBoxSide, int DoorSideBoxGap)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -566,8 +584,11 @@ internal sealed record MapEditorSettings(
     /// <exception cref="InvalidDataException">A count or fraction is out of range.</exception>
     public MapEditorSettings Validate(string file)
     {
-        if (Text.Sides.Length != 4)
-            throw new InvalidDataException($"{file}: \"sides\" needs the four letters north, east, south and west.");
+        if (Text.Sides.Length != 4 || Text.EntranceOptions.Length != 4)
+            throw new InvalidDataException($"{file}: \"sides\" and \"entranceOptions\" each need four entries.");
+        if (GlowWidth is < 1 or > 8 || GlowSeconds <= 0 || ComponentsTextFraction is <= 0 or > 0.1f
+            || VisibleDoorIconSide is < 16 or > 64 || DoorSideBoxSide is < 16 or > 64 || DoorSideBoxGap is < 0 or > 12)
+            throw new InvalidDataException($"{file}: a glow, component or door box setting is out of range.");
         if (ColumnLineWidth is < 0 or > 20)
             throw new InvalidDataException($"{file}: \"columnLineWidth\" must be from 0 to 20.");
         if (ZoomMinCells < 1 || ZoomStepCells < 1)
@@ -679,10 +700,12 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Panel">The words of the options for the selected cell.</param>
 /// <param name="Prompt">The words of the questions asked before something is lost.</param>
 /// <param name="Tooltips">The words that appear by the pointer over each icon of the options, by the icon's key (see <c>PanelIcon</c>).</param>
+/// <param name="Components">The heading of the right column.</param>
+/// <param name="EntranceOptions">The tick boxes of the entrance, in the order of <c>EntranceSetting</c>.</param>
 internal sealed record MapEditorText(
     string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
     string SaveFailed, string Refused, string NoSide, string[] Sides, string KeyPending, string NotADoor, string TeleporterPending, string Floor, string FloorLimit, string Floors, string Insert, string Remove, MapEditorInfoText Info,
-    MapEditorPanelText Panel, MapEditorPromptText Prompt, Dictionary<string, string> Tooltips);
+    MapEditorPanelText Panel, MapEditorPromptText Prompt, Dictionary<string, string> Tooltips, string Components, string[] EntranceOptions);
 
 /// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name, or the numbers of the changed floors.</summary>
 /// <param name="Unsaved">Asked before something that would lose the changes to floors that are not saved.</param>

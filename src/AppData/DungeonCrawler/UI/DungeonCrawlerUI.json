@@ -2,6 +2,7 @@
   "floor": "DungeonCrawler/DungeonMap/Floor01.json",
   "blankFloor": { "name": "Floor 1", "width": 32, "height": 32 },
   "question": "leaveDungeon",
+  "entranceQuestion": "returnToTown",
   "designWidth": 1280,
   "designHeight": 720,
   "font": "Game/Fonts/UiFont.json",
@@ -20,7 +21,12 @@
     "doorColor": "#7A4B2A",
     "doorIronColor": "#4A484E",
     "doorFrameColor": "#8E897C",
-    "stoneTexture": "DungeonCrawler/Asset/StoneWall.png",
+    "stoneTexture": "DungeonCrawler/Asset/StoneWall_A.png",
+    "stoneVariants": [
+      "DungeonCrawler/Asset/StoneWall_B.png",
+      "DungeonCrawler/Asset/StoneWall_C.png",
+      "DungeonCrawler/Asset/StoneWall_D.png"
+    ],
     "oakDoorTexture": "DungeonCrawler/Asset/OakDoor.png",
     "steelDoorTexture": "DungeonCrawler/Asset/SteelDoor.png",
     "editorCorner": 40,
@@ -38,9 +44,11 @@
       "bodyColor": "#E41520",
       "textColor": "#FFFFFF",
       "lightColor": "#FF1E24",
-      "lightRadius": 2,
+      "lightRadius": 1.1,
       "swingDegrees": 5,
-      "swingSeconds": 3.4
+      "swingSeconds": 3.4,
+      "spinSeconds": 6,
+      "unlitBrightness": 0.45
     }
   },
   "log": { "x": 24, "y": 560, "width": 832, "height": 136, "textSize": 22, "lines": 4 },

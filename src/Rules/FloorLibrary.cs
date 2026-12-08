@@ -99,7 +99,7 @@ internal static class FloorLibrary
         if (Path.GetFileName(path) != FileName(1) || File.Exists(path))
             return;
 
-        data.WriteText(file, Blank(1, blank.Name, blank.Width, blank.Height).ToJson());
+        data.WriteText(file, Blank(1, blank.Name, blank.Width, blank.Height).WithWallStyles().ToJson());
     }
 
     /// <summary>
@@ -133,7 +133,7 @@ internal static class FloorLibrary
         if (File.Exists(data.AssetPath(file)))
             throw new IOException($"{file} is already there.");
 
-        data.WriteText(file, blank.ToJson());
+        data.WriteText(file, blank.WithWallStyles().ToJson());
         return new FloorEntry(file, number, blank.Name);
     }
 

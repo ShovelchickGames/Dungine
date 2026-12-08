@@ -125,7 +125,12 @@ public class FloorLibraryTests
 
                 Assert.Equal(2, added.Number);
                 Assert.Equal(first, File.ReadAllText(Path.Combine(root, Folder, "Floor01.json")));
-                Assert.Equal(FloorLibrary.Blank(2, "Floor 2", 32, 32).ToJson(), File.ReadAllText(Path.Combine(root, Folder, "Floor02.json")));
+                DungeonFloorFile inserted = data.Load<DungeonFloorFile>("Floors/Floor02.json");
+                Assert.DoesNotContain(inserted.Map, row => row.Contains('#'));
+                Assert.Equal(inserted.ToJson(), inserted.WithWallStyles().ToJson());
+                string[] unstyled = [.. inserted.Map.Select(row => new string(row
+                    .Select(cell => cell is >= 'A' and <= 'D' ? '#' : cell).ToArray()))];
+                Assert.Equal(FloorLibrary.Blank(2, "Floor 2", 32, 32).Map, unstyled);
                 DungeonFloorFile moved = data.Load<DungeonFloorFile>("Floors/Floor03.json");
                 Assert.Equal((3, "Floor 3"), (moved.Floor, moved.Name));
                 Assert.Equal(second.Replace("\"floor\": 2", "\"floor\": 3").Replace("Floor 2", "Floor 3"), File.ReadAllText(Path.Combine(root, Folder, "Floor03.json")));

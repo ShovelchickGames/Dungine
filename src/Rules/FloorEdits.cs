@@ -56,10 +56,11 @@ internal sealed class FloorEdits
     public void Save(GameData data, string file)
     {
         FloorEditor editor = _floors[file].Editor;
-        DungeonFloorFile floor = editor.ToFile();
+        DungeonFloorFile floor = editor.ToFile().WithWallStyles();
         floor.Validate(file);
         string json = floor.ToJson();
         data.WriteText(file, json);
+        editor.AcceptSavedMap(floor);
         _floors[file] = (editor, json);
     }
 

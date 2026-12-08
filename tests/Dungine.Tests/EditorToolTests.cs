@@ -120,4 +120,14 @@ public class EditorToolTests
         rat.Apply(floor, 1, 1);
         Assert.False(floor.IsOn(FloorOptions.Combat, 1, 1));
     }
+
+    /// <summary>The glow is brightest at its two heads, opposite each other, and moves round with the phase.</summary>
+    [Fact]
+    public void GlowHasTwoHeadsThatMove()
+    {
+        Assert.Equal(1, Dungine.Scenes.GlowOutline.Intensity(0.25f, 0.25f), 3);
+        Assert.Equal(1, Dungine.Scenes.GlowOutline.Intensity(0.75f, 0.25f), 3);
+        Assert.True(Dungine.Scenes.GlowOutline.Intensity(0.25f, 0.5f) < 0.5f);
+        Assert.InRange(Dungine.Scenes.GlowOutline.Intensity(0.6f, 0.1f), 0.2f, 1f);
+    }
 }

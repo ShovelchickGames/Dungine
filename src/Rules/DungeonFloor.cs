@@ -96,13 +96,44 @@ internal sealed record DungeonFloorFile(
     int Floor, string Name, string EntryMessage, DungeonStart Start, int Width, int Height, string[] Map,
     DungeonWarp[]? Warps = null, DungeonEdgeMark[]? Hidden = null, DungeonCellNotes[]? Notes = null)
 {
+    /// <summary>Assigns textures to unstyled wall edges while preserving existing choices.</summary>
+    /// <returns>The floor with each wall encoded as A, B, C or D.</returns>
+    public DungeonFloorFile WithWallStyles()
+    {
+        string[] map = (string[])Map.Clone();
+        for (int row = 0; row < map.Length; row++)
+        {
+            char[]? styled = null;
+            // Odd columns on even rows and even columns on odd rows are shared edges.
+            for (int column = 1 - row % 2; column < map[row].Length; column += 2)
+            {
+                if (map[row][column] != '#')
+                    continue;
+
+                styled ??= map[row].ToCharArray();
+                styled[column] = (char)('A' + Random.Shared.Next(WallStyleCount));
+            }
+            if (styled is not null)
+                map[row] = new string(styled);
+        }
+
+        return this with { Map = map };
+    }
+
+    /// <summary>The size of the wall texture set.</summary>
+    internal const int WallStyleCount = 4;
+
     /// <summary>Writes the floor as the text of a floor file, laid out like the shipped files, with a newline at the end.</summary>
     /// <returns>The file's text, which loads back as this floor.</returns>
     public string ToJson()
     {
         var text = new System.Text.StringBuilder("{\n");
         text.Append($"  \"floor\": {Floor},\n  \"name\": {Quote(Name)},\n  \"entryMessage\": {Quote(EntryMessage)},\n");
-        text.Append($"  \"start\": {{ \"x\": {Start.X}, \"y\": {Start.Y}, \"facing\": \"{Start.Facing}\" }},\n");
+        string entrance = string.Concat(new[]
+        {
+            (Start.AllowExit, "allowExit"), (Start.ExitSign, "exitSign"), (Start.ExitSignLit, "exitSignLit"), (Start.ExitSignSwing, "exitSignSwing"),
+        }.Where(setting => setting.Item1).Select(setting => $", \"{setting.Item2}\": true"));
+        text.Append($"  \"start\": {{ \"x\": {Start.X}, \"y\": {Start.Y}, \"facing\": \"{Start.Facing}\"{entrance} }},\n");
         text.Append($"  \"width\": {Width},\n  \"height\": {Height},\n  \"map\": [\n");
         text.Append(string.Join(",\n", Map.Select(row => "    " + Quote(row))));
         text.Append("\n  ]");
@@ -174,6 +205,7 @@ internal sealed record DungeonFloorFile(
     /// <summary>The characters for each kind of edge.</summary>
     internal static readonly IReadOnlyDictionary<char, DungeonEdge> Edges = new Dictionary<char, DungeonEdge>
     {
+        ['A'] = DungeonEdge.Wall, ['B'] = DungeonEdge.Wall, ['C'] = DungeonEdge.Wall, ['D'] = DungeonEdge.Wall,
         [' '] = DungeonEdge.Open, ['#'] = DungeonEdge.Wall, [(char)DungeonDoorStyle.Arched] = DungeonEdge.Door,
         [(char)DungeonDoorStyle.Oak] = DungeonEdge.Door, [(char)DungeonDoorStyle.Steel] = DungeonEdge.Door,
         ['^'] = DungeonEdge.OneWayNorth, ['>'] = DungeonEdge.OneWayEast,
@@ -313,7 +345,7 @@ internal sealed class DungeonFloor
 {
     private readonly string[] _map;
     private readonly DungeonWarp[] _warps;
-    private readonly DungeonPoint[] _exits;
+    private readonly Dictionary<DungeonPoint, HangingExitSign> _exitSigns = [];
     private readonly Dictionary<(int X, int Y), string> _messages;
     private readonly Dictionary<(int X, int Y), string> _torches;
     private readonly Dictionary<DungeonEdgeMark, List<DungeonPoint>> _locks = [];
@@ -344,12 +376,12 @@ internal sealed class DungeonFloor
         Start = file.Start;
         Width = file.Width;
         Height = file.Height;
-        var exits = new List<DungeonPoint>();
         for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
                 if (CellAt(x, y) == DungeonCell.Exit)
-                    exits.Add(new DungeonPoint(x, y));
-        _exits = [.. exits];
+                    _exitSigns[new DungeonPoint(x, y)] = new HangingExitSign(Lit: true, Swings: true);
+        if (Start.ExitSign)
+            _exitSigns.TryAdd(new DungeonPoint(Start.X, Start.Y), new HangingExitSign(Start.ExitSignLit, Start.ExitSignSwing));
     }
 
     /// <summary>The floor's number, from 1.</summary>
@@ -385,6 +417,17 @@ internal sealed class DungeonFloor
     public DungeonEdge EdgeToward(int x, int y, Facing side)
     {
         return InFloor(x, y) ? DungeonFloorFile.Edges[EdgeCharacter(x, y, side)] : DungeonEdge.Wall;
+    }
+
+    /// <summary>Gets the texture index of a wall edge, with unstyled masonry falling back to A.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side of the cell.</param>
+    /// <returns>The zero-based index in the wall texture set.</returns>
+    public int WallStyleAt(int x, int y, Facing side)
+    {
+        int index = InFloor(x, y) ? EdgeCharacter(x, y, side) - 'A' : -1;
+        return index >= 0 && index < DungeonFloorFile.WallStyleCount ? index : 0;
     }
 
     /// <summary>Gets the appearance of the door on a cell's edge.</summary>
@@ -462,27 +505,32 @@ internal sealed class DungeonFloor
         return MathF.Min(1, light);
     }
 
-    /// <summary>Samples the red light from exit signs, following the same occlusion rules as torchlight.</summary>
+    /// <summary>Finds the hanging exit sign over a cell: every exit has one, and the entrance has one if it is set to.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The sign, or <see langword="null"/> for none.</returns>
+    public HangingExitSign? ExitSignAt(int x, int y) =>
+        _exitSigns.TryGetValue(new DungeonPoint(x, y), out HangingExitSign sign) ? sign : null;
+
+    /// <summary>Tells whether walking onto a cell asks the party whether to return to town.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns><see langword="true"/> for an entrance that allows leaving.</returns>
+    public bool OffersExit(int x, int y) => Start.AllowExit && (x, y) == (Start.X, Start.Y);
+
+    /// <summary>Samples the red light of a lit exit sign, which stays in the sign's own cell.</summary>
     /// <param name="x">The point's place across the floor, in cells.</param>
     /// <param name="y">The point's place down the floor, in cells.</param>
-    /// <param name="reach">The radius in cells at which the light fades to zero.</param>
-    /// <returns>The accumulated light, from zero to one.</returns>
+    /// <param name="reach">The distance in cells from the sign at which the light would fade to zero.</param>
+    /// <returns>The light, from zero to one.</returns>
     public float ExitLightAt(float x, float y, float reach)
     {
-        float light = 0;
-        foreach (DungeonPoint exit in _exits)
-        {
-            float sourceX = exit.X + 0.5f, sourceY = exit.Y + 0.5f;
-            float dx = x - sourceX, dy = y - sourceY;
-            float distanceSquared = dx * dx + dy * dy;
-            if (distanceSquared < reach * reach && LightReaches(sourceX, sourceY, x, y))
-            {
-                float falloff = 1 - MathF.Sqrt(distanceSquared) / reach;
-                light += falloff;
-            }
-        }
+        int cellX = (int)MathF.Floor(x), cellY = (int)MathF.Floor(y);
+        if (ExitSignAt(cellX, cellY) is not { Lit: true })
+            return 0;
 
-        return MathF.Min(1, light);
+        float dx = x - (cellX + 0.5f), dy = y - (cellY + 0.5f);
+        return Math.Max(0, 1 - MathF.Sqrt(dx * dx + dy * dy) / reach);
     }
 
     /// <summary>Tells whether a cell is a Darkness cell, which has no light of its own and shows only what torches light.</summary>

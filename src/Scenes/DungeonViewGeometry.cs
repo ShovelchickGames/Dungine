@@ -63,10 +63,11 @@ internal enum DungeonFaceKind
 /// <param name="DoorStyle">The appearance of a door face.</param>
 /// <param name="ExitLight">The red exit light received at the four corners.</param>
 /// <param name="ExitSurface">Exact 3D depths and texture coordinates for the hanging sign, when present.</param>
+/// <param name="WallStyle">The texture index of the shared wall edge.</param>
 internal readonly record struct DungeonFace(
     DungeonFaceKind Kind, Vector2[] Corners, float Fog, float StartU = 0, (int X, int Y)? Sign = null, float HeightCells = 1, float Light = 0,
     bool Dark = false, DungeonDoorStyle DoorStyle = DungeonDoorStyle.Arched, Vector4 ExitLight = default,
-    ExitSignSurface? ExitSurface = null);
+    ExitSignSurface? ExitSurface = null, int WallStyle = 0);
 
 /// <summary>
 /// Works out the first-person view of a dungeon floor: the walls, doors, floor and ceiling the party sees, as flat
@@ -135,10 +136,12 @@ internal static class DungeonViewGeometry
     /// <param name="near">The distance at which a cell fills the view's height; see the class summary.</param>
     /// <param name="taken">The cells of the keys the party has picked up, which no longer lie on the floor, or <see langword="null"/> for none.</param>
     /// <param name="exitLightRadius">The distance the exit sign's light reaches, in cells.</param>
-    /// <param name="exitSwing">The sign's current pendulum angle in radians.</param>
+    /// <param name="exitSwing">The current pendulum angle in radians of the signs that swing.</param>
+    /// <param name="exitSpin">How far the signs' lettering has turned, in radians.</param>
+    /// <param name="unlitGlow">How bright a sign that is not lit is drawn.</param>
     /// <returns>The pieces, to be drawn in order.</returns>
     public static List<DungeonFace> Build(DungeonFloor floor, DungeonPosition position, Rectangle view, int depth, float near, IReadOnlySet<DungeonPoint>? taken = null,
-        float exitLightRadius = 2, float exitSwing = 0)
+        float exitLightRadius = 2, float exitSwing = 0, float exitSpin = 0, float unlitGlow = 1)
     {
         var faces = new List<DungeonFace>();
         Vector2 centre = view.Center.ToVector2();
@@ -232,7 +235,11 @@ internal static class DungeonViewGeometry
                     Project(right - 0.5f, -0.5f, front), Project(right + 0.5f, -0.5f, front),
                     Project(right + 0.5f, 0.5f, front), Project(right - 0.5f, 0.5f, front), light: WallLight(floor, x, y, position.Facing), dark: floor.IsDark(x, y));
                 float leftLight = ExitLight(x, y, -0.49f, 0.49f), rightLight = ExitLight(x, y, 0.49f, 0.49f);
-                wall = wall with { ExitLight = new Vector4(leftLight, rightLight, rightLight, leftLight) };
+                wall = wall with
+                {
+                    ExitLight = new Vector4(leftLight, rightLight, rightLight, leftLight),
+                    WallStyle = floor.WallStyleAt(x, y, position.Facing),
+                };
                 faces.Add(wall);
                 // A door stands in the wall: its doorway is drawn over the stone.
                 if (edge != DungeonEdge.Wall)
@@ -272,8 +279,8 @@ internal static class DungeonViewGeometry
             void AddExit(int right)
             {
                 (int x, int y) = position.Relative(ahead, right);
-                if (floor.CellAt(x, y) == DungeonCell.Exit)
-                    DungeonExitSign.Add(faces, right, back - 0.5f, exitSwing,
+                if (floor.ExitSignAt(x, y) is { } sign)
+                    DungeonExitSign.Add(faces, right, back - 0.5f, sign.Swings ? exitSwing : 0, exitSpin, sign.Lit ? 1 : unlitGlow,
                         -(int)position.Facing * MathHelper.PiOver2, ClipDistance, Project, Fog);
             }
 
@@ -294,7 +301,11 @@ internal static class DungeonViewGeometry
                     WallLight(floor, x, y, wallSide), floor.IsDark(x, y));
                 float offset = boundary >= 1 ? 0.49f : -0.49f;
                 float nearLight = ExitLight(x, y, offset, -0.49f), farLight = ExitLight(x, y, offset, 0.49f);
-                wall = wall with { ExitLight = new Vector4(nearLight, farLight, farLight, nearLight) };
+                wall = wall with
+                {
+                    ExitLight = new Vector4(nearLight, farLight, farLight, nearLight),
+                    WallStyle = floor.WallStyleAt(x, y, wallSide),
+                };
                 faces.Add(wall);
                 if (edge != DungeonEdge.Wall)
                     faces.Add(wall with { Kind = DungeonFaceKind.SideDoor, DoorStyle = floor.DoorStyleAt(x, y, wallSide) });

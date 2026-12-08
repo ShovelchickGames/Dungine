@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 032.
+Numbering starts at 001 for each version. The next free number is 034.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -52,3 +52,5 @@ Numbering starts at 001 for each version. The next free number is 032.
 | 029 | 2026-12-08 | [Three dungeon door styles](029-dungeon-door-styles.md) | The visible two-way door gains rectangular oak and steel plate styles. |
 | 030 | 2026-12-08 | [Drag, paint, clear and quit](030-drag-paint-clear-and-quit.md) | The grid drags, darkness paints, Delete clears a square, and Mac Quit no longer asks. |
 | 031 | 2026-12-08 | [The swinging EXIT sign](031-swinging-exit-sign.md) | OUT cells get a ceiling-hung red cylinder that lights nearby surfaces. |
+| 032 | 2026-12-08 | [Components, glow and the entrance sign](032-components-glow-and-the-entrance-sign.md) | The right column gains a heading, selections glow, and the entrance can have an exit and its sign. |
+| 033 | 2026-12-08 | [Four stone wall textures](033-stone-wall-variants.md) | Four matching masonry textures are randomized per wall and saved with the floor. |

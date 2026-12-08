@@ -25,11 +25,13 @@ internal static class DungeonExitSign
     /// <param name="x">The lateral distance to the cell centre.</param>
     /// <param name="depth">The forward distance to the cell centre.</param>
     /// <param name="angle">The pendulum angle in radians.</param>
+    /// <param name="spin">How far the lettering has turned about the light, in radians.</param>
+    /// <param name="glow">How bright the sign is drawn, 1 for a lit one.</param>
     /// <param name="yaw">The camera's quarter turns relative to the sign.</param>
     /// <param name="clip">The view's near plane.</param>
     /// <param name="project">Projects a camera-space point to the screen.</param>
     /// <param name="fog">Gets the fog at a distance.</param>
-    public static void Add(List<DungeonFace> faces, float x, float depth, float angle, float yaw, float clip,
+    public static void Add(List<DungeonFace> faces, float x, float depth, float angle, float spin, float glow, float yaw, float clip,
         Func<float, float, float, Vector2> project, Func<float, float> fog)
     {
         if (depth <= clip + Radius + (ChainLength + Height) * MathF.Abs(MathF.Sin(angle)))
@@ -66,7 +68,7 @@ internal static class DungeonExitSign
         {
             Vector3 a = Rim(i, ChainLength + Height), b = Rim(i + 1, ChainLength + Height);
             Vector3 centre = At(0, ChainLength + Height, 0);
-            AddFace(DungeonFaceKind.ExitCap, centre, a, b, b);
+            AddFace(DungeonFaceKind.ExitCap, centre, a, b, b, brightness: glow);
         }
 
         for (int i = 0; i < sides; i++)
@@ -80,12 +82,12 @@ internal static class DungeonExitSign
 
             int slice = i % SidesPerLabel;
             AddFace(DungeonFaceKind.ExitCylinder, a, b, c, d, slice / (float)SidesPerLabel,
-                (slice + 1f) / SidesPerLabel, 0.78f + 0.22f * facing);
+                (slice + 1f) / SidesPerLabel, glow * (0.78f + 0.22f * facing));
         }
 
         Vector3 Rim(int index, float down)
         {
-            float t = MathHelper.TwoPi * (index - SidesPerLabel / 2f) / sides;
+            float t = MathHelper.TwoPi * (index - SidesPerLabel / 2f) / sides + spin;
             return At(Radius * MathF.Sin(t), down, -Radius * MathF.Cos(t));
         }
 

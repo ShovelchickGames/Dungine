@@ -18,18 +18,53 @@ public class DungeonTests
     private static readonly DungeonFloor Corridor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
         ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+#+"]).Validate("test.json");
 
-    /// <summary>The exit lights open cells within two squares and a wall stops that light.</summary>
-    [Theory]
-    [InlineData(' ', true)]
-    [InlineData('#', false)]
-    public void ExitLightFallsOffAndStopsAtWalls(char edge, bool open)
+    /// <summary>A lit exit sign lights its own square and nothing beyond it, open or not.</summary>
+    [Fact]
+    public void ExitLightStaysInItsSquare()
     {
         var floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(2, 0, Facing.West), 3, 1,
-            ["+#+#+#+", $"#X{edge}   #", "+#+#+#+"]).Validate("exit");
+            ["+#+#+#+", "#X    #", "+#+#+#+"]).Validate("exit");
         Assert.Equal(1, floor.ExitLightAt(0.5f, 0.5f, 2));
-        Assert.Equal(open, floor.ExitLightAt(1.5f, 0.5f, 2) > 0);
-        Assert.Equal(open, floor.ExitLightAt(2.1f, 0.5f, 2) > 0);
-        Assert.Equal(0, floor.ExitLightAt(2.5f, 0.5f, 2));
+        Assert.True(floor.ExitLightAt(0.99f, 0.01f, 2) > 0);
+        Assert.Equal(0, floor.ExitLightAt(1.01f, 0.5f, 2));
+        Assert.Equal(0, floor.ExitLightAt(1.5f, 0.5f, 2));
+    }
+
+    /// <summary>The entrance has a sign only if set to, lit and swinging as set, and offers to leave only if allowed; the settings are saved.</summary>
+    [Fact]
+    public void EntranceSettingsAreKeptAndActedOn()
+    {
+        DungeonFloorFile plain = FloorLibrary.Blank(1, "Floor 1", 4, 4);
+        DungeonFloor without = plain.Validate("plain");
+        Assert.Null(without.ExitSignAt(without.Start.X, without.Start.Y));
+        Assert.False(without.OffersExit(without.Start.X, without.Start.Y));
+        Assert.DoesNotContain("allowExit", plain.ToJson());
+
+        FloorEditor editor = FloorEditor.From(plain);
+        editor.Toggle(EntranceSetting.AllowExit);
+        editor.Toggle(EntranceSetting.ExitSign);
+        editor.Toggle(EntranceSetting.ExitSignSwing);
+        Assert.True(editor.Toggle(FloorOptions.Entrance, 1, 1));
+        string json = editor.ToFile().ToJson();
+        Assert.Contains("\"allowExit\": true, \"exitSign\": true, \"exitSignSwing\": true", json);
+
+        DungeonFloor floor = editor.ToFile().Validate("set");
+        Assert.True(floor.OffersExit(1, 1));
+        Assert.False(floor.OffersExit(2, 1));
+        Assert.Equal(new HangingExitSign(Lit: false, Swings: true), floor.ExitSignAt(1, 1));
+        Assert.Equal(0, floor.ExitLightAt(1.5f, 1.5f, 2));
+    }
+
+    /// <summary>The lettering of a sign turns about its light.</summary>
+    [Fact]
+    public void ExitLetteringTurns()
+    {
+        DungeonFloor floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(0, 1, Facing.North), 1, 2,
+            ["+#+", "#X#", "+ +", "# #", "+#+"]).Validate("exit");
+        DungeonFace[] Labels(float spin) => [.. DungeonViewGeometry.Build(floor, new DungeonPosition(0, 1, Facing.North),
+            new Rectangle(0, 0, 600, 400), 4, 0.6f, exitSpin: spin).Where(face => face.Kind == DungeonFaceKind.ExitCylinder)];
+
+        Assert.NotEqual(Labels(0)[0].Corners[0], Labels(0.4f)[0].Corners[0]);
     }
 
     /// <summary>The swinging sign projects its chain, cylinder and cap behind any nearer wall.</summary>
@@ -63,6 +98,9 @@ public class DungeonTests
         DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("DungeonCrawler/UI/DungeonCrawlerUI.json");
         Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.StoneTexture)));
+        string[] stones = Assert.IsType<string[]>(settings.View.StoneVariants);
+        Assert.Equal(3, stones.Length);
+        Assert.All(stones, stone => Assert.True(File.Exists(Path.Combine(AppData, stone))));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.OakDoorTexture)));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.SteelDoorTexture)));
         Assert.All(settings.Party.Members, member =>

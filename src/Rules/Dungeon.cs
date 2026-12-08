@@ -1,5 +1,5 @@
-// 261207_code
-// 261206_documentation
+// 261208_code
+// 261208_documentation
 
 namespace Dungine.Rules;
 
@@ -37,7 +37,30 @@ internal enum DungeonMove
 /// <param name="X">The column, counted from 0 at the left.</param>
 /// <param name="Y">The row, counted from 0 at the top.</param>
 /// <param name="Facing">The way the party faces.</param>
-internal sealed record DungeonStart(int X, int Y, Facing Facing);
+/// <param name="AllowExit">Whether the party, walking back onto the square, is asked whether to return to town.</param>
+/// <param name="ExitSign">Whether the hanging exit sign is over the square.</param>
+/// <param name="ExitSignLit">Whether that sign gives its light.</param>
+/// <param name="ExitSignSwing">Whether that sign swings.</param>
+internal sealed record DungeonStart(int X, int Y, Facing Facing, bool AllowExit = false, bool ExitSign = false,
+    bool ExitSignLit = false, bool ExitSignSwing = false);
+
+/// <summary>The settings of a floor's entrance that are simply on or off, in the order the map editor lists them.</summary>
+internal enum EntranceSetting
+{
+    /// <summary><see cref="DungeonStart.AllowExit"/>.</summary>
+    AllowExit,
+    /// <summary><see cref="DungeonStart.ExitSign"/>.</summary>
+    ExitSign,
+    /// <summary><see cref="DungeonStart.ExitSignLit"/>.</summary>
+    ExitSignLit,
+    /// <summary><see cref="DungeonStart.ExitSignSwing"/>.</summary>
+    ExitSignSwing,
+}
+
+/// <summary>A hanging exit sign over a square.</summary>
+/// <param name="Lit">Whether it gives light.</param>
+/// <param name="Swings">Whether it swings.</param>
+internal readonly record struct HangingExitSign(bool Lit, bool Swings);
 
 /// <summary>Where the party stands on a floor and which way it faces.</summary>
 /// <param name="X">The column.</param>

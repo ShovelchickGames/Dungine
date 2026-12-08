@@ -1,5 +1,5 @@
 // 261208_code
-// 261207_documentation
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Scenes;
@@ -474,10 +474,18 @@ public class DungineGame : Game
                 confirmDown && !_confirmWasDown, cancelDown && !_cancelWasDown);
             if (answer == DialogAnswer.Confirmed)
             {
-                if (question.ActionOf(name) == DialogAction.ReturnToTitle)
-                    ReturnToTitle();
-                else
-                    Exit();
+                switch (question.ActionOf(name))
+                {
+                    case DialogAction.ReturnToTitle:
+                        ReturnToTitle();
+                        break;
+                    case DialogAction.TellScene:
+                        _scene?.Confirmed(name);
+                        break;
+                    default:
+                        Exit();
+                        break;
+                }
             }
         }
 
@@ -528,6 +536,9 @@ public class DungineGame : Game
             IScene next = scene.Update(gameTime.ElapsedGameTime,
                 new SceneInput(skipDown && !_skipWasDown, mouse.Position, clickDown && !_clickWasDown, clickDown,
                     rightDown && !_rightWasDown, closesFirst, TakeTyped(), mouse.ScrollWheelValue - _scrollWheelBefore, rightDown));
+            if (next == scene && scene.TakeQuestion() is { } sceneQuestion)
+                _dialog!.Open(sceneQuestion);
+
             if (next == scene && scene.TakeQuitRequest())
             {
                 // The Quit button asks what the quit key would on this screen.

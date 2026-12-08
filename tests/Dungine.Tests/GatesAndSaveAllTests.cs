@@ -86,6 +86,45 @@ public sealed class GatesAndSaveAllTests : IDisposable
         Assert.False(edits.Open(data, First, new DungeonLimits(32, 99)).IsOn(FloorOptions.Pit, 1, 1));
     }
 
+    /// <summary>Saving styles new walls only, and the resulting edge artwork survives a reload and further edits.</summary>
+    [Fact]
+    public void WallStylesSurviveSaveReloadAndAdjacentEdits()
+    {
+        const string file = "Floors/Floor01.json";
+        using GameData data = TwoFloors();
+        var limits = new DungeonLimits(32, 99);
+        var edits = new FloorEdits();
+        FloorEditor editor = edits.Open(data, file, limits);
+        Assert.True(editor.Toggle(FloorOptions.Inaccessible, 1, 1));
+        edits.Save(data, file);
+        Assert.Empty(edits.Changed());
+
+        DungeonFloorFile first = data.Load<DungeonFloorFile>(file);
+        char wall = first.Map[3][4];
+        Assert.InRange(wall, 'A', 'D');
+        DungeonFloor floor = first.Validate(file);
+        Assert.Equal(DungeonEdge.Wall, floor.EdgeToward(2, 1, Facing.West));
+        Assert.Equal(wall - 'A', floor.WallStyleAt(1, 1, Facing.East));
+        Assert.Equal(wall - 'A', floor.WallStyleAt(2, 1, Facing.West));
+        var view = new Microsoft.Xna.Framework.Rectangle(0, 0, 600, 400);
+        Assert.Contains(DungeonViewGeometry.Build(floor, new DungeonPosition(2, 1, Facing.West), view, 4, 0.6f),
+            face => face.Kind == DungeonFaceKind.Front && face.WallStyle == wall - 'A');
+
+        edits.Clear();
+        editor = edits.Open(data, file, limits);
+        Assert.True(editor.Toggle(FloorOptions.Inaccessible, 2, 1));
+        edits.Save(data, file);
+        Assert.Equal(wall, data.Load<DungeonFloorFile>(file).Map[3][4]);
+
+        editor.Clear(2, 1);
+        editor.Clear(1, 1);
+        Assert.Equal(' ', editor.ToFile().Map[3][4]);
+        Assert.True(editor.Toggle(FloorOptions.Inaccessible, 1, 1));
+        Assert.Equal('#', editor.ToFile().Map[3][4]);
+        edits.Save(data, file);
+        Assert.InRange(data.Load<DungeonFloorFile>(file).Map[3][4], 'A', 'D');
+    }
+
     private GameData TwoFloors()
     {
         var data = new GameData(_root);

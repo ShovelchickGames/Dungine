@@ -11,6 +11,8 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Added
 
+- The entrance can allow leaving, and can have the hanging exit sign, lit and swinging as set ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
+- A COMPONENTS heading in the map editor's right column, and a light that circles what is selected ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
 - Dragging with the right button moves the zoomed map editor grid; darkness can be painted by dragging; Delete clears the selected square after asking ([0.3.0 chapter 030](making-of/0.3.0/030-drag-paint-clear-and-quit.md)).
 - The map editor's options are always shown, and one can be picked first and then put on squares ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
 - The visible two-way door's sides and style show right of the grid ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
@@ -24,6 +26,8 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Changed
 
+- The visible two-way door has a 48-pixel icon, and its sides are picked only on the right, laid out as a compass; tooltips are smaller and not bold ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
+- The exit sign lights only its own square, and its lettering turns about it ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
 - On a Mac, Quit Dungine and Cmd+Q exit without asking; the window's Close button still asks ([0.3.0 chapter 030](making-of/0.3.0/030-drag-paint-clear-and-quit.md)).
 - The map editor's door style pictures are bigger and fill the right column ([0.3.0 chapter 030](making-of/0.3.0/030-drag-paint-clear-and-quit.md)).
 - Black lines part the map editor's grid from its columns ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).

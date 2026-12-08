@@ -66,6 +66,14 @@ internal interface IScene : IDisposable
     /// <returns>True once for each request.</returns>
     bool TakeQuitRequest() => false;
 
+    /// <summary>A question the scene wants asked over it, such as whether to return to town.</summary>
+    /// <returns>Its name in Game/Dialog.json, once, or <see langword="null"/>.</returns>
+    string? TakeQuestion() => null;
+
+    /// <summary>A question whose action is <see cref="Data.DialogAction.TellScene"/> was answered yes.</summary>
+    /// <param name="question">The question's name.</param>
+    void Confirmed(string question) { }
+
     /// <summary>Pauses resources that keep running while scene updates are suspended.</summary>
     void Pause() { }
 }
