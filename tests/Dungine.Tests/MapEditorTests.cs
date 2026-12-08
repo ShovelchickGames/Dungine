@@ -60,6 +60,21 @@ public class MapEditorTests
         Assert.InRange(grid.X - (width - grid.Right), -1, 1);
     }
 
+    [Fact]
+    public void NumberStripsFitBetweenTheGridAndTheColumnsInTheWindow()
+    {
+        using var data = new GameData(AppData);
+        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        Rectangle grid = MapEditorLayout.Grid(settings.WindowWidth, settings.WindowHeight, settings.GridNumberMargin);
+        Rectangle outer = MapEditorLayout.Grid(settings.WindowWidth, settings.WindowHeight);
+
+        Assert.Equal(outer.X + settings.GridNumberMargin, grid.X);
+        Assert.Equal(outer.Right - settings.GridNumberMargin, grid.Right);
+        Assert.True(grid.Y >= settings.GridNumberMargin && grid.Bottom + settings.GridNumberMargin <= settings.WindowHeight);
+        // A 24-cell grid keeps cells big enough for two-digit numbers.
+        Assert.True(grid.Width / 24 >= settings.GridNumberTextFraction * settings.WindowHeight * 2);
+    }
+
     /// <summary>The cells tile the grid exactly, with no gaps or overlaps, even when the grid is not a multiple of 32.</summary>
     [Fact]
     public void CellsTileTheGridExactly()

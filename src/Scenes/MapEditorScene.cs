@@ -104,7 +104,7 @@ internal sealed class MapEditorScene : IScene
 
     private int WindowHeight => _device.Viewport.Height;
 
-    private Rectangle GridArea => MapEditorLayout.Grid(WindowWidth, WindowHeight);
+    private Rectangle GridArea => MapEditorLayout.Grid(WindowWidth, WindowHeight, _settings.GridNumberMargin);
 
     private Rectangle SaveButton => MapEditorLayout.SaveButton(
         WindowWidth, WindowHeight, _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
@@ -638,9 +638,12 @@ internal sealed class MapEditorScene : IScene
             _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, firstColumn, firstRow), 0, 3, _settings.FocusColor);
         }
 
+        // The columns stop at the strip that holds the numbers.
         Rectangle left = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
+        int stripRight = grid.Right + _settings.GridNumberMargin;
         _art.Rect(_sprites, new Rectangle(0, 0, left.Right + left.X, WindowHeight), _settings.LeftColumnColor);
-        _art.Rect(_sprites, new Rectangle(grid.Right, 0, WindowWidth - grid.Right, WindowHeight), _settings.RightColumnColor);
+        _art.Rect(_sprites, new Rectangle(stripRight, 0, WindowWidth - stripRight, WindowHeight), _settings.RightColumnColor);
+        DrawGridNumbers(grid);
         DrawButton(SaveButton, _settings.Text.Save);
         DrawButton(CloseButton, _settings.Text.Close);
         DrawLabel();
@@ -666,7 +669,7 @@ internal sealed class MapEditorScene : IScene
         int line = _art.LineWidth;
         // The off-white goes on a little past the grid, so a floor's black outside walls show against the black window.
         var paper = grid;
-        paper.Inflate(MapEditorLayout.GridMargin, MapEditorLayout.GridMargin);
+        paper.Inflate(MapEditorLayout.GridMargin + _settings.GridNumberMargin, MapEditorLayout.GridMargin + _settings.GridNumberMargin);
         _art.Rect(_sprites, paper, _settings.GridColor);
         for (int i = 0; i <= cells; i++)
         {
@@ -674,6 +677,34 @@ internal sealed class MapEditorScene : IScene
             int y = i == cells ? grid.Bottom - line : MapEditorLayout.Cell(grid, cells, 0, i).Y;
             _art.Rect(_sprites, new Rectangle(grid.X, y, grid.Width, line), _settings.GridLineColor);
             _art.Rect(_sprites, new Rectangle(x, grid.Y, line, grid.Height), _settings.GridLineColor);
+        }
+    }
+
+    /// <summary>
+    /// Draws the column numbers above and below the grid and the row numbers left and right of it. They are the floor's cell
+    /// numbers, counted from 0 at its top left like the cell information's "cell x, y"; a floor smaller than the grid has none
+    /// outside it, and with no floor loaded they count the grid's own cells.
+    /// </summary>
+    /// <param name="grid">The grid's area.</param>
+    private void DrawGridNumbers(Rectangle grid)
+    {
+        int margin = _settings.GridNumberMargin;
+        if (margin <= 0)
+            return;
+
+        int cells = _gridCells;
+        float size = WindowHeight * _settings.GridNumberTextFraction;
+        for (int i = 0; i < cells; i++)
+        {
+            (int x, int y) = _editor is null ? (i, i) : MapEditorLayout.FloorCell(cells, _editor.Width, _editor.Height, i, i);
+            Rectangle column = MapEditorLayout.Cell(grid, cells, i, 0);
+            Rectangle row = MapEditorLayout.Cell(grid, cells, 0, i);
+            if (_editor is null || (x >= 0 && x < _editor.Width))
+                foreach (float cy in new[] { grid.Y - margin / 2f, grid.Bottom + margin / 2f })
+                    _font.DrawCentred(_sprites, x.ToString(), new Vector2(column.Center.X, cy), size, _settings.GridNumberColor, column.Width);
+            if (_editor is null || (y >= 0 && y < _editor.Height))
+                foreach (float cx in new[] { grid.X - margin / 2f, grid.Right + margin / 2f })
+                    _font.DrawCentred(_sprites, y.ToString(), new Vector2(cx, row.Center.Y), size, _settings.GridNumberColor, margin);
         }
     }
 
@@ -1084,10 +1115,11 @@ internal static class MapEditorLayout
     /// <summary>The square grid: as tall as the window less a <see cref="GridMargin"/> border, centred across it (or as wide as a window that is narrower than tall).</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
+    /// <param name="numberMargin">The width of the strip kept free on each side for the column and row numbers; the columns beside the grid end at its outer edge.</param>
     /// <returns>The grid's area in the window.</returns>
-    public static Rectangle Grid(int width, int height)
+    public static Rectangle Grid(int width, int height, int numberMargin = 0)
     {
-        int side = Math.Max(1, Math.Min(width, height) - 2 * GridMargin);
+        int side = Math.Max(1, Math.Min(width, height) - 2 * (GridMargin + numberMargin));
         return new Rectangle((width - side) / 2, (height - side) / 2, side, side);
     }
 
