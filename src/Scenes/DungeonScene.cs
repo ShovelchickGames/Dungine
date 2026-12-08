@@ -11,7 +11,8 @@ namespace Dungine.Scenes;
 
 /// <summary>
 /// The dungeon crawler: a first-person view of a grid dungeon that the party walks one cell at a time, with the
-/// party's portraits, the way it faces and a message log beside it, and in debug mode a top-down map of the level. Everything it shows is set in
+/// party's portraits, the way it faces and a message log beside it, and in debug mode a top-down map of the level. A combat
+/// square opens the card board over this screen until the fight is over. Everything it shows is set in
 /// AppData/DungeonCrawler/UI/DungeonCrawlerUI.json and the floor it names.
 /// </summary>
 internal sealed class DungeonScene : IScene
@@ -62,6 +63,11 @@ internal sealed class DungeonScene : IScene
     private KeyboardState _keyboardBefore;
     private GamePadState _gamePadBefore;
     private bool _inputSeen;
+    // The card game being played over the dungeon, and what a loss goes back to.
+    private GameBoardScene? _fight;
+    private (int Floor, DungeonPosition From) _fightStart;
+    // The combat squares won on each floor, which do not fight again while the party stays in the dungeon.
+    private readonly Dictionary<int, HashSet<DungeonPoint>> _beaten = [];
 
     /// <summary>The width in pixels of the torch picture; it is twice as tall.</summary>
     private const int TorchPictureWidth = 96;
@@ -290,6 +296,12 @@ internal sealed class DungeonScene : IScene
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
     {
+        if (_fight is not null)
+        {
+            UpdateFight(elapsed, input);
+            return this;
+        }
+
         _time += elapsed.TotalSeconds;
         if (_openEditor is not null && input.Clicked)
         {
@@ -312,6 +324,9 @@ internal sealed class DungeonScene : IScene
         {
             if (binding.IsDown(keyboard, gamePad) && !binding.IsDown(_keyboardBefore, _gamePadBefore))
                 Move(move);
+            // A step that starts a fight ends the walking.
+            if (_fight is not null)
+                break;
         }
 
         _keyboardBefore = keyboard;
@@ -319,7 +334,7 @@ internal sealed class DungeonScene : IScene
         return _leaving ? _leave() : this;
     }
 
-    /// <summary>Moves or turns the party, notes in the log when a wall is in the way, teleports it if it steps onto a teleporter, takes a stair or exit it steps onto, and reads a message in the cell it steps into.</summary>
+    /// <summary>Moves or turns the party, notes in the log when a wall is in the way, teleports it if it steps onto a teleporter, takes a stair or exit it steps onto, reads a message in the cell it steps into, and starts the fight of a combat square.</summary>
     /// <param name="move">The move.</param>
     private void Move(DungeonMove move)
     {
@@ -341,11 +356,61 @@ internal sealed class DungeonScene : IScene
                 Say(_settings.Text.KeyTaken);
             if (_floor.MessageAt(_position.X, _position.Y) is { Length: > 0 } message)
                 Say(message);
+            if (!_leaving && _floor.CombatAt(_position.X, _position.Y) is { } combat
+                && !BeatenOn(_floorNumber).Contains(new DungeonPoint(_position.X, _position.Y)))
+                StartFight(combat, floorBefore, before);
             // Arriving by a stair is not walking back onto the entrance.
-            if (_floorNumber == floorBefore && _floor.OffersExit(_position.X, _position.Y))
+            else if (_floorNumber == floorBefore && _floor.OffersExit(_position.X, _position.Y))
                 _asks = _settings.EntranceQuestion;
         }
     }
+
+    private HashSet<DungeonPoint> BeatenOn(int floorNumber)
+    {
+        if (!_beaten.TryGetValue(floorNumber, out HashSet<DungeonPoint>? squares))
+            _beaten[floorNumber] = squares = [];
+        return squares;
+    }
+
+    /// <summary>Opens the card board against the mob of a combat square.</summary>
+    /// <param name="combat">What the square names, a mob or <c>Random</c>.</param>
+    /// <param name="floorBefore">The floor the party stepped from.</param>
+    /// <param name="before">Where it stepped from.</param>
+    private void StartFight(string combat, int floorBefore, DungeonPosition before)
+    {
+        DungeonCombatSettings settings = _settings.Combat;
+        SideSettings opponent = DungeonCombat.Opponent(_data, settings.MobsFolder, combat, Random.Shared);
+        _fightStart = (floorBefore, before);
+        _fight = new GameBoardScene(_device, _data, encounter: new BoardEncounter(opponent, settings.LeaveButton));
+    }
+
+    /// <summary>
+    /// Plays the fight, and when it is left returns to the dungeon. A won square stays quiet; after a loss the party is
+    /// back where it stepped from, unless that was on another floor, and the square will fight again.
+    /// </summary>
+    /// <param name="elapsed">Time since the previous update.</param>
+    /// <param name="input">What the player did.</param>
+    private void UpdateFight(TimeSpan elapsed, SceneInput input)
+    {
+        GameBoardScene fight = _fight!;
+        fight.Update(elapsed, input);
+        if (fight.EncounterWinner is not { } winner)
+            return;
+
+        bool won = winner == Side.Player;
+        Say(Template.Fill(won ? _settings.Combat.Won : _settings.Combat.Lost, ("mob", fight.OpponentName)));
+        if (won)
+            BeatenOn(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y));
+        else if (_floorNumber == _fightStart.Floor)
+            _position = _fightStart.From;
+        fight.Dispose();
+        _fight = null;
+        // A key held as the board closes does not move the party.
+        _inputSeen = false;
+    }
+
+    /// <inheritdoc/>
+    public bool ClosesOnQuit => _fight?.ClosesOnQuit ?? false;
 
     // The keys the party holds on each floor, by the cells they lay on: a key is picked up by stepping onto its cell.
     private readonly Dictionary<int, HashSet<DungeonPoint>> _keys = [];
@@ -423,6 +488,12 @@ internal sealed class DungeonScene : IScene
     /// <inheritdoc/>
     public void Draw()
     {
+        if (_fight is not null)
+        {
+            _fight.Draw();
+            return;
+        }
+
         Matrix transform = DesignToScreen;
         _device.Clear(_settings.BackgroundColor);
         DrawView(transform);
@@ -741,6 +812,7 @@ internal sealed class DungeonScene : IScene
     /// <inheritdoc/>
     public void Dispose()
     {
+        _fight?.Dispose();
         foreach (RenderTarget2D sign in _signs.Values)
             sign.Dispose();
         foreach (Texture2D frame in _torchFrames)

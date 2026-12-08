@@ -348,6 +348,7 @@ internal sealed class DungeonFloor
     private readonly Dictionary<DungeonPoint, HangingExitSign> _exitSigns = [];
     private readonly Dictionary<(int X, int Y), string> _messages;
     private readonly Dictionary<(int X, int Y), string> _torches;
+    private readonly Dictionary<(int X, int Y), string> _combats;
     private readonly Dictionary<DungeonEdgeMark, List<DungeonPoint>> _locks = [];
 
     /// <summary>Reads a floor whose file has been checked.</summary>
@@ -360,6 +361,8 @@ internal sealed class DungeonFloor
             .ToDictionary(note => (note.X, note.Y), note => note.Message!);
         _torches = (file.Notes ?? []).Where(note => !string.IsNullOrEmpty(note.Torches))
             .ToDictionary(note => (note.X, note.Y), note => note.Torches!);
+        _combats = (file.Notes ?? []).Where(note => !string.IsNullOrWhiteSpace(note.Combat))
+            .ToDictionary(note => (note.X, note.Y), note => note.Combat!);
         foreach (DungeonCellNotes note in file.Notes ?? [])
         {
             if (note.KeyDoor is { } door)
@@ -401,6 +404,12 @@ internal sealed class DungeonFloor
 
     /// <summary>The number of cells down.</summary>
     public int Height { get; }
+
+    /// <summary>The combat set on a cell.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>A mob's folder name or <c>Random</c>, or <see langword="null"/> if the cell has no combat.</returns>
+    public string? CombatAt(int x, int y) => _combats.GetValueOrDefault((x, y));
 
     /// <summary>Tells what a cell is.</summary>
     /// <param name="x">The column.</param>

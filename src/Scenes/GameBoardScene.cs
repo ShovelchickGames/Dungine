@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261208_code
+// 261208_documentation
 
 using System.Diagnostics.CodeAnalysis;
 using Dungine.Audio;
@@ -10,10 +10,16 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Dungine.Scenes;
 
+/// <summary>A single fight that another screen asks the board to play, such as a dungeon's combat square.</summary>
+/// <param name="Opponent">Who the player fights.</param>
+/// <param name="LeaveButton">The words on the button that ends the finished fight.</param>
+internal sealed record BoardEncounter(SideSettings Opponent, string LeaveButton);
+
 /// <summary>
 /// The game board: the top half of the field is The Opponent and the bottom half is The Player (an even split, set in AppData). The rules live in
 /// <see cref="Match"/>; this scene shows it with its animations, takes the player's drags and clicks, paces the
-/// computer and moves on from one battle to the next.
+/// computer and moves on from one battle to the next. Given a <see cref="BoardEncounter"/> it plays that one fight instead
+/// of the campaign.
 /// </summary>
 internal sealed partial class GameBoardScene : IScene
 {
@@ -36,6 +42,7 @@ internal sealed partial class GameBoardScene : IScene
     private readonly Random _random;
     private readonly Dictionary<Texture2D, int> _artWidths = [];
     private readonly Campaign _campaign;
+    private readonly BoardEncounter? _encounter;
     private readonly Dictionary<Side, (CharacterData Character, Texture2D Portrait)> _sides = [];
     private MatchSettings _setup;
     private OpponentBehavior _behavior;
@@ -109,8 +116,10 @@ internal sealed partial class GameBoardScene : IScene
     /// <param name="device">The graphics device to draw with.</param>
     /// <param name="data">The loader for the AppData files.</param>
     /// <param name="random">The source of randomness; the shared one if <see langword="null"/>.</param>
-    public GameBoardScene(GraphicsDevice device, GameData data, Random? random = null)
+    /// <param name="encounter">The one fight to play; the campaign of Match.json if <see langword="null"/>.</param>
+    public GameBoardScene(GraphicsDevice device, GameData data, Random? random = null, BoardEncounter? encounter = null)
     {
+        _encounter = encounter;
         _device = device;
         _data = data;
         _random = random ?? Random.Shared;
@@ -151,13 +160,19 @@ internal sealed partial class GameBoardScene : IScene
     /// <summary>The game being shown.</summary>
     internal Match Match => _match;
 
-    /// <summary>Reads the files and starts a game against the campaign's current opponent.</summary>
+    /// <summary>Who won the encounter, once the player has clicked its button to leave; <see langword="null"/> until then.</summary>
+    internal Side? EncounterWinner { get; private set; }
+
+    /// <summary>The name of the side the player is fighting.</summary>
+    internal string OpponentName => _sides[Side.Opponent].Character.Name;
+
+    /// <summary>Reads the files and starts a game against the encounter's opponent, or the campaign's current one.</summary>
     [MemberNotNull(nameof(_match), nameof(_setup), nameof(_behavior))]
     private void StartMatch()
     {
         GameRules rules = _data.Load<GameRules>("Rules/Rules.json");
         _setup = _data.Load<MatchSettings>("Match.json");
-        SideSettings opponent = _setup.Opponents[_campaign.Opponent];
+        SideSettings opponent = _encounter?.Opponent ?? _setup.Opponents[_campaign.Opponent];
         foreach ((Side side, SideSettings who) in new[] { (Side.Player, _setup.Player), (Side.Opponent, opponent) })
         {
             _sides[side] = (_data.Load<CharacterData>(who.Character), _data.LoadTexture(_device, who.Portrait));
@@ -297,8 +312,13 @@ internal sealed partial class GameBoardScene : IScene
         {
             if (input.Clicked && Layout.PlayAgainButton.Bounds.Contains(_pointer))
             {
-                _campaign.Finish(_match.Winner!.Value);
-                StartMatch();
+                if (_encounter is not null)
+                    EncounterWinner = _match.Winner;
+                else
+                {
+                    _campaign.Finish(_match.Winner!.Value);
+                    StartMatch();
+                }
             }
         }
         else

@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 036.
+Numbering starts at 001 for each version. The next free number is 037.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -56,3 +56,4 @@ Numbering starts at 001 for each version. The next free number is 036.
 | 033 | 2026-12-08 | [Four stone wall textures](033-stone-wall-variants.md) | Four matching masonry textures are randomized per wall and saved with the floor. |
 | 034 | 2026-12-08 | [Quick taps and the entrance boxes](034-quick-taps-and-the-entrance-boxes.md) | A short tap is no longer lost, and an entrance box's words tick it. |
 | 035 | 2026-12-08 | [A softer exit glow](035-a-softer-exit-glow.md) | The sign itself glows; its walls and ceiling take a slight tint and the floor none. |
+| 036 | 2026-12-08 | [Combat squares play a card game](036-combat-squares-play-a-card-game.md) | Stepping onto a combat square opens the card board; the dungeon carries on afterwards. |

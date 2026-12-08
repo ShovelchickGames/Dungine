@@ -264,7 +264,7 @@ internal sealed record DungeonSettings(
     string Floor, BlankFloorSettings BlankFloor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
     Color PanelColor, Color PanelBorderColor, Color TextColor, Color DimTextColor, DungeonViewSettings View,
     DungeonLogSettings Log, DungeonPartySettings Party, DungeonCompassSettings Compass, DungeonDebugMapSettings DebugMap,
-    DungeonText Text, DungeonKeys Keys, string EntranceQuestion)
+    DungeonText Text, DungeonKeys Keys, string EntranceQuestion, DungeonCombatSettings Combat)
 {
     /// <summary>Checks the sizes and counts that the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -298,9 +298,19 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: \"blankFloor\" needs a \"name\" and a \"width\" and \"height\" above 0.");
         if (Log.Lines < 1 || Party.Members.Length == 0)
             throw new InvalidDataException($"{file}: the log needs at least one line and the party at least one member.");
+        if (Combat is null || string.IsNullOrWhiteSpace(Combat.MobsFolder) || string.IsNullOrWhiteSpace(Combat.LeaveButton)
+            || string.IsNullOrWhiteSpace(Combat.Won) || string.IsNullOrWhiteSpace(Combat.Lost))
+            throw new InvalidDataException($"{file}: \"combat\" needs a \"mobsFolder\", a \"leaveButton\", and \"won\" and \"lost\" lines.");
         return this;
     }
 }
+
+/// <summary>The fights of combat squares: "combat" in DungeonCrawlerUI.json.</summary>
+/// <param name="MobsFolder">The folder inside AppData that holds one folder for each mob.</param>
+/// <param name="LeaveButton">The button that ends a finished fight and returns to the dungeon.</param>
+/// <param name="Won">The log line after a win; <c>{mob}</c> is the opponent's name.</param>
+/// <param name="Lost">The log line after a loss; <c>{mob}</c> is the opponent's name.</param>
+internal sealed record DungeonCombatSettings(string MobsFolder, string LeaveButton, string Won, string Lost);
 
 /// <summary>AppData/DungeonCrawler/Dungeon.json: the limits of a dungeon, which the crawler and the map editor share.</summary>
 /// <param name="MaxFloorSize">The most cells a floor can be across or down; the editor's square grid is this size.</param>

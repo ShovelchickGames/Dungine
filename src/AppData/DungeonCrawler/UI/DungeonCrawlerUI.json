@@ -74,6 +74,12 @@
     "locked": "The door is locked. It needs a key.",
     "keyTaken": "The party picks up a silver key."
   },
+  "combat": {
+    "mobsFolder": "Actor/Mob",
+    "leaveButton": "Back to Dungeon",
+    "won": "Victory over {mob}.",
+    "lost": "The party falls back from {mob}."
+  },
   "keys": {
     "forward": { "keys": [ "W", "Up" ], "buttons": [ "DPadUp" ] },
     "back": { "keys": [ "S", "Down" ], "buttons": [ "DPadDown" ] },

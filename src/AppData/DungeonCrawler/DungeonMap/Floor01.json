@@ -2,7 +2,7 @@
   "floor": 1,
   "name": "Floor 1",
   "entryMessage": "",
-  "start": { "x": 0, "y": 31, "facing": "North", "allowExit": true, "exitSign": true, "exitSignSwing": true },
+  "start": { "x": 0, "y": 31, "facing": "North", "allowExit": true, "exitSign": true, "exitSignLit": true, "exitSignSwing": true },
   "width": 32,
   "height": 32,
   "map": [
@@ -71,5 +71,8 @@
     "+ + + + + + +d+ + + + + + + + + + + + + + + + + + + + + + + + + +",
     "C       d                                                       D",
     "+C+A+A+B+D+D+B+D+D+C+C+A+C+D+C+B+D+C+A+C+D+D+D+C+A+B+A+C+C+D+C+A+"
+  ],
+  "notes": [
+    { "x": 3, "y": 31, "combat": "Random" }
   ]
 }

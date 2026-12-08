@@ -11,6 +11,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Added
 
+- Stepping onto a combat square in the dungeon opens the card game against its mob, then returns to the dungeon ([0.3.0 chapter 036](making-of/0.3.0/036-combat-squares-play-a-card-game.md)).
 - The entrance can allow leaving, and can have the hanging exit sign, lit and swinging as set ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
 - A COMPONENTS heading in the map editor's right column, and a light that circles what is selected ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
 - Dragging with the right button moves the zoomed map editor grid; darkness can be painted by dragging; Delete clears the selected square after asking ([0.3.0 chapter 030](making-of/0.3.0/030-drag-paint-clear-and-quit.md)).

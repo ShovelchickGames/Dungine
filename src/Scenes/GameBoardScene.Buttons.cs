@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261205_documentation
 
 using Dungine.Data;
@@ -188,7 +188,7 @@ internal sealed partial class GameBoardScene
         Text(Template.Fill(_match.LostByEmptyDeck ? text.OutOfCards : text.OutOfLife, ("loser", loser)),
             centre, result.ReasonTextSize, colors.OverlayText);
         DrawButton(Layout.PlayAgainButton.Bounds,
-            _campaign.HasNextBattle(winner) ? text.NextBattle : text.PlayAgain);
+            _encounter?.LeaveButton ?? (_campaign.HasNextBattle(winner) ? text.NextBattle : text.PlayAgain));
     }
 
     /// <summary>Draws a button.</summary>
