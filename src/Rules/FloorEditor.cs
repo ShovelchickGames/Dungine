@@ -171,7 +171,6 @@ internal static class FloorOptions
 internal sealed class FloorEditor
 {
     private const char WallEdge = '#';
-    private const char DoorEdge = 'd';
 
     private readonly char[][] _map;
     private readonly HashSet<DungeonEdgeMark> _hidden;
@@ -398,15 +397,27 @@ internal sealed class FloorEditor
         }
     }
 
+    /// <summary>Changes the appearance of a visible two-way door on an edge.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side of the cell.</param>
+    /// <param name="style">The style to apply.</param>
+    public void SetDoorStyle(int x, int y, Facing side, DungeonDoorStyle style)
+    {
+        if (InFloor(x, y) && EdgeAt(x, y, side) == DungeonEdge.Door && !IsHidden(x, y, side))
+            _map[EdgeRow(y, side)][EdgeColumn(x, side)] = (char)style;
+    }
+
     /// <summary>Turns an option on or off for a cell. Turning on a kind of cell replaces the kind it had.</summary>
     /// <param name="option">The option's name; see <see cref="FloorOptions"/>.</param>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
+    /// <param name="doorStyle">The style of a visible two-way door being placed.</param>
     /// <returns>
     /// <see langword="false"/> if the option cannot be set there: a door beside solid rock, anything on rock, rock on the
     /// entrance, the entrance on an exit, an exit on the entrance, or a cell that is not on the floor. Nothing is changed then.
     /// </returns>
-    public bool Toggle(string option, int x, int y)
+    public bool Toggle(string option, int x, int y, DungeonDoorStyle doorStyle = DungeonDoorStyle.Arched)
     {
         if (!InFloor(x, y))
             return false;
@@ -456,7 +467,7 @@ internal sealed class FloorEditor
             case var _ when FloorOptions.TorchSide(option) is { } side: marks.Torches = FloorOptions.FlipTorch(marks.Torches, side); break;
             default:
                 Drop(x, y);
-                return ToggleDoor(option, x, y, on);
+                return ToggleDoor(option, x, y, on, doorStyle);
         }
 
         Drop(x, y);
@@ -577,7 +588,7 @@ internal sealed class FloorEditor
     }
 
     // A door that is on is taken away and leaves a wall; otherwise the edge becomes the door, unless solid rock is beside it.
-    private bool ToggleDoor(string option, int x, int y, bool on)
+    private bool ToggleDoor(string option, int x, int y, bool on, DungeonDoorStyle style)
     {
         if (!TryParseDoor(option, out string kind, out Facing side))
             return false;
@@ -596,7 +607,8 @@ internal sealed class FloorEditor
             return false;
 
         bool oneWay = kind is FloorOptions.VisibleOneWay or FloorOptions.HiddenOneWay;
-        _map[EdgeRow(y, side)][EdgeColumn(x, side)] = oneWay ? OneWayCharacter(side) : DoorEdge;
+        _map[EdgeRow(y, side)][EdgeColumn(x, side)] = oneWay ? OneWayCharacter(side)
+            : (char)(kind == FloorOptions.VisibleDoor ? style : DungeonDoorStyle.Arched);
         if (kind is FloorOptions.HiddenDoor or FloorOptions.HiddenOneWay)
             _hidden.Add(mark);
         else

@@ -183,7 +183,10 @@ public class MapEditorTests
         Assert.Equal(4, door.Boxes.Length);
         Assert.True(door.Area.X > left && door.Area.Right <= width);
         Assert.All(door.Boxes, box => Assert.True(door.Area.Contains(box) && box.Bottom < door.Line.Y));
-        Assert.True(door.Style.Y > door.Line.Bottom && door.Area.Contains(door.Style));
+        Assert.Equal(3, door.Styles.Length);
+        Assert.All(door.Styles, icon => Assert.True(icon.Area.Y > door.Line.Bottom && door.Area.Contains(icon.Area)));
+        for (int i = 1; i < door.Styles.Length; i++)
+            Assert.True(door.Styles[i - 1].Area.Right < door.Styles[i].Area.Left);
     }
 
     private static FloorListLayout Floors(int floors, int firstLine = 0) =>

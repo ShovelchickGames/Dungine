@@ -48,6 +48,10 @@ internal sealed class MapEditorScene : IScene
     private double _nextSpin;
     private EditorTool? _tool;
     private bool _doorOptionsOpen;
+    private DungeonDoorStyle _doorStyle = DungeonDoorStyle.Arched;
+    private readonly Texture2D _archedDoor;
+    private readonly Texture2D _oakDoor;
+    private readonly Texture2D _steelDoor;
     private readonly FloorEdits _edits = new();
     private MapEditorView _view;
     private int _zoomTurned;
@@ -86,6 +90,12 @@ internal sealed class MapEditorScene : IScene
         _device = device;
         _data = data;
         _settings = data.Load<MapEditorSettings>(SettingsFile).Validate(SettingsFile);
+        DungeonViewSettings view = data.Load<DungeonSettings>(DungeonScene.SettingsFile).Validate(DungeonScene.SettingsFile).View;
+        _oakDoor = data.LoadMippedTexture(device, view.OakDoorTexture);
+        _steelDoor = data.LoadMippedTexture(device, view.SteelDoorTexture);
+        const int previewSize = 64;
+        _archedDoor = new Texture2D(device, previewSize, previewSize);
+        _archedDoor.SetData(DoorArt.Paint(previewSize, view.DoorColor, view.DoorIronColor, view.DoorFrameColor));
         _limits = DungeonLimits.Load(data);
         _gridCells = _limits.MaxFloorSize;
         _view = MapEditorView.Whole(_gridCells);
@@ -344,7 +354,7 @@ internal sealed class MapEditorScene : IScene
             return;
         }
 
-        switch (tool.Apply(editor, cell.X, cell.Y))
+        switch (tool.Apply(editor, cell.X, cell.Y, _doorStyle))
         {
             case ToolResult.NoSide:
                 _label = _settings.Text.NoSide;
@@ -505,7 +515,7 @@ internal sealed class MapEditorScene : IScene
             _focus = null;
             _dropdownOpen = editor.IsOn(hit.Option, cell.X, cell.Y);
         }
-        else if (!editor.Toggle(hit.Option, cell.X, cell.Y))
+        else if (!editor.Toggle(hit.Option, cell.X, cell.Y, _doorStyle))
         {
             _label = _settings.Text.Refused;
             _focus = null;
@@ -520,21 +530,36 @@ internal sealed class MapEditorScene : IScene
         }
     }
 
-    /// <summary>Acts on a click on the door options in the right column: a side's tick box ticks that side, as in the left column.</summary>
+    /// <summary>Changes the chosen sides or the style of visible two-way doors.</summary>
     /// <returns><see langword="true"/> if the click was on them.</returns>
     private bool ClickDoorOptions()
     {
         if (!_doorOptionsOpen || !DoorOptions.Area.Contains(_pointer))
             return false;
 
-        int index = Array.FindIndex(DoorOptions.Boxes, box => box.Contains(_pointer));
+        DoorOptionsLayout layout = DoorOptions;
+        foreach ((DungeonDoorStyle style, Rectangle area) in layout.Styles)
+        {
+            if (!area.Contains(_pointer))
+                continue;
+
+            _doorStyle = style;
+            if (_editor is { } floor && _selected is { } selected)
+            {
+                foreach (Facing side in Enum.GetValues<Facing>())
+                    floor.SetDoorStyle(selected.X, selected.Y, side, style);
+            }
+            return true;
+        }
+
+        int index = Array.FindIndex(layout.Boxes, box => box.Contains(_pointer));
         if (index >= 0 && _editor is { } editor)
         {
             var side = (Facing)index;
             _label = "";
             if (_tool is { } tool)
                 _tool = tool.Flip(side);
-            else if (_selected is { } cell && !editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side), cell.X, cell.Y))
+            else if (_selected is { } cell && !editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side), cell.X, cell.Y, _doorStyle))
                 _label = _settings.Text.Refused;
         }
 
@@ -1344,7 +1369,8 @@ internal sealed class MapEditorScene : IScene
     {
         (List<PanelWidget> widgets, int rowHeight) = Options;
         string? key = widgets.FirstOrDefault(widget => widget.Icon is not null && widget.Area.Contains(_pointer))?.Icon!.Key
-            ?? (_doorOptionsOpen && DoorOptions.Style.Contains(_pointer) ? DoorStyleTooltip : null);
+            ?? (_doorOptionsOpen ? DoorOptions.Styles.Where(item => item.Area.Contains(_pointer))
+                .Select(item => DoorStyleTooltip(item.Style)).FirstOrDefault() : null);
         if (key is null || !_settings.Text.Tooltips.TryGetValue(key, out string? words))
             return;
 
@@ -1491,13 +1517,17 @@ internal sealed class MapEditorScene : IScene
     /// <returns>The text size.</returns>
     private float ControlTextSize(Rectangle control) => control.Height * _settings.ControlTextFraction;
 
-    /// <summary>The tooltip's name for the one style of door there is.</summary>
-    private const string DoorStyleTooltip = "doorStyle1";
+    /// <summary>Finds the tooltip key for a door style.</summary>
+    /// <param name="style">The style under the pointer.</param>
+    /// <returns>The key in the editor's tooltip settings.</returns>
+    private static string DoorStyleTooltip(DungeonDoorStyle style) => style switch
+    {
+        DungeonDoorStyle.Oak => "doorStyleOak",
+        DungeonDoorStyle.Steel => "doorStyleSteel",
+        _ => "doorStyle1",
+    };
 
-    /// <summary>
-    /// Draws the options of the visible two-way door in the right column: a tick box for each side, a line, and the icon of
-    /// each style of door, of which there is one.
-    /// </summary>
+    /// <summary>Draws the sides and style choices for visible two-way doors in the right column.</summary>
     private void DrawDoorOptions()
     {
         DoorOptionsLayout layout = DoorOptions;
@@ -1513,10 +1543,25 @@ internal sealed class MapEditorScene : IScene
         }
 
         _art.Rect(_sprites, layout.Line, _settings.IconOutlineColor);
-        _art.Rect(_sprites, layout.Style, _settings.GridColor);
-        _art.DrawSwatchEdge(_sprites, layout.Style, DungeonEdge.Door, false);
-        _rounded.Outline(_sprites, layout.Style, 0, _settings.IconBorderWidth + 3, _settings.SelectedColor);
-        _rounded.Outline(_sprites, layout.Style, 0, _settings.IconBorderWidth, _settings.IconOutlineColor);
+        foreach ((DungeonDoorStyle style, Rectangle area) in layout.Styles)
+        {
+            _art.Rect(_sprites, area, _settings.GridColor);
+            Texture2D sprite = style switch
+            {
+                DungeonDoorStyle.Oak => _oakDoor,
+                DungeonDoorStyle.Steel => _steelDoor,
+                _ => _archedDoor,
+            };
+            int room = Math.Max(1, area.Height - 2 * (_settings.IconBorderWidth + 3));
+            float scale = (float)room / Math.Max(sprite.Width, sprite.Height);
+            int width = Math.Max(1, (int)(sprite.Width * scale));
+            int height = Math.Max(1, (int)(sprite.Height * scale));
+            _sprites.Draw(sprite, new Rectangle(area.Center.X - width / 2, area.Center.Y - height / 2, width, height), Color.White);
+
+            if (style == _doorStyle)
+                _rounded.Outline(_sprites, area, 0, _settings.IconBorderWidth + 3, _settings.SelectedColor);
+            _rounded.Outline(_sprites, area, 0, _settings.IconBorderWidth, _settings.IconOutlineColor);
+        }
     }
 
     /// <summary>Draws the box that inserts a floor over everything.</summary>
@@ -1593,6 +1638,7 @@ internal sealed class MapEditorScene : IScene
     /// <inheritdoc/>
     public void Dispose()
     {
+        _archedDoor.Dispose();
         _sprites.Dispose();
         _rounded.Dispose();
         _art.Dispose();
@@ -1640,8 +1686,8 @@ internal sealed record InsertPopupLayout(
 /// <param name="Boxes">The tick boxes of north, east, south and west.</param>
 /// <param name="LabelWidth">The room for a side's letter right of its box.</param>
 /// <param name="Line">The line under the tick boxes.</param>
-/// <param name="Style">The icon of the door's style.</param>
-internal sealed record DoorOptionsLayout(Rectangle Area, Rectangle[] Boxes, int LabelWidth, Rectangle Line, Rectangle Style);
+/// <param name="Styles">The style choices and the area of each icon.</param>
+internal sealed record DoorOptionsLayout(Rectangle Area, Rectangle[] Boxes, int LabelWidth, Rectangle Line, (DungeonDoorStyle Style, Rectangle Area)[] Styles);
 
 /// <summary>The picture beside an option's tick boxes: a swatch of a tile or an edge.</summary>
 /// <param name="Key">Its name in <c>tooltips</c> in the editor's settings, where its tooltip is.</param>
@@ -1933,7 +1979,7 @@ internal static class MapEditorLayout
             Cancel: At(5.7f, 10, 4.5f, 1.3f));
     }
 
-    /// <summary>The door options at the top of the right column: a row of four tick boxes, a line, and the door's style.</summary>
+    /// <summary>The door options at the top of the right column: a row of four tick boxes, a line, and three style choices.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <param name="left">Where the right column starts.</param>
@@ -1948,8 +1994,12 @@ internal static class MapEditorLayout
         int step = wide / 4;
         Rectangle[] boxes = [.. Enumerable.Range(0, 4).Select(i => new Rectangle(x + i * step, y, boxSide, boxSide))];
         var line = new Rectangle(x, y + boxSide + gap, wide, 2);
-        var style = new Rectangle(x, line.Bottom + gap, iconSide, iconSide);
-        return new DoorOptionsLayout(new Rectangle(x, y, wide, style.Bottom - y), boxes, Math.Max(1, step - boxSide - 8), line, style);
+        DungeonDoorStyle[] styles = Enum.GetValues<DungeonDoorStyle>();
+        int size = Math.Max(1, Math.Min(Math.Max(iconSide, 2 * boxSide), (wide - gap * (styles.Length - 1)) / styles.Length));
+        (DungeonDoorStyle, Rectangle)[] icons = [.. styles.Select((style, i) =>
+            (style, new Rectangle(x + i * (size + gap), line.Bottom + gap, size, size)))];
+        return new DoorOptionsLayout(new Rectangle(x, y, wide, line.Bottom + gap + size - y),
+            boxes, Math.Max(1, step - boxSide - 8), line, icons);
     }
 
     /// <summary>The compass blocks: the four kinds of door and the light source.</summary>

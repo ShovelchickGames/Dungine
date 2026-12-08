@@ -1,8 +1,12 @@
 // 261208_code
 // 261208_documentation
 
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Dungine.Data;
 using Dungine.Rules;
+using Dungine.Scenes;
+using Microsoft.Xna.Framework;
 using Xunit;
 
 namespace Dungine.Tests;
@@ -14,6 +18,39 @@ public class FloorEditorTests
     private static FloorEditor Open() => FloorEditor.From(new DungeonFloorFile(
         1, "Test", "In.", new DungeonStart(0, 0, Facing.North), 3, 2,
         ["+#+#+#+", "#     #", "+ + + +", "#     #", "+#+#+#+"]));
+
+    /// <summary>Door art is stored on the shared edge and reaches the first-person view after a JSON round trip.</summary>
+    [Theory]
+    [InlineData('o')]
+    [InlineData('s')]
+    public void DoorStyleRoundTripsAndKeepsTheLock(char character)
+    {
+        FloorEditor editor = Open();
+        DungeonDoorStyle style = (DungeonDoorStyle)character;
+        var tool = new EditorTool(FloorOptions.VisibleDoor, true, "S");
+        Assert.Equal(ToolResult.Done, tool.Apply(editor, 0, 0, style));
+        Assert.True(editor.Toggle(FloorOptions.Key, 1, 0));
+        Assert.True(editor.LinkKey(1, 0, 0, 0, Facing.South));
+
+        editor.SetDoorStyle(0, 1, Facing.North, DungeonDoorStyle.Arched);
+        Assert.Equal('d', editor.ToFile().Map[2][1]);
+        editor.SetDoorStyle(0, 0, Facing.South, style);
+        Assert.Equal(character, editor.ToFile().Map[2][1]);
+
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        options.Converters.Add(new JsonStringEnumConverter());
+        DungeonFloor floor = JsonSerializer.Deserialize<DungeonFloorFile>(editor.ToFile().ToJson(), options)!.Validate("test.json");
+        Assert.Equal(DungeonEdge.Door, floor.EdgeToward(0, 0, Facing.South));
+        Assert.Equal(style, floor.DoorStyleAt(0, 1, Facing.North));
+        Assert.False(floor.CanStep(0, 0, Facing.South));
+        Assert.True(floor.CanStep(0, 0, Facing.South, new HashSet<DungeonPoint> { new(1, 0) }));
+
+        var view = new Rectangle(0, 0, 400, 300);
+        Assert.Contains(DungeonViewGeometry.Build(floor, new DungeonPosition(0, 0, Facing.South), view, 3, 0.35f),
+            face => face.Kind == DungeonFaceKind.Door && face.DoorStyle == style);
+        Assert.Contains(DungeonViewGeometry.Build(floor, new DungeonPosition(0, 0, Facing.East), view, 3, 0.35f),
+            face => face.Kind == DungeonFaceKind.SideDoor && face.DoorStyle == style);
+    }
 
     /// <summary>A chest is placed and removed with a click, is written as a C cell and loads back.</summary>
     [Fact]

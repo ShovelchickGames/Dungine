@@ -26,6 +26,8 @@ public class DungeonTests
         DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("DungeonCrawler/UI/DungeonCrawlerUI.json");
         Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.StoneTexture)));
+        Assert.True(File.Exists(Path.Combine(AppData, settings.View.OakDoorTexture)));
+        Assert.True(File.Exists(Path.Combine(AppData, settings.View.SteelDoorTexture)));
         Assert.All(settings.Party.Members, member =>
         {
             Assert.True(File.Exists(Path.Combine(AppData, member.Portrait)));

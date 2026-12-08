@@ -21,6 +21,8 @@
     "doorIronColor": "#4A484E",
     "doorFrameColor": "#8E897C",
     "stoneTexture": "DungeonCrawler/Asset/StoneWall.png",
+    "oakDoorTexture": "DungeonCrawler/Asset/OakDoor.png",
+    "steelDoorTexture": "DungeonCrawler/Asset/SteelDoor.png",
     "editorCorner": 40,
     "sideShadeFraction": 0.26,
     "fogColor": "#0B0908",

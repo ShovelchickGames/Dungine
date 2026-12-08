@@ -277,6 +277,8 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: \"nearDistance\" must be above 0 and at most 1, and \"sideShadeFraction\" from 0 to 1.");
         if (string.IsNullOrWhiteSpace(View.StoneTexture))
             throw new InvalidDataException($"{file}: \"stoneTexture\" must name the wall image.");
+        if (string.IsNullOrWhiteSpace(View.OakDoorTexture) || string.IsNullOrWhiteSpace(View.SteelDoorTexture))
+            throw new InvalidDataException($"{file}: \"oakDoorTexture\" and \"steelDoorTexture\" must name the door images.");
         if (View.EditorCorner < 1)
             throw new InvalidDataException($"{file}: \"editorCorner\" must be above 0.");
         if (string.IsNullOrWhiteSpace(BlankFloor.Name) || BlankFloor.Width < 1 || BlankFloor.Height < 1)
@@ -338,10 +340,13 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="FogColor">The colour everything fades to with distance.</param>
 /// <param name="StoneTexture">The wall texture path inside AppData.</param>
 /// <param name="EditorCorner">The side, in design pixels, of the square in the view's upper-left corner that opens the map editor in Design Mode.</param>
+/// <param name="OakDoorTexture">The rectangular oak door sprite path inside AppData.</param>
+/// <param name="SteelDoorTexture">The steel plate door sprite path inside AppData.</param>
 internal sealed record DungeonViewSettings(
     int X, int Y, int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
-    Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner)
+    Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
+    string OakDoorTexture = "DungeonCrawler/Asset/OakDoor.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor.png")
 {
     /// <summary>The view's area.</summary>
     public Rectangle Bounds => new(X, Y, Width, Height);

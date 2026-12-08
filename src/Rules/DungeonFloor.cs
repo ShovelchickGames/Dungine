@@ -5,6 +5,17 @@ using Dungine.Data;
 
 namespace Dungine.Rules;
 
+/// <summary>The appearance of a dungeon door.</summary>
+internal enum DungeonDoorStyle
+{
+    /// <summary>The original wooden door in a stone arch.</summary>
+    Arched = 'd',
+    /// <summary>A rectangular oak door.</summary>
+    Oak = 'o',
+    /// <summary>A rectangular steel plate door.</summary>
+    Steel = 's',
+}
+
 /// <summary>What a cell of a dungeon floor is.</summary>
 internal enum DungeonCell
 {
@@ -163,7 +174,8 @@ internal sealed record DungeonFloorFile(
     /// <summary>The characters for each kind of edge.</summary>
     internal static readonly IReadOnlyDictionary<char, DungeonEdge> Edges = new Dictionary<char, DungeonEdge>
     {
-        [' '] = DungeonEdge.Open, ['#'] = DungeonEdge.Wall, ['d'] = DungeonEdge.Door,
+        [' '] = DungeonEdge.Open, ['#'] = DungeonEdge.Wall, [(char)DungeonDoorStyle.Arched] = DungeonEdge.Door,
+        [(char)DungeonDoorStyle.Oak] = DungeonEdge.Door, [(char)DungeonDoorStyle.Steel] = DungeonEdge.Door,
         ['^'] = DungeonEdge.OneWayNorth, ['>'] = DungeonEdge.OneWayEast,
         ['v'] = DungeonEdge.OneWaySouth, ['<'] = DungeonEdge.OneWayWest,
     };
@@ -244,7 +256,7 @@ internal sealed record DungeonFloorFile(
             throw new InvalidDataException($"{file}: the keyDoor at ({note.X}, {note.Y}) is off the floor.");
 
         char edge = north ? Map[2 * door.Y][2 * door.X + 1] : Map[2 * door.Y + 1][2 * door.X];
-        if (edge is not ('d' or '^' or '>' or 'v' or '<'))
+        if (Edges[edge] is DungeonEdge.Open or DungeonEdge.Wall)
             throw new InvalidDataException($"{file}: the keyDoor at ({note.X}, {note.Y}) names ({door.X}, {door.Y}), {door.Side} side, which is not a door in \"map\".");
     }
 
@@ -257,7 +269,7 @@ internal sealed record DungeonFloorFile(
             throw new InvalidDataException($"{file}: a hidden door at ({mark.X}, {mark.Y}) is off the floor.");
 
         char edge = north ? Map[2 * mark.Y][2 * mark.X + 1] : Map[2 * mark.Y + 1][2 * mark.X];
-        if (edge is not ('d' or '^' or '>' or 'v' or '<'))
+        if (Edges[edge] is DungeonEdge.Open or DungeonEdge.Wall)
             throw new InvalidDataException($"{file}: the hidden door at ({mark.X}, {mark.Y}), {mark.Side} side, is not a door in \"map\".");
     }
 
@@ -365,18 +377,34 @@ internal sealed class DungeonFloor
     /// <returns>The edge, or <see cref="DungeonEdge.Wall"/> if the cell is outside the floor.</returns>
     public DungeonEdge EdgeToward(int x, int y, Facing side)
     {
-        if (!InFloor(x, y))
-            return DungeonEdge.Wall;
-
-        char c = side switch
-        {
-            Facing.North => _map[2 * y][2 * x + 1],
-            Facing.South => _map[2 * y + 2][2 * x + 1],
-            Facing.West => _map[2 * y + 1][2 * x],
-            _ => _map[2 * y + 1][2 * x + 2],
-        };
-        return DungeonFloorFile.Edges[c];
+        return InFloor(x, y) ? DungeonFloorFile.Edges[EdgeCharacter(x, y, side)] : DungeonEdge.Wall;
     }
+
+    /// <summary>Gets the appearance of the door on a cell's edge.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side of the cell.</param>
+    /// <returns>The door's style, defaulting to the arch for one-way doors or edges without a style.</returns>
+    public DungeonDoorStyle DoorStyleAt(int x, int y, Facing side) =>
+        InFloor(x, y) ? EdgeCharacter(x, y, side) switch
+        {
+            (char)DungeonDoorStyle.Oak => DungeonDoorStyle.Oak,
+            (char)DungeonDoorStyle.Steel => DungeonDoorStyle.Steel,
+            _ => DungeonDoorStyle.Arched,
+        } : DungeonDoorStyle.Arched;
+
+    /// <summary>Reads the character for an edge of a cell on the floor.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side of the cell.</param>
+    /// <returns>The edge's map character.</returns>
+    private char EdgeCharacter(int x, int y, Facing side) => side switch
+    {
+        Facing.North => _map[2 * y][2 * x + 1],
+        Facing.South => _map[2 * y + 2][2 * x + 1],
+        Facing.West => _map[2 * y + 1][2 * x],
+        _ => _map[2 * y + 1][2 * x + 2],
+    };
 
     /// <summary>Tells what a cell's message says.</summary>
     /// <param name="x">The column.</param>

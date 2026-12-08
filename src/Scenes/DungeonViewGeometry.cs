@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Dungine.Rules;
 using Microsoft.Xna.Framework;
@@ -54,8 +54,10 @@ internal enum DungeonFaceKind
 /// <param name="HeightCells">How tall the face is in cells, 1 for a whole wall; a board is shorter.</param>
 /// <param name="Light">How brightly the torches light the face, from 0 to 1 (<see cref="DungeonFloor.LightAt"/>); for a torch or its glow, the cell it is in is in <paramref name="Sign"/>.</param>
 /// <param name="Dark"><see langword="true"/> for a face in a Darkness cell: it is black except where torchlight reaches it.</param>
+/// <param name="DoorStyle">The appearance of a door face.</param>
 internal readonly record struct DungeonFace(
-    DungeonFaceKind Kind, Vector2[] Corners, float Fog, float StartU = 0, (int X, int Y)? Sign = null, float HeightCells = 1, float Light = 0, bool Dark = false);
+    DungeonFaceKind Kind, Vector2[] Corners, float Fog, float StartU = 0, (int X, int Y)? Sign = null, float HeightCells = 1, float Light = 0,
+    bool Dark = false, DungeonDoorStyle DoorStyle = DungeonDoorStyle.Arched);
 
 /// <summary>
 /// Works out the first-person view of a dungeon floor: the walls, doors, floor and ceiling the party sees, as flat
@@ -204,7 +206,7 @@ internal static class DungeonViewGeometry
                 faces.Add(wall);
                 // A door stands in the wall: its doorway is drawn over the stone.
                 if (edge != DungeonEdge.Wall)
-                    faces.Add(wall with { Kind = DungeonFaceKind.Door });
+                    faces.Add(wall with { Kind = DungeonFaceKind.Door, DoorStyle = floor.DoorStyleAt(x, y, position.Facing) });
                 if (edge == DungeonEdge.Wall && floor.MessageWall(x, y) == position.Facing)
                     AddBoard(DungeonFaceKind.SignBoard, floor, (x, y), Fog(front), (u, v) => Project(right + u, v, front),
                         floor.HasTorch(x, y, position.Facing));
@@ -253,7 +255,7 @@ internal static class DungeonViewGeometry
                     WallLight(floor, x, y, wallSide), floor.IsDark(x, y));
                 faces.Add(wall);
                 if (edge != DungeonEdge.Wall)
-                    faces.Add(wall with { Kind = DungeonFaceKind.SideDoor });
+                    faces.Add(wall with { Kind = DungeonFaceKind.SideDoor, DoorStyle = floor.DoorStyleAt(x, y, wallSide) });
                 // A sign bolted to this wall, along the middle of the cell's length of it. Along a wall as it is read, the
                 // right-hand end is the nearer one on the party's right and the further one on its left. A torch sharing the
                 // wall takes the further end: turned toward the party, one at the nearer end would stand in front of the sign.

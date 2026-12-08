@@ -47,8 +47,9 @@ internal sealed record EditorTool(string Option, bool IsCompass, string Sides = 
     /// <param name="floor">The floor.</param>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
+    /// <param name="doorStyle">The style picked for visible two-way doors.</param>
     /// <returns>What became of it.</returns>
-    public ToolResult Apply(FloorEditor floor, int x, int y)
+    public ToolResult Apply(FloorEditor floor, int x, int y, DungeonDoorStyle doorStyle = DungeonDoorStyle.Arched)
     {
         if (IsCompass)
         {
@@ -59,7 +60,7 @@ internal sealed record EditorTool(string Option, bool IsCompass, string Sides = 
             bool all = options.All(option => floor.IsOn(option, x, y));
             var result = ToolResult.Done;
             foreach (string option in options.Where(option => floor.IsOn(option, x, y) == all))
-                if (!floor.Toggle(option, x, y))
+                if (!floor.Toggle(option, x, y, doorStyle))
                     result = ToolResult.Refused;
             return result;
         }

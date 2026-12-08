@@ -92,7 +92,9 @@
       "teleporter": "TELEPORTER",
       "entrance": "ENTRANCE",
       "exit": "EXIT",
-      "doorStyle1": "DOOR STYLE 1"
+      "doorStyle1": "ARCHED WOODEN DOOR",
+      "doorStyleOak": "RECTANGULAR OAK DOOR",
+      "doorStyleSteel": "STEEL PLATE DOOR"
     }
   },
   "buttonTextFraction": 0.5,

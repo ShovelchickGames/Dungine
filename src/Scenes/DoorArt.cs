@@ -1,7 +1,9 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Dungine.Scenes;
 
@@ -56,6 +58,24 @@ internal static class DoorArt
         }
 
         return pixels;
+    }
+
+    /// <summary>Fits a portrait sprite onto a transparent, square wall texture.</summary>
+    /// <param name="device">The graphics device.</param>
+    /// <param name="sprite">The premultiplied door sprite, including its stone frame.</param>
+    /// <returns>A mipmapped texture that the caller owns.</returns>
+    public static Texture2D FitToWall(GraphicsDevice device, Texture2D sprite)
+    {
+        int size = Math.Max(sprite.Width, sprite.Height + sprite.Height / 8);
+        var source = new Color[sprite.Width * sprite.Height];
+        sprite.GetData(source);
+        var pixels = new Color[size * size];
+        int left = (size - sprite.Width) / 2;
+        int top = size - sprite.Height;
+        for (int row = 0; row < sprite.Height; row++)
+            Array.Copy(source, row * sprite.Width, pixels, (top + row) * size + left, sprite.Width);
+
+        return GameData.CreateMipped(device, size, size, pixels);
     }
 
     // Whether a point is in the opening, grown (or, below zero, shrunk) by a margin.

@@ -16,7 +16,8 @@ namespace Dungine.Scenes;
 /// </summary>
 internal sealed class DungeonScene : IScene
 {
-    private const string SettingsFile = "DungeonCrawler/UI/DungeonCrawlerUI.json";
+    /// <summary>The crawler UI settings path inside AppData.</summary>
+    internal const string SettingsFile = "DungeonCrawler/UI/DungeonCrawlerUI.json";
 
     // The two triangles that make up a four-cornered piece of the view.
     private static readonly int[] QuadTriangles = [0, 1, 2, 0, 2, 3];
@@ -45,7 +46,7 @@ internal sealed class DungeonScene : IScene
     private readonly List<(Texture2D? Texture, int Start, int Count)> _viewBatches = [];
     private readonly Texture2D _stone;
     private readonly Texture2D[] _torchFrames;
-    private readonly Texture2D _door;
+    private readonly Dictionary<DungeonDoorStyle, Texture2D> _doors;
     private readonly Texture2D _glow;
     private double _time;
     private int _drawnTick;
@@ -144,8 +145,16 @@ internal sealed class DungeonScene : IScene
             }
         }
 
-        _door = GameData.CreateMipped(device, DoorPictureSize, DoorPictureSize,
-            DoorArt.Paint(DoorPictureSize, _settings.View.DoorColor, _settings.View.DoorIronColor, _settings.View.DoorFrameColor));
+        DungeonViewSettings view = _settings.View;
+        Texture2D oak = data.LoadTexture(device, view.OakDoorTexture);
+        Texture2D steel = data.LoadTexture(device, view.SteelDoorTexture);
+        _doors = new()
+        {
+            [DungeonDoorStyle.Arched] = GameData.CreateMipped(device, DoorPictureSize, DoorPictureSize,
+                DoorArt.Paint(DoorPictureSize, view.DoorColor, view.DoorIronColor, view.DoorFrameColor)),
+            [DungeonDoorStyle.Oak] = DoorArt.FitToWall(device, oak),
+            [DungeonDoorStyle.Steel] = DoorArt.FitToWall(device, steel),
+        };
         _glow = new Texture2D(device, 64, 64);
         _glow.SetData(TorchArt.PaintGlow(64));
         _effect = new BasicEffect(device)
@@ -421,7 +430,7 @@ internal sealed class DungeonScene : IScene
         {
             // Torches and doorways have clear surrounds: their pictures blend over the wall behind them, which is already drawn.
             _device.BlendState = texture == _glow ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
-                : texture == _door ? BlendState.AlphaBlend : BlendState.Opaque;
+                : texture is not null && _doors.ContainsValue(texture) ? BlendState.AlphaBlend : BlendState.Opaque;
             bool textured = texture is not null;
             _effect.Texture = texture ?? _stone;
             _effect.TextureEnabled = textured;
@@ -452,7 +461,7 @@ internal sealed class DungeonScene : IScene
             Texture2D? texture = face.Kind switch
             {
                 DungeonFaceKind.Front or DungeonFaceKind.Side => _stone,
-                DungeonFaceKind.Door or DungeonFaceKind.SideDoor => _door,
+                DungeonFaceKind.Door or DungeonFaceKind.SideDoor => _doors[face.DoorStyle],
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
                 DungeonFaceKind.Torch or DungeonFaceKind.TorchSide when face.Sign is { } torch => FlameOf(torch),
                 DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => _glow,
@@ -647,7 +656,8 @@ internal sealed class DungeonScene : IScene
         foreach (Texture2D frame in _torchFrames)
             frame.Dispose();
         _glow.Dispose();
-        _door.Dispose();
+        foreach (Texture2D door in _doors.Values)
+            door.Dispose();
         _sprites.Dispose();
         _rounded.Dispose();
         _font.Dispose();
