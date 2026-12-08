@@ -443,11 +443,10 @@ internal sealed record DungeonKeys(
 /// <param name="ButtonWidthFraction">Each of the Save and Close buttons' width as a part of the space to the left of the grid, less the gap between them.</param>
 /// <param name="ButtonHeightFraction">A button's height as a part of the window's height.</param>
 /// <param name="ButtonTextFraction">The size of a button's words as a part of its height.</param>
-/// <param name="LabelTextFraction">The size of the message above the legend as a part of the window's height.</param>
+/// <param name="LabelTextFraction">The size of the message above the buttons as a part of the window's height.</param>
 /// <param name="InfoTextFraction">The size of the cell information as a part of the window's height.</param>
 /// <param name="FloorRowFraction">The height of one line of the floor list as a part of the window's height.</param>
 /// <param name="FloorScrollBarFraction">The width of the floor list's scroll bar as a part of the window's height.</param>
-/// <param name="LegendRowFraction">The height of one line of the legend as a part of the window's height.</param>
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
 /// <param name="InfoLines">How many lines the cell information may take; the options for the selected cell start below them.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
@@ -468,7 +467,7 @@ internal sealed record DungeonKeys(
 internal sealed record MapEditorSettings(
     int WindowWidth, int WindowHeight, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
     float ButtonWidthFraction, float ButtonHeightFraction, float ButtonTextFraction, float LabelTextFraction,
-    float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float LegendRowFraction, float PromptWidthFraction, int InfoLines, float PanelTextFraction,
+    float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float PromptWidthFraction, int InfoLines, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
     Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor)
@@ -483,7 +482,7 @@ internal sealed record MapEditorSettings(
             throw new InvalidDataException($"{file}: \"windowWidth\" and \"windowHeight\" must be at least 640 and 480.");
         if (ButtonWidthFraction is <= 0 or > 1 || ButtonHeightFraction is <= 0 or > 0.5f
             || ButtonTextFraction is <= 0 or > 1 || LabelTextFraction is <= 0 or > 0.2f || InfoTextFraction is <= 0 or > 0.2f
-            || FloorRowFraction is <= 0 or > 0.2f || FloorScrollBarFraction is <= 0 or > 0.05f || LegendRowFraction is <= 0 or > 0.2f || PromptWidthFraction is <= 0 or > 1
+            || FloorRowFraction is <= 0 or > 0.2f || FloorScrollBarFraction is <= 0 or > 0.05f || PromptWidthFraction is <= 0 or > 1
             || PanelTextFraction is <= 0 or > 1)
             throw new InvalidDataException($"{file}: a size fraction is out of range.");
         if (Art.ReferenceHeight < 1 || Art.LineWidth < 1 || Art.DoorWhiteFraction is < 0 or > 0.5f
@@ -569,42 +568,11 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Remove">The button right of a floor's name, which removes it.</param>
 /// <param name="Info">The words of the cell information.</param>
 /// <param name="Panel">The words of the options for the selected cell.</param>
-/// <param name="Legend">The words of the legend under the floor list.</param>
 /// <param name="Prompt">The words of the questions asked before something is lost.</param>
 internal sealed record MapEditorText(
     string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
     string NothingToSave, string SaveFailed, string Refused, string Level, string Insert, string Remove, MapEditorInfoText Info,
-    MapEditorPanelText Panel, MapEditorLegendText Legend, MapEditorPromptText Prompt);
-
-/// <summary>The words of the legend of the colours and icons on the map.</summary>
-/// <param name="Title">The heading.</param>
-/// <param name="Wall">A wall.</param>
-/// <param name="Door">A visible two-way door.</param>
-/// <param name="HiddenDoor">A hidden two-way door.</param>
-/// <param name="OneWay">A visible one-way door.</param>
-/// <param name="HiddenOneWay">A hidden one-way door.</param>
-/// <param name="StairsUp">Stairs up.</param>
-/// <param name="StairsDown">Stairs down.</param>
-/// <param name="LightSource">A light source: a torch on a wall.</param>
-/// <param name="Darkness">Darkness.</param>
-/// <param name="MagicSeal">A magic seal.</param>
-/// <param name="Inaccessible">An inaccessible cell.</param>
-/// <param name="Pit">A pit.</param>
-/// <param name="Chute">A chute.</param>
-/// <param name="RotatorClockwise">A rotator that turns clockwise.</param>
-/// <param name="RotatorCounterClockwise">A rotator that turns counter-clockwise.</param>
-/// <param name="Message">A message on a cell with a wall: a sign bolted to the wall.</param>
-/// <param name="MessagePost">A message on a cell with no wall: a signpost.</param>
-/// <param name="Comment">A comment.</param>
-/// <param name="Key">A key.</param>
-/// <param name="Combat">A combat.</param>
-/// <param name="Teleporter">A teleporter.</param>
-/// <param name="SpecialEvent">A special event.</param>
-internal sealed record MapEditorLegendText(
-    string Title, string Wall, string Door, string HiddenDoor, string OneWay, string HiddenOneWay, string StairsUp,
-    string StairsDown, string LightSource, string Darkness, string MagicSeal, string Inaccessible, string Pit, string Chute,
-    string RotatorClockwise, string RotatorCounterClockwise, string Message, string MessagePost, string Comment, string Key, string Combat,
-    string Teleporter, string SpecialEvent);
+    MapEditorPanelText Panel, MapEditorPromptText Prompt);
 
 /// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name.</summary>
 /// <param name="Unsaved">Asked when the floor on the grid has changes that are not saved.</param>
@@ -620,30 +588,13 @@ internal sealed record MapEditorPromptText(
     string Unsaved, string Save, string Discard, string Cancel, string Insert, string Remove, string Yes, string No,
     string Failed);
 
-/// <summary>The words of the options for the selected cell: each heading, tick box and side.</summary>
-/// <param name="VisibleDoor">The visible two-way door.</param>
-/// <param name="HiddenDoor">The hidden two-way door.</param>
-/// <param name="VisibleOneWay">The visible one-way door.</param>
-/// <param name="HiddenOneWay">The hidden one-way door.</param>
-/// <param name="Stairs">The stairs.</param>
-/// <param name="Up">Stairs up.</param>
-/// <param name="Down">Stairs down.</param>
-/// <param name="LightSource">The light source.</param>
-/// <param name="Darkness">Darkness.</param>
+/// <summary>The words of the options for the selected cell: its sides and the words the cell information uses.</summary>
 /// <param name="MagicSeal">The magic seal.</param>
-/// <param name="Inaccessible">An inaccessible cell.</param>
-/// <param name="Pit">The pit.</param>
-/// <param name="Chute">The chute.</param>
-/// <param name="Rotator">The rotator.</param>
-/// <param name="Clockwise">A rotator that turns clockwise.</param>
-/// <param name="CounterClockwise">A rotator that turns counter-clockwise.</param>
 /// <param name="Message">The message.</param>
 /// <param name="Comment">The comment.</param>
-/// <param name="Key">The key.</param>
 /// <param name="Combat">The combat.</param>
 /// <param name="Random">The word for the choice of a random mob, the first in a combat's list.</param>
 /// <param name="SpecialEvent">The special event.</param>
-/// <param name="Teleporter">The teleporter.</param>
 /// <param name="Start">A teleporter's start.</param>
 /// <param name="End">A teleporter's end.</param>
 /// <param name="North">The letter for north.</param>
@@ -651,11 +602,8 @@ internal sealed record MapEditorPromptText(
 /// <param name="South">The letter for south.</param>
 /// <param name="West">The letter for west.</param>
 internal sealed record MapEditorPanelText(
-    string VisibleDoor, string HiddenDoor, string VisibleOneWay, string HiddenOneWay, string Stairs, string Up,
-    string Down, string LightSource, string Darkness, string MagicSeal, string Inaccessible, string Pit, string Chute,
-    string Rotator, string Clockwise, string CounterClockwise, string Message, string Comment, string Key,
-    string Combat, string Random, string SpecialEvent, string Teleporter, string Start, string End, string North, string East,
-    string South, string West)
+    string MagicSeal, string Message, string Comment, string Combat, string Random, string SpecialEvent, string Start, string End,
+    string North, string East, string South, string West)
 {
     /// <summary>The letter for a side.</summary>
     /// <param name="side">The side.</param>

@@ -15,9 +15,9 @@ namespace Dungine.Scenes;
 /// "Level #", read when the editor opens (the first is shown at once), each with a "+" to the left of its name that
 /// inserts a blank floor below it and a "-" to the right that removes it (each asks first); clicking a name shows that
 /// floor in the middle of the grid, after asking whether to save or discard the changes to the floor that was there.
-/// A legend of the colours and icons on the map, below a line, is under the list, and under that a Save button writes the floor, with its edits, back to the file it came from, replacing it, beside a Close button. To the right, the cell under
+/// Under the list a Save button writes the floor, with its edits, back to the file it came from, replacing it, beside a Close button. To the right, the cell under
 /// the pointer is described, and clicking a cell selects it and lists below that the options for what the cell is
-/// (doors on its sides, stairs, pit, teleporter and so on) with tick boxes and text boxes. Everything it shows is set in
+/// (doors on its sides, stairs, pit, teleporter and so on), each a swatch of its icon followed by its tick boxes and text boxes. Everything it shows is set in
 /// AppData/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json.
 /// </summary>
 internal sealed class MapEditorScene : IScene
@@ -38,7 +38,6 @@ internal sealed class MapEditorScene : IScene
     private readonly RoundedShapes _rounded;
     private readonly UiFont _font;
     private readonly MapEditorArt _art;
-    private readonly LegendEntry[] _legend;
     private List<FloorEntry> _floors = [];
     private Prompt? _prompt;
     private string? _savedJson;
@@ -77,7 +76,6 @@ internal sealed class MapEditorScene : IScene
         _rounded = new RoundedShapes(device);
         _font = new UiFont(device, data, _settings.Font);
         _art = new MapEditorArt(device, _font, _settings.Art);
-        _legend = LegendEntry.All(_settings.Text.Legend);
         data.KeepInSource(_settings.FloorsFolder);
         _floors = FloorLibrary.List(data, _settings.FloorsFolder);
         _mobs = MobChoices.List(data, _settings.MobsFolder);
@@ -115,12 +113,7 @@ internal sealed class MapEditorScene : IScene
 
     /// <summary>The floor list as it is scrolled: a place for each floor in view, and the scroll bar if they do not all fit.</summary>
     private FloorListLayout FloorList => MapEditorLayout.FloorList(WindowWidth, WindowHeight, _floors.Count, _floorScrollLine,
-        _settings.FloorRowFraction, _settings.FloorScrollBarFraction, _legend.Length, _settings.LegendRowFraction,
-        _settings.ButtonHeightFraction);
-
-    /// <summary>The legend's area and the area of each of its entries.</summary>
-    private (Rectangle Area, Rectangle Line, Rectangle Title, Rectangle[] Cells) LegendLayout => MapEditorLayout.Legend(
-        WindowWidth, WindowHeight, _legend.Length, _settings.LegendRowFraction, _settings.ButtonHeightFraction);
+        _settings.FloorRowFraction, _settings.FloorScrollBarFraction, _settings.ButtonHeightFraction);
 
     /// <summary>The question box, its message and its buttons, while one is asked.</summary>
     private (Rectangle Panel, Rectangle Message, Rectangle[] Buttons) PromptLayout => MapEditorLayout.Prompt(
@@ -234,7 +227,7 @@ internal sealed class MapEditorScene : IScene
         if (_editor is null || _selected is not { } cell)
             return false;
 
-        PanelWidget? hit = Options.Widgets.FirstOrDefault(widget => widget.Kind != PanelWidgetKind.Heading && widget.Area.Contains(_pointer));
+        PanelWidget? hit = Options.Widgets.FirstOrDefault(widget => widget.Kind != PanelWidgetKind.Icon && widget.Area.Contains(_pointer));
         if (hit is null)
             return false;
 
@@ -613,7 +606,6 @@ internal sealed class MapEditorScene : IScene
         DrawButton(CloseButton, _settings.Text.Close);
         DrawLabel();
         DrawFloors();
-        DrawLegend();
         DrawInfo(hovered);
         if (_selected is not null)
             DrawOptions();
@@ -733,7 +725,7 @@ internal sealed class MapEditorScene : IScene
             _settings.TextColor, button.Width - 12);
     }
 
-    /// <summary>Draws the last message, if there is one, in a line above the legend.</summary>
+    /// <summary>Draws the last message, if there is one, in a line above the buttons.</summary>
     private void DrawLabel()
     {
         if (_label.Length == 0)
@@ -741,7 +733,7 @@ internal sealed class MapEditorScene : IScene
 
         Rectangle column = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
         float size = WindowHeight * _settings.LabelTextFraction;
-        _font.DrawMiddle(_sprites, _label, new Vector2(column.Center.X, LegendLayout.Area.Y - size * 1.2f), size,
+        _font.DrawMiddle(_sprites, _label, new Vector2(column.Center.X, MapEditorLayout.ButtonsTop(WindowHeight, _settings.ButtonHeightFraction) - size * 1.2f), size,
             _settings.DimTextColor, column.Width);
     }
 
@@ -774,8 +766,15 @@ internal sealed class MapEditorScene : IScene
             float textTop = widget.Area.Center.Y - size * _font.LineHeightFraction / 2;
             switch (widget.Kind)
             {
-                case PanelWidgetKind.Heading:
-                    _font.DrawLeft(_sprites, widget.Label, new Vector2(widget.Area.X, textTop), size, _settings.DimTextColor, widget.Area.Width);
+                case PanelWidgetKind.Icon:
+                    int iconSide = Math.Max(2, Math.Min((int)(rowHeight * 0.8f), widget.Area.Width));
+                    var swatch = new Rectangle(widget.Area.X + 2, widget.Area.Center.Y - iconSide / 2, iconSide, iconSide);
+                    _art.Rect(_sprites, swatch, _settings.GridColor);
+                    if (widget.Icon!.Tile != EditorTile.Empty)
+                        _art.DrawSwatchTile(_sprites, swatch, widget.Icon.Tile);
+                    else
+                        _art.DrawSwatchEdge(_sprites, swatch, widget.Icon.Edge, widget.Icon.Hidden);
+
                     break;
                 case PanelWidgetKind.Check:
                     int side = Math.Max(4, (int)(rowHeight * 0.66f));
@@ -889,29 +888,6 @@ internal sealed class MapEditorScene : IScene
         _font.DrawMiddle(_sprites, symbol, box.Center.ToVector2(), box.Height * 0.7f, _settings.TextColor, box.Width);
     }
 
-    /// <summary>Draws the legend: a 2-pixel line, the centred heading, then a swatch and its words for each colour and icon.</summary>
-    private void DrawLegend()
-    {
-        (Rectangle area, Rectangle line, Rectangle title, Rectangle[] cells) = LegendLayout;
-        float size = title.Height * 0.62f;
-        _art.Rect(_sprites, line, _settings.TextColor);
-        _font.DrawMiddle(_sprites, _settings.Text.Legend.Title, title.Center.ToVector2(), title.Height * 0.72f, _settings.DimTextColor, area.Width);
-        for (int i = 0; i < _legend.Length; i++)
-        {
-            Rectangle cell = cells[i];
-            int side = Math.Max(2, (int)(cell.Height * 0.8f));
-            var swatch = new Rectangle(cell.X + 2, cell.Y + (cell.Height - side) / 2, side, side);
-            _art.Rect(_sprites, swatch, _settings.GridColor);
-            if (_legend[i].Tile != EditorTile.Empty)
-                _art.DrawSwatchTile(_sprites, swatch, _legend[i].Tile);
-            else
-                _art.DrawSwatchEdge(_sprites, swatch, _legend[i].Edge, _legend[i].Hidden);
-
-            _font.DrawLeft(_sprites, _legend[i].Label, new Vector2(swatch.Right + 5, cell.Center.Y - size * _font.LineHeightFraction / 2),
-                size, _settings.TextColor, cell.Right - swatch.Right - 7);
-        }
-    }
-
     /// <summary>Draws the question over everything: its words, and a button for each answer.</summary>
     private void DrawPrompt()
     {
@@ -941,42 +917,11 @@ internal sealed class MapEditorScene : IScene
 /// <param name="Buttons">The answers, each with the words on its button.</param>
 internal sealed record Prompt(string Message, (string Label, Action Answer)[] Buttons);
 
-/// <summary>One line of the legend: a swatch of a tile or an edge, and its words.</summary>
-/// <param name="Label">Its words.</param>
+/// <summary>The picture beside an option's tick boxes: a swatch of a tile or an edge.</summary>
 /// <param name="Tile">The tile it shows, or <see cref="EditorTile.Empty"/> if it shows an edge.</param>
 /// <param name="Edge">The edge it shows, if it shows one.</param>
 /// <param name="Hidden">Whether the edge is a hidden door.</param>
-internal sealed record LegendEntry(string Label, EditorTile Tile, DungeonEdge Edge = DungeonEdge.Open, bool Hidden = false)
-{
-    /// <summary>Lists the legend's lines in the order they are drawn, edges first.</summary>
-    /// <param name="text">The words.</param>
-    /// <returns>The lines.</returns>
-    public static LegendEntry[] All(MapEditorLegendText text) =>
-    [
-        new(text.Wall, EditorTile.Empty, DungeonEdge.Wall),
-        new(text.Door, EditorTile.Empty, DungeonEdge.Door),
-        new(text.HiddenDoor, EditorTile.Empty, DungeonEdge.Door, true),
-        new(text.OneWay, EditorTile.Empty, DungeonEdge.OneWayNorth),
-        new(text.HiddenOneWay, EditorTile.Empty, DungeonEdge.OneWayNorth, true),
-        new(text.StairsUp, EditorTile.StairsUp),
-        new(text.StairsDown, EditorTile.StairsDown),
-        new(text.LightSource, EditorTile.LightSource),
-        new(text.Darkness, EditorTile.Darkness),
-        new(text.MagicSeal, EditorTile.MagicSeal),
-        new(text.Inaccessible, EditorTile.Inaccessible),
-        new(text.Pit, EditorTile.Pit),
-        new(text.Chute, EditorTile.Chute),
-        new(text.RotatorClockwise, EditorTile.RotatorClockwise),
-        new(text.RotatorCounterClockwise, EditorTile.RotatorCounterClockwise),
-        new(text.Message, EditorTile.Message),
-        new(text.MessagePost, EditorTile.MessagePost),
-        new(text.Comment, EditorTile.Comment),
-        new(text.Key, EditorTile.Key),
-        new(text.Combat, EditorTile.Combat),
-        new(text.Teleporter, EditorTile.Teleporter),
-        new(text.SpecialEvent, EditorTile.SpecialEvent),
-    ];
-}
+internal sealed record PanelIcon(EditorTile Tile, DungeonEdge Edge = DungeonEdge.Open, bool Hidden = false);
 
 /// <summary>Says in words what a grid cell holds.</summary>
 internal static class MapEditorInfo
@@ -1042,8 +987,8 @@ internal static class MapEditorInfo
 /// <summary>What a widget in the options for a cell is.</summary>
 internal enum PanelWidgetKind
 {
-    /// <summary>Words only.</summary>
-    Heading,
+    /// <summary>A swatch of what the options after it set.</summary>
+    Icon,
     /// <summary>A tick box with its words.</summary>
     Check,
     /// <summary>A box to type in.</summary>
@@ -1054,10 +999,11 @@ internal enum PanelWidgetKind
 
 /// <summary>One widget in the options for a cell.</summary>
 /// <param name="Kind">What it is.</param>
-/// <param name="Option">The option it belongs to; see <see cref="FloorOptions"/>. Empty for a heading.</param>
-/// <param name="Label">Its words.</param>
+/// <param name="Option">The option it belongs to; see <see cref="FloorOptions"/>. Empty for an icon.</param>
+/// <param name="Label">Its words; empty when the icon says it.</param>
 /// <param name="Area">Where it is, in the window.</param>
-internal sealed record PanelWidget(PanelWidgetKind Kind, string Option, string Label, Rectangle Area);
+/// <param name="Icon">The swatch an icon widget shows; null for the others.</param>
+internal sealed record PanelWidget(PanelWidgetKind Kind, string Option, string Label, Rectangle Area, PanelIcon? Icon = null);
 
 /// <summary>Layout arithmetic for the Dungeon Crawler Map Editor that needs nothing but numbers.</summary>
 internal static class MapEditorLayout
@@ -1072,7 +1018,7 @@ internal static class MapEditorLayout
         return new Rectangle((width - side) / 2, (height - side) / 2, side, side);
     }
 
-    /// <summary>The space left of the grid, with a small gap from the window's edge and the grid, where the buttons, floor list and legend go.</summary>
+    /// <summary>The space left of the grid, with a small gap from the window's edge and the grid, where the buttons and floor list go.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <returns>The area, as tall as the window.</returns>
@@ -1082,7 +1028,7 @@ internal static class MapEditorLayout
         return new Rectangle(gap, 0, Math.Max(1, Grid(width, height).X - 2 * gap), height);
     }
 
-    /// <summary>The Save button: at the bottom of the window, at the left of the space left of the grid, below the legend.</summary>
+    /// <summary>The Save button: at the bottom of the window, at the left of the space left of the grid.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <param name="widthFraction">Each button's width as a part of the space left of the grid, less the gap between the buttons.</param>
@@ -1095,7 +1041,7 @@ internal static class MapEditorLayout
         return new Rectangle(column.X, ButtonTop(height, buttonHeight), buttonWidth, buttonHeight);
     }
 
-    /// <summary>The Close button: beside the Save button, at the right of the space left of the grid, below the legend.</summary>
+    /// <summary>The Close button: beside the Save button, at the right of the space left of the grid.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <param name="widthFraction">Each button's width as a part of the space left of the grid, less the gap between the buttons.</param>
@@ -1117,35 +1063,17 @@ internal static class MapEditorLayout
 
     private static int ButtonTop(int height, int buttonHeight) => height - (int)(height * 0.02f) - buttonHeight;
 
-    /// <summary>The legend: at the bottom of the window above the buttons, a 2-pixel line, a heading line, then the entries in two columns, top to bottom.</summary>
-    /// <param name="width">The window's width.</param>
+    /// <summary>The top of the Save and Close buttons.</summary>
     /// <param name="height">The window's height.</param>
-    /// <param name="entries">The number of entries.</param>
-    /// <param name="rowFraction">A line's height as a part of the window's height.</param>
-    /// <param name="buttonHeightFraction">The buttons' height as a part of the window's height; they sit below the legend.</param>
-    /// <returns>The legend's whole area, the line, the heading's area and the area of each entry.</returns>
-    public static (Rectangle Area, Rectangle Line, Rectangle Title, Rectangle[] Cells) Legend(int width, int height, int entries, float rowFraction, float buttonHeightFraction)
-    {
-        Rectangle column = LeftColumn(width, height);
-        int rowHeight = Math.Max(1, (int)(height * rowFraction));
-        int rows = Math.Max(1, (entries + 1) / 2);
-        int bottom = ButtonTop(height, Math.Max(1, (int)(height * buttonHeightFraction))) - Math.Max(4, height / 60);
-        int top = bottom - (rows + 1) * rowHeight - LineThickness;
-        int cellWidth = column.Width / 2;
-        Rectangle[] cells = [.. Enumerable.Range(0, entries).Select(i =>
-            new Rectangle(column.X + i / rows * cellWidth, top + LineThickness + rowHeight * (1 + i % rows), cellWidth, rowHeight))];
-        return (new Rectangle(column.X, top, column.Width, bottom - top), new Rectangle(column.X, top, column.Width, LineThickness),
-            new Rectangle(column.X, top + LineThickness, column.Width, rowHeight), cells);
-    }
+    /// <param name="heightFraction">The buttons' height as a part of the window's height.</param>
+    /// <returns>The buttons' top.</returns>
+    public static int ButtonsTop(int height, float heightFraction) => ButtonTop(height, Math.Max(1, (int)(height * heightFraction)));
 
     /// <summary>The off-white border round the grid, in pixels.</summary>
     public const int GridMargin = 6;
 
-    /// <summary>The thickness of the line above the legend, in pixels.</summary>
-    public const int LineThickness = 2;
-
     /// <summary>
-    /// The floor list: two columns from the top of the window down to just above the legend. When the floors do not all
+    /// The floor list: two columns from the top of the window down to just above the buttons. When the floors do not all
     /// fit, it scrolls a line at a time and has a scroll bar at its right.
     /// </summary>
     /// <param name="width">The window's width.</param>
@@ -1154,17 +1082,15 @@ internal static class MapEditorLayout
     /// <param name="firstLine">The line asked to be at the top; kept within what the list can scroll to.</param>
     /// <param name="rowFraction">A line's height as a part of the window's height.</param>
     /// <param name="scrollBarFraction">The scroll bar's width as a part of the window's height.</param>
-    /// <param name="legendEntries">The number of entries in the legend.</param>
-    /// <param name="legendRowFraction">A legend line's height as a part of the window's height.</param>
     /// <param name="buttonHeightFraction">The buttons' height as a part of the window's height.</param>
     /// <returns>The places of the floors in view, filling the left column first, then the right, along each line, and the scroll bar.</returns>
     public static FloorListLayout FloorList(int width, int height, int floors, int firstLine, float rowFraction, float scrollBarFraction,
-        int legendEntries, float legendRowFraction, float buttonHeightFraction)
+        float buttonHeightFraction)
     {
         Rectangle column = LeftColumn(width, height);
         int rowHeight = Math.Max(1, (int)(height * rowFraction));
         int top = (int)(height * 0.02f);
-        int bottom = Legend(width, height, legendEntries, legendRowFraction, buttonHeightFraction).Area.Y - (int)(height * 0.04f);
+        int bottom = ButtonsTop(height, buttonHeightFraction) - (int)(height * 0.08f);
         int gap = Math.Max(2, height / 180);
         int linesThatFit = Math.Max(0, (bottom - top) / rowHeight);
         int lines = (floors + 1) / 2;
@@ -1247,12 +1173,12 @@ internal static class MapEditorLayout
     }
 
     /// <summary>The number of lines the options for a cell take.</summary>
-    public const int OptionRows = 24;
+    public const int OptionRows = 18;
 
     /// <summary>
-    /// Lays out the options for a cell, in the order the owner listed them: four kinds of door with a tick box for each
-    /// side, then stairs, light source, darkness, magic seal, inaccessible, pit, chute, rotator, message, comment, key, combat,
-    /// special event and teleporter. The lines share the height of the area equally.
+    /// Lays out the options for a cell, one line to each: its icon, then its tick boxes. The four kinds of door and the light
+    /// source have a tick box for each side, the others one tick box, and a message, comment, key, combat and teleporter a
+    /// text box or list as well. The lines share the height of the area equally.
     /// </summary>
     /// <param name="area">The area for the options.</param>
     /// <param name="words">The words on them.</param>
@@ -1263,54 +1189,56 @@ internal static class MapEditorLayout
         int rowHeight = Math.Max(1, area.Height / OptionRows);
         int row = 0;
 
-        void Row(params (PanelWidgetKind Kind, string Option, string Label, float Weight)[] parts)
+        void Row(params (PanelWidgetKind Kind, string Option, string Label, float Weight, PanelIcon? Icon)[] parts)
         {
             float total = parts.Sum(part => part.Weight);
             float used = 0;
             int y = area.Y + row * rowHeight;
-            foreach ((PanelWidgetKind kind, string option, string label, float weight) in parts)
+            foreach ((PanelWidgetKind kind, string option, string label, float weight, PanelIcon? icon) in parts)
             {
                 int left = area.X + (int)(area.Width * used / total);
                 int right = area.X + (int)(area.Width * (used + weight) / total);
-                widgets.Add(new PanelWidget(kind, option, label, new Rectangle(left, y, right - left, rowHeight)));
+                widgets.Add(new PanelWidget(kind, option, label, new Rectangle(left, y, right - left, rowHeight), icon));
                 used += weight;
             }
 
             row++;
         }
 
-        void Doors(string title, string kind)
-        {
-            Row((PanelWidgetKind.Heading, "", title, 1));
-            Row(Enum.GetValues<Facing>().Select(side =>
-                (PanelWidgetKind.Check, FloorOptions.ForSide(kind, side), words.SideOf(side), 1f)).ToArray());
-        }
+        (PanelWidgetKind, string, string, float, PanelIcon?) Icon(PanelIcon icon, float weight = 0.6f) =>
+            (PanelWidgetKind.Icon, "", "", weight, icon);
 
-        (PanelWidgetKind, string, string, float) Check(string option, string label, float weight = 1) =>
-            (PanelWidgetKind.Check, option, label, weight);
+        (PanelWidgetKind, string, string, float, PanelIcon?) Check(string option, string label = "", float weight = 1) =>
+            (PanelWidgetKind.Check, option, label, weight, null);
 
-        Doors(words.VisibleDoor, FloorOptions.VisibleDoor);
-        Doors(words.HiddenDoor, FloorOptions.HiddenDoor);
-        Doors(words.VisibleOneWay, FloorOptions.VisibleOneWay);
-        Doors(words.HiddenOneWay, FloorOptions.HiddenOneWay);
-        Row((PanelWidgetKind.Heading, "", words.Stairs, 2), Check(FloorOptions.StairsUp, words.Up, 1.5f), Check(FloorOptions.StairsDown, words.Down, 2.5f));
-        // Laid out like the doors: on one line the sides had no room for their letters.
-        Doors(words.LightSource, FloorOptions.LightSource);
-        Row(Check(FloorOptions.Darkness, words.Darkness));
-        Row(Check(FloorOptions.MagicSeal, words.MagicSeal));
-        Row(Check(FloorOptions.Inaccessible, words.Inaccessible));
-        Row(Check(FloorOptions.Pit, words.Pit));
-        Row(Check(FloorOptions.Chute, words.Chute));
-        Row((PanelWidgetKind.Heading, "", words.Rotator, 2), Check(FloorOptions.RotatorClockwise, words.Clockwise, 1.5f),
-            Check(FloorOptions.RotatorCounterClockwise, words.CounterClockwise, 2.5f));
-        Row(Check(FloorOptions.Message, words.Message, 3), (PanelWidgetKind.Text, FloorOptions.Message, "", 5));
-        Row(Check(FloorOptions.Comment, words.Comment, 3), (PanelWidgetKind.Text, FloorOptions.Comment, "", 5));
-        Row(Check(FloorOptions.Key, words.Key, 3), (PanelWidgetKind.Text, FloorOptions.Key, "", 5));
-        Row(Check(FloorOptions.Combat, words.Combat, 3), (PanelWidgetKind.Choice, FloorOptions.Combat, "", 5));
-        Row(Check(FloorOptions.SpecialEvent, words.SpecialEvent));
-        Row((PanelWidgetKind.Heading, "", words.Teleporter, 1));
-        Row(Check(FloorOptions.TeleporterStart, words.Start, 2.2f), (PanelWidgetKind.Text, FloorOptions.TeleporterStart, "", 1),
-            Check(FloorOptions.TeleporterEnd, words.End, 1.8f), (PanelWidgetKind.Text, FloorOptions.TeleporterEnd, "", 1));
+        (PanelWidgetKind, string, string, float, PanelIcon?) Box(PanelWidgetKind kind, string option, float weight) =>
+            (kind, option, "", weight, null);
+
+        void Sides(PanelIcon icon, string kind) =>
+            Row([Icon(icon), .. Enum.GetValues<Facing>().Select(side => Check(FloorOptions.ForSide(kind, side), words.SideOf(side)))]);
+
+        PanelIcon Tile(EditorTile tile) => new(tile);
+
+        Sides(new PanelIcon(EditorTile.Empty, DungeonEdge.Door), FloorOptions.VisibleDoor);
+        Sides(new PanelIcon(EditorTile.Empty, DungeonEdge.Door, true), FloorOptions.HiddenDoor);
+        Sides(new PanelIcon(EditorTile.Empty, DungeonEdge.OneWayNorth), FloorOptions.VisibleOneWay);
+        Sides(new PanelIcon(EditorTile.Empty, DungeonEdge.OneWayNorth, true), FloorOptions.HiddenOneWay);
+        Row(Icon(Tile(EditorTile.StairsUp)), Check(FloorOptions.StairsUp), Icon(Tile(EditorTile.StairsDown)), Check(FloorOptions.StairsDown));
+        Sides(Tile(EditorTile.LightSource), FloorOptions.LightSource);
+        Row(Icon(Tile(EditorTile.Darkness)), Check(FloorOptions.Darkness));
+        Row(Icon(Tile(EditorTile.MagicSeal)), Check(FloorOptions.MagicSeal));
+        Row(Icon(Tile(EditorTile.Inaccessible)), Check(FloorOptions.Inaccessible));
+        Row(Icon(Tile(EditorTile.Pit)), Check(FloorOptions.Pit));
+        Row(Icon(Tile(EditorTile.Chute)), Check(FloorOptions.Chute));
+        Row(Icon(Tile(EditorTile.RotatorClockwise)), Check(FloorOptions.RotatorClockwise),
+            Icon(Tile(EditorTile.RotatorCounterClockwise)), Check(FloorOptions.RotatorCounterClockwise));
+        Row(Icon(Tile(EditorTile.Message)), Icon(Tile(EditorTile.MessagePost)), Check(FloorOptions.Message, "", 1), Box(PanelWidgetKind.Text, FloorOptions.Message, 4));
+        Row(Icon(Tile(EditorTile.Comment)), Check(FloorOptions.Comment, "", 1.4f), Box(PanelWidgetKind.Text, FloorOptions.Comment, 4));
+        Row(Icon(Tile(EditorTile.Key)), Check(FloorOptions.Key, "", 1.4f), Box(PanelWidgetKind.Text, FloorOptions.Key, 4));
+        Row(Icon(Tile(EditorTile.Combat)), Check(FloorOptions.Combat, "", 1.4f), Box(PanelWidgetKind.Choice, FloorOptions.Combat, 4));
+        Row(Icon(Tile(EditorTile.SpecialEvent)), Check(FloorOptions.SpecialEvent));
+        Row(Icon(Tile(EditorTile.Teleporter)), Check(FloorOptions.TeleporterStart, words.Start, 2.2f), Box(PanelWidgetKind.Text, FloorOptions.TeleporterStart, 1),
+            Check(FloorOptions.TeleporterEnd, words.End, 1.8f), Box(PanelWidgetKind.Text, FloorOptions.TeleporterEnd, 1));
         return (widgets, rowHeight);
     }
 

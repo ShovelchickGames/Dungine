@@ -24,3 +24,4 @@ Numbering starts at 001 for each version. The next free number is 004.
 | 001 | 2026-12-07 | [Version 0.3.0](001-version-0-3-0.md) | The version, title screen and title bar become 0.3.0, and iterations go by version number. |
 | 002 | 2026-12-07 | [The code is named Dungine](002-the-code-is-named-dungine.md) | The solution, projects, namespaces and executable are renamed from TheVampireAndHisDog. |
 | 003 | 2026-12-07 | [Map editor buttons move left](003-map-editor-buttons-move-left.md) | Save and Close sit side by side at the bottom left, below the legend. |
+| 004 | 2026-12-07 | [Map editor icon rows](004-map-editor-icon-rows.md) | The legend merges into the options panel: each line is an icon followed by its tick boxes. |

@@ -93,21 +93,18 @@ public class MapEditorTests
         }
     }
 
-    /// <summary>The Save and Close buttons sit side by side left of the grid, below the legend, inside the window.</summary>
+    /// <summary>The Save and Close buttons sit side by side left of the grid, inside the window.</summary>
     [Fact]
-    public void ButtonsSitBelowTheLegendLeftOfTheGrid()
+    public void ButtonsSitLeftOfTheGrid()
     {
         Rectangle grid = MapEditorLayout.Grid(1280, 720);
         Rectangle save = MapEditorLayout.SaveButton(1280, 720, 0.5f, 0.045f);
         Rectangle close = MapEditorLayout.CloseButton(1280, 720, 0.5f, 0.045f);
-        (Rectangle area, Rectangle line, _, _) = MapEditorLayout.Legend(1280, 720, 21, 0.031f, 0.045f);
 
         Assert.True(close.Right <= grid.X && save.X >= 0 && save.Right < close.X);
         Assert.Equal(save.Y, close.Y);
-        Assert.True(save.Y >= area.Bottom && save.Bottom <= 720);
+        Assert.True(save.Bottom <= 720);
         Assert.True(save.Width > 0 && save.Height > 0 && save.Height < 720 * 0.08f);
-        Assert.Equal(2, line.Height);
-        Assert.Equal(area.Y, line.Y);
     }
 
     /// <summary>The square in the view's upper-left corner starts at the view's corner.</summary>
@@ -148,19 +145,19 @@ public class MapEditorTests
         Assert.True(info.Right <= 1280 && info.Bottom <= 720 && info.Width > 100);
     }
 
-    /// <summary>The floor list is two columns of lines along each row, above the legend, each with a "+" at the left and a "-" at the right.</summary>
+    /// <summary>The floor list is two columns of lines along each row, above the buttons, each with a "+" at the left and a "-" at the right.</summary>
     [Fact]
-    public void FloorListIsTwoColumnsAboveTheLegend()
+    public void FloorListIsTwoColumnsAboveTheButtons()
     {
         Rectangle[] rows = Floors(5).Rows;
-        Rectangle legend = MapEditorLayout.Legend(1280, 720, 21, 0.031f, 0.045f).Area;
+        int buttons = MapEditorLayout.ButtonsTop(720, 0.045f);
 
         Assert.Equal(5, rows.Length);
         Assert.Equal(rows[0].Y, rows[1].Y);
         Assert.True(rows[1].X > rows[0].Right - 1);
         Assert.Equal(rows[0].X, rows[2].X);
         Assert.True(rows[2].Y > rows[0].Y);
-        Assert.All(rows, row => Assert.True(row.Bottom < legend.Y));
+        Assert.All(rows, row => Assert.True(row.Bottom < buttons));
         for (int i = 0; i < rows.Length; i++)
             for (int j = i + 1; j < rows.Length; j++)
                 Assert.False(rows[i].Intersects(rows[j]));
@@ -171,22 +168,22 @@ public class MapEditorTests
     }
 
     private static FloorListLayout Floors(int floors, int firstLine = 0) =>
-        MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.04f, 0.01f, 21, 0.031f, 0.045f);
+        MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.04f, 0.01f, 0.045f);
 
     /// <summary>When the floors do not all fit, the list scrolls to the last of them and has a scroll bar beside them.</summary>
     [Fact]
     public void FloorListScrollsWhenTheFloorsDoNotFit()
     {
-        FloorListLayout top = Floors(41);
-        FloorListLayout bottom = Floors(41, 1000);
+        FloorListLayout top = Floors(101);
+        FloorListLayout bottom = Floors(101, 1000);
 
         Assert.True(top.LastFirstLine > 0);
         Assert.Equal(2 * top.LinesInView, top.Rows.Length);
         Assert.Equal(0, top.FirstFloor);
-        Assert.False(top.Shows(40));
-        Assert.True(bottom.Shows(40));
+        Assert.False(top.Shows(100));
+        Assert.True(bottom.Shows(100));
         Assert.Equal(top.LastFirstLine, bottom.FirstLine);
-        Assert.Equal(0, Floors(41, -3).FirstLine);
+        Assert.Equal(0, Floors(101, -3).FirstLine);
         Assert.All(top.Rows, row => Assert.False(row.Intersects(top.Track)));
         Assert.True(top.Area.Contains(top.Track) && top.Track.Contains(top.Thumb) && bottom.Track.Contains(bottom.Thumb));
         Assert.Equal(top.Track.Y, top.Thumb.Y);
@@ -199,28 +196,12 @@ public class MapEditorTests
     [Fact]
     public void FloorListMovesJustFarEnoughToShowAFloor()
     {
-        FloorListLayout list = Floors(41, 3);
+        FloorListLayout list = Floors(101, 3);
 
         Assert.Equal(3, list.FirstLineShowing(list.FirstFloor + 2));
         Assert.Equal(1, list.FirstLineShowing(2));
-        Assert.True(Floors(41, list.FirstLineShowing(40)).Shows(40));
+        Assert.True(Floors(101, list.FirstLineShowing(100)).Shows(100));
         Assert.Equal(4, list.FirstLineShowing(list.FirstFloor + list.Rows.Length));
-    }
-
-    /// <summary>The legend has a line, a heading and an area for every entry, inside the window and the space left of the grid, and none overlap.</summary>
-    [Fact]
-    public void LegendHasALineAHeadingAndRoomForEveryEntry()
-    {
-        (Rectangle area, Rectangle line, Rectangle title, Rectangle[] cells) = MapEditorLayout.Legend(1280, 720, 21, 0.031f, 0.045f);
-
-        Assert.Equal(21, cells.Length);
-        Assert.True(new Rectangle(0, 0, MapEditorLayout.Grid(1280, 720).X, 720).Contains(area));
-        Assert.True(line.Bottom <= title.Y && title.Bottom <= cells[0].Y);
-        Assert.Equal(area.Width, line.Width);
-        Assert.All(cells, cell => Assert.True(area.Contains(cell)));
-        for (int i = 0; i < cells.Length; i++)
-            for (int j = i + 1; j < cells.Length; j++)
-                Assert.False(cells[i].Intersects(cells[j]));
     }
 
     /// <summary>The question box is in the window, with a button for each answer inside it.</summary>
@@ -296,7 +277,10 @@ public class MapEditorTests
         // Each side of a light source has room beside its box for its letter, as the doors' sides do.
         PanelWidget[] lights = [.. widgets.Where(widget => widget.Option.StartsWith(FloorOptions.LightSource + ":"))];
         Assert.Equal(4, lights.Length);
-        Assert.All(lights, widget => Assert.True(widget.Area.Width >= 2 * rowHeight));
+        Assert.All(lights, widget => Assert.True(widget.Area.Width >= 1.4 * rowHeight));
+        // Each line starts with its icon, and the window's options take exactly the lines set aside for them.
+        Assert.All(widgets.GroupBy(widget => widget.Area.Y), line => Assert.Equal(PanelWidgetKind.Icon, line.First().Kind));
+        Assert.Equal(MapEditorLayout.OptionRows, widgets.Select(widget => widget.Area.Y).Distinct().Count());
         // Every door option is offered for each of the four sides.
         Assert.Equal(16, widgets.Count(widget => widget.Option.Contains(':') && widget.Option.Split(':')[0] is "door" or "hdoor" or "oneway" or "honeway"));
     }
