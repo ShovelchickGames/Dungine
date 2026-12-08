@@ -1,11 +1,11 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>The player's hand: how it fans, rises and sorts, and where each card is.</summary>
 internal sealed partial class GameBoardScene

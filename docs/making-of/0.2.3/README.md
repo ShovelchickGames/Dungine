@@ -1,11 +1,11 @@
 <!-- 261206_code -->
 <!-- 261207_documentation -->
 
-# The Making of Dungine: Aragorn
+# The Making of Dungine 0.3.0
 
 A running, human-readable story of how the game gets built: what we decided, what we tried, what broke, and why things look the way they do. It is not a changelog (see [CHANGELOG](../../CHANGELOG.md) for releases) and not a raw commit log. Think of it as a developer diary you could hand to a curious player.
 
-*Dungine: Aragorn* starts from *The Vampire and his Dog*. The story up to that point, chapters 001 to 027, is in [0.2.2](../0.2.2/README.md).
+Dungine 0.3.0, which began as 0.2.3, starts from *The Vampire and his Dog*. The story up to that point, chapters 001 to 027, is in [0.2.2](../0.2.2/README.md).
 
 ## How to write a chapter
 
@@ -17,7 +17,7 @@ A running, human-readable story of how the game gets built: what we decided, wha
 
 ## Chapters
 
-Numbering continues from 0.2.2. The next free number is 042.
+Numbering continues from 0.2.2. The next free number is 044.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -35,3 +35,5 @@ Numbering continues from 0.2.2. The next free number is 042.
 | 039 | 2026-12-07 | [Real doors](039-real-doors.md) | Doors are plank doors in stone arches, side torches face the party, and sign seams keep off the words. |
 | 040 | 2026-12-07 | [Floors in the source](040-floors-in-the-source.md) | Inside the source tree, the dungeon and the editor read and write the floors in `src/AppData`. |
 | 041 | 2026-12-07 | [A folder for each version](041-a-folder-for-each-version.md) | The making-of moves into `docs/making-of/0.2.3/`, and its links follow. |
+| 042 | 2026-12-07 | [Version 0.3.0](042-version-0-3-0.md) | The version, title screen and title bar become 0.3.0. |
+| 043 | 2026-12-07 | [The code is named Dungine](043-the-code-is-named-dungine.md) | The solution, projects, namespaces and executable are renamed from TheVampireAndHisDog. |

@@ -2,7 +2,13 @@
 
 Copied from *TheLight* (which copied it from *Queen of the Darkness*, *The Lich King*, *The Dragon* and *The Rogue*), because `AGENTS.md` here does not contain it. Update this file when a convention changes.
 
-These games form a series that builds toward a complex card/RPG. *The Knight*, a simple card game, is the first, *The Wizard* is the second, *The Rogue* is the third, *The Dragon* is the fourth (its iteration closed at version 1.0 on 2026-12-03), *The Lich King* is the fifth (closed at version 1.0.0.0 on 2026-12-03), *Queen of the Darkness* is the sixth (closed at version 1.0.0.0 on 2026-12-05), *TheLight* is the seventh (its first iteration closed at version 0.1.0.0 on 2026-12-06), and *The Vampire and his Dog*, this game, is the eighth (set up on 2026-12-06 at version 0.1.0.0; its first iteration closed at version 0.2.3.0 on 2026-12-07, and the current iteration, Dungine: Aragorn, is version 0.2.3.0, developed in this repository, `SCG/Dungine`; the code name is still `TheVampireAndHisDog` and the title screen reads "Dungine v0.2.3"). *The Vampire and his Dog* builds on *TheLight*'s engine and content. Each game is its own MonoGame project; for now new development iterations stay in this Dungine repository. Copy this section into each new game and update it there when a convention changes. Treat an earlier game, whether in its own repository or retired (see below), as read-only reference unless the owner asks for a change to it.
+These games form a series that builds toward a complex card/RPG. *The Knight*, a simple card game, is the first, *The Wizard* is the second, *The Rogue* is the third, *The Dragon* is the fourth (its iteration closed at version 1.0 on 2026-12-03), *The Lich King* is the fifth (closed at version 1.0.0.0 on 2026-12-03), *Queen of the Darkness* is the sixth (closed at version 1.0.0.0 on 2026-12-05), *TheLight* is the seventh (its first iteration closed at version 0.1.0.0 on 2026-12-06), and *The Vampire and his Dog*, which became this project, is the eighth (set up on 2026-12-06 at version 0.1.0.0; its first iteration closed at version 0.2.3.0 on 2026-12-07, and this project, Dungine, is at version 0.3.0.0, developed in this repository, `SCG/Dungine`; the title screen reads "Dungine v0.3.0"). It builds on *TheLight*'s engine and content. Each game is its own MonoGame project; for now new development iterations stay in this Dungine repository. Copy this section into each new game and update it there when a convention changes. Treat an earlier game, whether in its own repository or retired (see below), as read-only reference unless the owner asks for a change to it.
+
+### Project and iteration names
+
+- The project is named Dungine. Iterations are identified by version number only, such as "Dungine <version>", with no codenames.
+- Code, namespaces, project files and folders are named `Dungine` (renamed from `TheVampireAndHisDog` on 2026-12-07). The one exception is `preferencesFolder` in `Game/Game.json`, which stays `TheVampireAndHisDog` so that players' saved preferences still load.
+- Past making-of chapters, changelog entries and release notes keep the names they were written with.
 
 ### Retired iterations
 
@@ -66,7 +72,7 @@ The game is defined by [`src/AppData/`](../src/AppData/README.md); the source co
 - Data files are PascalCase, named after the screen or thing they describe (`Game.json`, `TitleScreen.json`, `TitleScreenArt.json`, `SirRoderick.json`). Match the case exactly in code, because macOS and Linux file systems can be case-sensitive.
 - The hero of *The Knight* is Sir Roderick. Always spell it "Sir Roderick".
 - Mordenhalden's former apprentice is spelled "Shagobeth".
-- The version lives in `src/TheVampireAndHisDog.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`; change all three together.
+- The version lives in `src/Dungine.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`; change all three together.
 
 ### File header stamps
 
@@ -75,7 +81,7 @@ The game is defined by [`src/AppData/`](../src/AppData/README.md); the source co
 
 ### Making-of journal
 
-- Each version has its own folder, `docs/making-of/<version>/` (such as [`0.2.3/`](../docs/making-of/0.2.3/README.md)), with its own `README.md`, `_TEMPLATE.md` and `assets/`. A chapter goes in the folder of the version being worked on; a new version's folder is started with its own README and template, and gets a row on the main page, [`docs/making-of/README.md`](../docs/making-of/README.md).
+- Each version has its own folder, `docs/making-of/<version>/` (such as [`0.2.3/`](../docs/making-of/0.2.3/README.md)), with its own `README.md`, `_TEMPLATE.md` and `assets/`. A chapter goes in the folder of the version being worked on; a new version's folder is started with its own README and template, and gets a row on the main page, [`docs/making-of/README.md`](../docs/making-of/README.md). Version 0.3.0's chapters are still in `0.2.3/`, until the owner says otherwise.
 - Follow that folder's README: one numbered, dated chapter for each meaningful step, never renumbered, honest about what was verified. When your work changes the game (features, setup, tooling, notable decisions or problems), add the chapter as part of the task, not afterwards. Use the template and conventions in that README, put images or attachments in `docs/making-of/<version>/assets/<chapter>/`, and add the chapter to the index table.
 - End each game with a "What carries forward" chapter (TheLight's was its chapter 063): the code, data formats, conventions and lessons the next game should take, and what it should leave behind.
 

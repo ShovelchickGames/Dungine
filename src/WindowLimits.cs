@@ -4,7 +4,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-namespace TheVampireAndHisDog;
+namespace Dungine;
 
 /// <summary>
 /// What MonoGame does not offer, done through the SDL library it runs on: window sizing and a message box.

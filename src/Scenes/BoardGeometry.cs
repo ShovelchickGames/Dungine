@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// The arithmetic of the board's layout that needs nothing but numbers: how the design-sized board sits in a window,

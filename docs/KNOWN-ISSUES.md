@@ -1,9 +1,9 @@
 <!-- 261206_code -->
 <!-- 261207_documentation -->
 
-# The Vampire and his Dog: Known issues
+# Dungine: Known issues
 
-Last updated 2026-12-07 (version 0.2.3.0, the first iteration closed).
+Last updated 2026-12-07 (Dungine 0.3.0, in development).
 
 ## Seen only in captured frames
 

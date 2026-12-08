@@ -1,9 +1,9 @@
 <!-- 261206_code -->
 <!-- 261207_documentation -->
 
-# The Vampire and his Dog: Manual
+# Dungine: Manual
 
-For players and for anyone running the game from source. Version 0.2.3.0, the first iteration, closed on 2026-12-07 (the next is *Dungine: Aragorn*, also 0.2.3). It was set up from *TheLight* 0.1.0.0: the town and the card game are *TheLight*'s, carried over as they were, and the dungeon is new. Where something is not finished, this manual says so.
+For players and for anyone running the game from source. Dungine 0.3.0, in development (the first iteration closed on 2026-12-07 as 0.2.3.0). It was set up from *TheLight* 0.1.0.0: the town and the card game are *TheLight*'s, carried over as they were, and the dungeon is new. Where something is not finished, this manual says so.
 
 ## Contents
 
@@ -22,7 +22,7 @@ For players and for anyone running the game from source. Version 0.2.3.0, the fi
 From source, with the .NET SDK 11.0.100 or later 11.0 installed, run this from the repository root:
 
 ```bash
-dotnet run --project src/TheVampireAndHisDog.csproj
+dotnet run --project src/Dungine.csproj
 ```
 
 A published build is a single executable with `AppData.pak` beside it; run the executable. The first run unpacks `AppData/` beside the game. The game shows the Shovelchick Games logo for three seconds, then the "Powered by Dungine" image, then the title screen, which reads "THE / VAMPIRE / AND HIS DOG" under VEIL / LOOM. Space, Enter or a click skips the logo.
@@ -124,6 +124,6 @@ In the dungeon, debug mode also shows the map of the level (see [The dungeon](#t
 
 ## Where things are saved
 
-Player preferences, such as the phase-triangle toggle, are saved to `preferences.json` in the `TheVampireAndHisDog` folder of your application-data folder. The game never writes to `AppData/` after unpacking it.
+Player preferences, such as the phase-triangle toggle, are saved to `preferences.json` in the `TheVampireAndHisDog` folder of your application-data folder (the folder keeps the game's earlier name so that saved preferences still load). The game never writes to `AppData/` after unpacking it.
 
 For problems, see [Troubleshooting](../TROUBLESHOOTING.md).

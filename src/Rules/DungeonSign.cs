@@ -1,7 +1,7 @@
 // 261207_code
 // 261207_documentation
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>
 /// The board of a message in the dungeon: its text split into lines, and how big the board is, which grows with the

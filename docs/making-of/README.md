@@ -9,7 +9,7 @@ The series began with *The Knight*, a simple card game. Each game has been its o
 
 ## Versions
 
-| Version | Codename | Dates | Story |
+| Version | Name | Dates | Story |
 | --- | --- | --- | --- |
 | 0.1.0 | The Knight | 2026-11-30 | [The Making of The Knight](0.1.0/README.md) |
 | 0.1.1 | The Wizard | 2026-11-30 to 2026-12-01 | [The Making of The Wizard](0.1.1/README.md) |
@@ -19,7 +19,7 @@ The series began with *The Knight*, a simple card game. Each game has been its o
 | 0.2.0 | Queen of the Darkness | 2026-12-03 to 2026-12-05 | [The Making of Queen of the Darkness](0.2.0/README.md) |
 | 0.2.1 | The Light | 2026-12-05 to 2026-12-06 | [The Making of The Light](0.2.1/README.md) |
 | 0.2.2 | The Vampire and his Dog (its iteration closed as version 0.2.3.0) | 2026-12-06 to 2026-12-07 | [The Making of The Vampire and his Dog](0.2.2/README.md) |
-| 0.2.3 | Dungine: Aragorn (in development) | 2026-12-07 onward | [The Making of Dungine: Aragorn](0.2.3/README.md) |
+| 0.3.0 | Dungine (in development; began as 0.2.3, and its folder keeps that name) | 2026-12-07 onward | [The Making of Dungine 0.3.0](0.2.3/README.md) |
 
 ## Future versions
 

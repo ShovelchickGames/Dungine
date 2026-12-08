@@ -3,7 +3,7 @@
 
 using Microsoft.Xna.Framework;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// Paints the picture of a wall torch, pixel by pixel from numbers alone, so it needs no graphics device. The torch is

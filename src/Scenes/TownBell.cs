@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Schedules the temple's periodic and local-hour strikes.</summary>
 internal sealed class TownBell(DateTimeOffset localNow)

@@ -4,7 +4,7 @@ Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist i
 
 ## Facts agents tend to miss
 
-- The Vampire and his Dog is a C# .NET 11 MonoGame card game, the eighth in the series, set up on 2026-12-06 from TheLight 0.1.0.0; its first iteration closed at version 0.2.3.0 on 2026-12-07 and the current iteration, Dungine: Aragorn, is version 0.2.3.0, developed in this repository, `SCG/Dungine`. The code name is still `TheVampireAndHisDog`; the title screen reads "Dungine v0.2.3".
+- The project is Dungine, a C# .NET 11 MonoGame game in this repository, `SCG/Dungine`, now at version 0.3.0.0; the title screen reads "Dungine v0.3.0". Name iterations by version number only, with no codenames. Code, namespaces and project files are named `Dungine`; only the preferences folder keeps the old name `TheVampireAndHisDog` (see "Project and iteration names" in the conventions file).
 - Retired iterations (such as 0.1.0 The Knight and 0.1.1 The Wizard) are in the `AlphaBetaVersions` repository, without Git history; their making-of stays here. See "Retired iterations" in the conventions file before retiring another.
 - Game-specific resources, data and information go in `src/AppData/*`; engine-specific ones go in the source code. Define a feature's data first, then have the code read it.
 - Keep the keyword names and rules (see the conventions file); the Everwoven are the main characters of Vielloom; the game spans many genres.
@@ -12,7 +12,7 @@ Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist i
 - Building and testing need the .NET 11 SDK. If you cannot run `dotnet build` and `dotnet test`, say so plainly and do not claim a change works.
 - Read a file back after writing it to confirm it saved, and keep its line endings.
 - Follow the file header stamps (`// YYMMDD_code`, `// YYMMDD_documentation`) described in the conventions file.
-- Every meaningful step gets a making-of chapter in its version's folder, `docs/making-of/<version>/` (such as `0.2.3/`), and a row in that folder's README.
+- Every meaningful step gets a making-of chapter in its version's folder, `docs/making-of/<version>/` (such as `0.2.3/`), and a row in that folder's README. Version 0.3.0's chapters are still in `0.2.3/`.
 - Work one item at a time, and do not start the next item until the owner asks.
 
 ## Review checklist

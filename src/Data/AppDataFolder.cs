@@ -1,9 +1,9 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
 using System.IO.Compression;
 
-namespace TheVampireAndHisDog.Data;
+namespace Dungine.Data;
 
 /// <summary>
 /// Finds the AppData folder the game reads. A published game comes with AppData packed in AppData.pak,

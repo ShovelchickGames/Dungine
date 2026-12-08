@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261206_documentation
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>The four ways the party can face on a dungeon map. North is up the map, towards its first row.</summary>
 internal enum Facing

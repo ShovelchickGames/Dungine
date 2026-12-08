@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
-namespace TheVampireAndHisDog;
+namespace Dungine;
 
 /// <summary>
 /// Says what the window and the board are doing on the error stream, when the environment variable

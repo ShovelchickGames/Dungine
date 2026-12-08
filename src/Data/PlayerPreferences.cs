@@ -1,9 +1,9 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
 using System.Text.Json;
 
-namespace TheVampireAndHisDog.Data;
+namespace Dungine.Data;
 
 /// <summary>
 /// The choices a player makes while playing, kept in a small config file so they are remembered the next time

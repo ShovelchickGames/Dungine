@@ -1,11 +1,11 @@
 <!-- 261206_code -->
 <!-- 261207_documentation -->
 
-# The Vampire and his Dog: Roadmap
+# Dungine: Roadmap
 
 What is planned, not promised. Last updated 2026-12-07, when the first iteration (version 0.2.3.0) closed.
 
-## Current iteration: Dungine: Aragorn (version 0.2.3)
+## Current iteration: Dungine 0.3.0
 
 Nothing is decided yet beyond its name and number. The owner's next items go here as they are given. Candidates, from what this iteration left open:
 

@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261130_documentation
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>Which opponent is being fought, as the battles go by.</summary>
 /// <param name="opponents">How many opponents there are.</param>

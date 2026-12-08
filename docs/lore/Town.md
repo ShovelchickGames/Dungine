@@ -1,9 +1,9 @@
 <!-- 261206_code -->
-<!-- 261206_documentation -->
+<!-- 261207_documentation -->
 
 # The starting town
 
-Carried over from *TheLight* as a placeholder; the chapter numbers below are *TheLight*'s. Whether *The Vampire and his Dog* is set here is **Open**.
+Carried over from *TheLight* as a placeholder; the chapter numbers below are *TheLight*'s. Whether *Dungine* is set here is **Open**.
 
 Status: **Proposed.** The town and its people are in the game (chapters 014 to 062), made at the owner's direction, but the owner has not said that any of it is canon, and the town's name is not settled. Change an entry to Canon only when the owner says so.
 

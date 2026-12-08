@@ -3,11 +3,11 @@
 
 # Carried over from TheLight
 
-What *The Vampire and his Dog* starts with. Entries are marked **Canon**, **Proposed** or **Open**; only what the owner has said is Canon.
+What *Dungine* starts with. Entries are marked **Canon**, **Proposed** or **Open**; only what the owner has said is Canon.
 
 | Item | Status |
 | --- | --- |
-| *The Vampire and his Dog* is game 8 in the series, built on *TheLight* (game 7, v0.1.0.0) | Canon (owner, 2026-12-06) |
+| *Dungine*, first called *The Vampire and his Dog*, is game 8 in the series, built on *TheLight* (game 7, v0.1.0.0) | Canon (owner, 2026-12-06) |
 | The Everwoven are the main characters of Vielloom | Canon (owner, 2026-12-06) |
 | The game spans many genres | Canon (owner, 2026-12-06) |
 | The twelve keywords (Formation, Quickstrike, Aerial, Ward, Overrun, Revive, Alert, Guardian, Intercept, Swift, Lifedrain, Doublestrike), their names and rules unchanged | Canon (owner, 2026-12-06) |

@@ -1,12 +1,12 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Ways a card is drawn other than as a card on the board.</summary>
 [Flags]

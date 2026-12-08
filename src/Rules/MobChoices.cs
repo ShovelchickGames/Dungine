@@ -1,9 +1,9 @@
-// 261206_code
+// 261207_code
 // 261206_documentation
 
-using TheVampireAndHisDog.Data;
+using Dungine.Data;
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>One mob a combat square can name.</summary>
 /// <param name="Id">The mob's folder name, which a floor file keeps, such as <c>SlimeBlue</c>.</param>

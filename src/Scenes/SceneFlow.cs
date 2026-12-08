@@ -1,8 +1,8 @@
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Makes the screens in the order AppData/Game/Flow.json lists them.</summary>
 /// <param name="device">The graphics device.</param>

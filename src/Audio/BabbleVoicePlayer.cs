@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework.Audio;
 
-namespace TheVampireAndHisDog.Audio;
+namespace Dungine.Audio;
 
 /// <summary>
 /// Plays a line of speech, babble or formant speech by the voice (see <see cref="VoiceSynthesizer"/>), through one streaming sound. A new line cuts off the old one, so

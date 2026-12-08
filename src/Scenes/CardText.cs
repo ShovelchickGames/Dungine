@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
+using Dungine.Data;
+using Dungine.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Replaces the {names} in a line of text with values.</summary>
 internal static class Template

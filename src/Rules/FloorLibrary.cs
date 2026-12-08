@@ -1,9 +1,9 @@
 // 261207_code
 // 261207_documentation
 
-using TheVampireAndHisDog.Data;
+using Dungine.Data;
 
-namespace TheVampireAndHisDog.Rules;
+namespace Dungine.Rules;
 
 /// <summary>One floor file in the floors folder.</summary>
 /// <param name="File">The file's path inside AppData.</param>

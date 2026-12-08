@@ -1,13 +1,13 @@
-// 261206_code
+// 261207_code
 // 261130_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using ShovelchickGames.Startup;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Plays the studio intro and fades out before the next screen.</summary>
 internal sealed class StudioIntroScene : IScene

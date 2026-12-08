@@ -1,11 +1,11 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog;
+namespace Dungine;
 
 /// <summary>How the player answered a question.</summary>
 internal enum DialogAnswer

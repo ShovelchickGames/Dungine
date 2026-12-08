@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-namespace TheVampireAndHisDog.Audio;
+namespace Dungine.Audio;
 
 /// <summary>Makes the sound of a line in a voice by the voice's own <see cref="VoiceEngine"/>, babble or human-like formant speech.</summary>
 internal static class VoiceSynthesizer

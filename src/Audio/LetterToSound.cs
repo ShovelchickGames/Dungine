@@ -1,7 +1,7 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
-namespace TheVampireAndHisDog.Audio;
+namespace Dungine.Audio;
 
 /// <summary>The speech sounds (phonemes) the formant synthesizer can make, in a simplified English set.</summary>
 internal enum Phoneme

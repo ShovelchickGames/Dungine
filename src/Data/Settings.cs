@@ -1,12 +1,12 @@
 // 261207_code
 // 261207_documentation
 
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using ShovelchickGames.Startup;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Data;
+namespace Dungine.Data;
 
 // The shapes of the JSON files in AppData.
 

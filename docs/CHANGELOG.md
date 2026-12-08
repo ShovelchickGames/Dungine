@@ -1,13 +1,13 @@
 <!-- 261206_code -->
 <!-- 261207_documentation -->
 
-# The Vampire and his Dog: Changelog
+# Dungine: Changelog
 
 Newest first. Each entry points to the making-of chapters that tell the story; the full list is in the [making-of index](making-of/0.2.3/README.md).
 
-## Version 0.2.3.0 (Dungine: Aragorn), in development
+## Version 0.3.0.0, in development
 
-> Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; the version is 0.2.3.0 in `src/TheVampireAndHisDog.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`. Items are done one at a time and each is checked on screen before the next; see the [roadmap](ROADMAP.md) for the plan and the [release notes](rn/rn0.2.md).
+> Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; it was numbered 0.2.3.0 at first and became 0.3.0.0 on 2026-12-07, in `src/Dungine.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`. Items are done one at a time and each is checked on screen before the next; see the [roadmap](ROADMAP.md) for the plan and the [release notes](rn/rn0.3.md).
 
 ### Added
 
@@ -16,6 +16,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Changed
 
+- The project is named Dungine in code and files too: `Dungine.slnx`, `src/Dungine.csproj`, the `Dungine` namespace and executable, and `tests/Dungine.Tests/`. Preferences stay in the `TheVampireAndHisDog` folder ([chapter 043](making-of/0.2.3/043-the-code-is-named-dungine.md)).
 - Doors in the dungeon are doorways: an arch of dressed stone in the wall round a plank door with iron strap hinges and a ring, tinted and lit like the walls (`doorColor`, `doorIronColor` and `doorFrameColor`; [chapter 039](making-of/0.2.3/039-real-doors.md)).
 - A torch on a side wall is turned toward the party, and stands at the further end when the wall also has a sign (chapter 039).
 - A sign's plank gaps, crack and scratches keep clear of its words (chapter 039).
@@ -25,7 +26,8 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 - A floor can be at most 24×24 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`), and the map editor's grid is that size ([chapter 035](making-of/0.2.3/035-floors-up-to-24.md)).
 - The map editor opens in a 1440×920 window (`windowWidth` and `windowHeight` in its settings) that cannot be resized; closing it puts the window back as it was (chapters [033](making-of/0.2.3/033-the-editors-window.md) and [034](making-of/0.2.3/034-a-fixed-editor-window.md)).
 - Walls, doors and rock block torchlight; Darkness cells, and signs and signposts in them, show only what torches light; the floor and ceiling are drawn cell by cell ([chapter 028](making-of/0.2.3/028-aragorn-starts.md)).
-- The title screen shows "Dungine v0.2.3" as one centred line of text in the standard UI font, in place of the title images, and the window's title bar reads "Dungine 0.2.3" (chapters [029](making-of/0.2.3/029-title-screen.md) and [031](making-of/0.2.3/031-plain-title.md)).
+- The version is 0.3.0.0 ([chapter 042](making-of/0.2.3/042-version-0-3-0.md)).
+- The title screen shows "Dungine v0.3.0" as one centred line of text in the standard UI font, in place of the title images, and the window's title bar reads "Dungine 0.3.0" (chapters [029](making-of/0.2.3/029-title-screen.md) and [031](making-of/0.2.3/031-plain-title.md)).
 
 ### Fixed
 

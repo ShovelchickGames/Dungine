@@ -1,10 +1,10 @@
-// 261206_code
+// 261207_code
 // 261203_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog;
+namespace Dungine;
 
 /// <summary>
 /// Paints a set's icon in a rarity's colours: the icon's shape filled with the rarity's colour (shaded from top to

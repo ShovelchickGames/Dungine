@@ -1,12 +1,12 @@
 // 261207_code
 // 261207_documentation
 
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>What a cell of the Dungeon Crawler Map Editor's grid looks like: a coloured tile with a symbol on it.</summary>
 internal enum EditorTile

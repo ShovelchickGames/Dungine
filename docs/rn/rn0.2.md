@@ -3,7 +3,7 @@
 
 # The Vampire and his Dog: Version 0.2 release notes
 
-The notes for the 0.2 versions: 0.2.3, both the first iteration (closed 2026-12-07) and, after it, *Dungine: Aragorn*, which is in development.
+The notes for the 0.2 versions: 0.2.3, the first iteration (closed 2026-12-07).
 
 ## Version 0.2.3.0 (closed 2026-12-07)
 
@@ -45,6 +45,6 @@ The Everwoven are still the main characters of Vielloom, and the game still span
 
 The full story is in the [making-of](../making-of/0.2.3/README.md), starting with [chapter 001](../making-of/0.2.2/001-setup.md); the list of changes is in the [changelog](../CHANGELOG.md).
 
-## Version 0.2.3.0, Dungine: Aragorn (in development)
+## Dungine: Aragorn
 
-Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; the version is 0.2.3.0. The title screen now reads "Dungine v0.2.3" in the standard font, and the title bar "Dungine 0.2.3". The map editor opens in a 1440×920 window of fixed size. Elevators are gone, and so are the ten old floors; a blank 24×24 floor 1 is made when the dungeon starts without one, and no floor can be larger than that. Walls now block torchlight, and Darkness cells show only what torches light. The title screen's buttons are in the standard font, and the editor's floor list scrolls. An on-screen pass fixed a torch drawn over a sign's words, outside walls that could not be seen in the editor and the cramped LIGHT SOURCE boxes. Doors now look like doors, side-wall torches face the party, and signs keep their wood's gaps clear of the words. The editor now saves floors to `src/AppData/` when the game runs inside the source tree. More is in the [roadmap](../ROADMAP.md). These notes grow as the iteration goes on.
+The iteration after this one started as 0.2.3.0 and is now 0.3.0.0; see the [0.3 release notes](rn0.3.md).

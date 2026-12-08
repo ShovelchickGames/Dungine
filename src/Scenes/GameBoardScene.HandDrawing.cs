@@ -1,12 +1,12 @@
-// 261206_code
+// 261207_code
 // 261205_documentation
 
+using Dungine.Data;
+using Dungine.Rules;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
-using TheVampireAndHisDog.Rules;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>Drawing the player's hand: cards at rest, raised, dragged, flying in from the deck and turned.</summary>
 internal sealed partial class GameBoardScene

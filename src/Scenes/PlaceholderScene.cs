@@ -1,11 +1,11 @@
-// 261206_code
+// 261207_code
 // 261206_documentation
 
+using Dungine.Data;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TheVampireAndHisDog.Data;
 
-namespace TheVampireAndHisDog.Scenes;
+namespace Dungine.Scenes;
 
 /// <summary>
 /// A screen with one line of words in the middle and a button at the bottom centre, standing in for a screen that is
