@@ -435,7 +435,7 @@ internal sealed record DungeonKeys(
 /// <summary>AppData/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json: the Dungeon Crawler Map Editor shown in Design Mode. Sizes are fractions of the window.</summary>
 /// <param name="WindowWidth">The width the window takes while the editor is open, if the desktop has room.</param>
 /// <param name="WindowHeight">The height the window takes while the editor is open, if the desktop has room.</param>
-/// <param name="FloorsFolder">The folder inside AppData whose floor files the floor list shows, and Save, the + and - buttons write to.</param>
+/// <param name="FloorsFolder">The folder inside AppData whose floor files the floor drop-down lists, and Save, the + and - buttons write to.</param>
 /// <param name="MobsFolder">The folder inside AppData with a folder for each mob, which a combat square picks from.</param>
 /// <param name="Question">The question in Game/Dialog.json that Esc and the window's Close button ask here.</param>
 /// <param name="Font">The font settings file for the words.</param>
@@ -445,8 +445,8 @@ internal sealed record DungeonKeys(
 /// <param name="ButtonTextFraction">The size of a button's words as a part of its height.</param>
 /// <param name="LabelTextFraction">The size of the message above the buttons as a part of the window's height.</param>
 /// <param name="InfoTextFraction">The size of the cell tooltip's small text as a part of the window's height.</param>
-/// <param name="FloorRowFraction">The height of one line of the floor list as a part of the window's height.</param>
-/// <param name="FloorScrollBarFraction">The width of the floor list's scroll bar as a part of the window's height.</param>
+/// <param name="FloorRowFraction">The height of the floor drop-down's box and of one line of its list as a part of the window's height.</param>
+/// <param name="FloorScrollBarFraction">The width of the floor drop-down list's scroll bar as a part of the window's height.</param>
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
 /// <param name="BackgroundColor">The screen behind the grid.</param>
@@ -566,7 +566,7 @@ internal sealed record MapEditorArtSettings(
 
 /// <summary>The words on the Dungeon Crawler Map Editor.</summary>
 /// <param name="Save">The Save button.</param>
-/// <param name="NoFloorFiles">What the floor list says when the floors folder holds no files.</param>
+/// <param name="NoFloorFiles">What the floor drop-down's place says when the floors folder holds no files.</param>
 /// <param name="Saved">Before the file's name once it is saved.</param>
 /// <param name="ToSource">After the file's name when it was saved in the source tree.</param>
 /// <param name="ToGameOnly">After the file's name when it was saved only in the running game's files.</param>

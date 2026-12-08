@@ -160,30 +160,26 @@ public class MapEditorTests
         Assert.True(info.Right <= 1280 && info.Bottom <= 720 && info.Width > 100);
     }
 
-    /// <summary>The floor list is two columns of lines along each row, above the buttons, each with a "+" at the left and a "-" at the right.</summary>
-    [Fact]
-    public void FloorListIsTwoColumnsAboveTheButtons()
-    {
-        Rectangle[] rows = Floors(5).Rows;
-        int buttons = MapEditorLayout.ButtonsTop(720, 0.045f);
-
-        Assert.Equal(5, rows.Length);
-        Assert.Equal(rows[0].Y, rows[1].Y);
-        Assert.True(rows[1].X > rows[0].Right - 1);
-        Assert.Equal(rows[0].X, rows[2].X);
-        Assert.True(rows[2].Y > rows[0].Y);
-        Assert.All(rows, row => Assert.True(row.Bottom < buttons));
-        for (int i = 0; i < rows.Length; i++)
-            for (int j = i + 1; j < rows.Length; j++)
-                Assert.False(rows[i].Intersects(rows[j]));
-        Assert.Equal(Rectangle.Empty, Floors(5).Track);
-        (Rectangle plus, Rectangle name, Rectangle minus) = MapEditorLayout.FloorRow(rows[0]);
-        Assert.True(plus.Right <= name.X && name.Right <= minus.X);
-        Assert.True(rows[0].Contains(plus) && rows[0].Contains(name) && rows[0].Contains(minus));
-    }
-
     private static FloorListLayout Floors(int floors, int firstLine = 0) =>
         MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.04f, 0.01f, 0.045f);
+
+    /// <summary>The floor bar is "+", a box and "-" in a line at the top of the left column, and the list is one column under it, above the buttons.</summary>
+    [Fact]
+    public void FloorBarHoldsThePlusBoxAndMinusAndTheListIsUnderIt()
+    {
+        (Rectangle plus, Rectangle box, Rectangle minus) = MapEditorLayout.FloorBar(1280, 720, 0.04f);
+        Rectangle column = MapEditorLayout.LeftColumn(1280, 720);
+        FloorListLayout list = Floors(5);
+        int buttons = MapEditorLayout.ButtonsTop(720, 0.045f);
+
+        Assert.True(plus.Right <= box.X && box.Right <= minus.X);
+        Assert.True(column.Contains(plus) && column.Contains(minus));
+        Assert.Equal(5, list.Rows.Length);
+        Assert.All(list.Rows, row => Assert.True(row.Y >= box.Bottom && row.Bottom < buttons && list.Area.Contains(row)));
+        Assert.Equal(list.Rows[0].X, list.Rows[1].X);
+        Assert.False(list.Rows[0].Intersects(list.Rows[1]));
+        Assert.Equal(Rectangle.Empty, list.Track);
+    }
 
     /// <summary>When the floors do not all fit, the list scrolls to the last of them and has a scroll bar beside them.</summary>
     [Fact]
@@ -193,7 +189,7 @@ public class MapEditorTests
         FloorListLayout bottom = Floors(101, 1000);
 
         Assert.True(top.LastFirstLine > 0);
-        Assert.Equal(2 * top.LinesInView, top.Rows.Length);
+        Assert.Equal(top.LinesInView, top.Rows.Length);
         Assert.Equal(0, top.FirstFloor);
         Assert.False(top.Shows(100));
         Assert.True(bottom.Shows(100));
@@ -214,7 +210,7 @@ public class MapEditorTests
         FloorListLayout list = Floors(101, 3);
 
         Assert.Equal(3, list.FirstLineShowing(list.FirstFloor + 2));
-        Assert.Equal(1, list.FirstLineShowing(2));
+        Assert.Equal(1, list.FirstLineShowing(1));
         Assert.True(Floors(101, list.FirstLineShowing(100)).Shows(100));
         Assert.Equal(4, list.FirstLineShowing(list.FirstFloor + list.Rows.Length));
     }
