@@ -98,6 +98,40 @@ internal static class WindowLimits
 
     private static volatile bool _closeAsked;
     private static bool _windowClosing;
+    private static SdlEventFilter? _pressWatch;
+    private static volatile bool _leftPressed;
+
+    /// <summary>
+    /// Remembers each press of the left mouse button. The button's state is only looked at once an update, so a press
+    /// that is over before then, as a tap on a trackpad can be, would otherwise be lost.
+    /// </summary>
+    public static void WatchLeftPresses()
+    {
+        _pressWatch = (_, sdlEvent) =>
+        {
+            // SDL_MouseButtonEvent: the type is first and the button is the byte after four 32-bit fields.
+            if (IsLeftPress(Marshal.ReadInt32(sdlEvent), Marshal.ReadByte(sdlEvent, 16)))
+                _leftPressed = true;
+            return 1;
+        };
+        SDL_AddEventWatch(_pressWatch, IntPtr.Zero);
+    }
+
+    /// <summary>Says whether an event is the left mouse button going down.</summary>
+    /// <param name="type">The SDL event's type.</param>
+    /// <param name="button">The button of a mouse button event.</param>
+    /// <returns><see langword="true"/> if it is.</returns>
+    internal static bool IsLeftPress(int type, byte button) => type == 0x401 && button == 1;
+
+    /// <summary>Takes the press of the left button seen since the last call.</summary>
+    /// <returns><see langword="true"/> if there was one.</returns>
+    public static bool TakeLeftPress()
+    {
+        bool pressed = _leftPressed;
+        _leftPressed = false;
+        return pressed;
+    }
+
     private static SdlEventFilter? _quitFilter;
 
     /// <summary>

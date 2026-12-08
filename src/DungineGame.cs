@@ -431,6 +431,7 @@ public class DungineGame : Game
         _dialog = new ConfirmDialog(GraphicsDevice, _data);
         _dialog.Require((IEnumerable<string>?)flow.Questions?.Values ?? [], "Game/Flow.json");
         WindowLimits.HoldCloseRequests();
+        WindowLimits.WatchLeftPresses();
         _scene = _flow.Start();
         if (_scene.ResizableWindow)
         {
@@ -460,7 +461,8 @@ public class DungineGame : Game
         GamePadState gamePad = GamePad.GetState(PlayerIndex.One);
         KeyboardState keyboard = Keyboard.GetState();
         MouseState mouse = Mouse.GetState();
-        bool clickDown = mouse.LeftButton == ButtonState.Pressed;
+        // A press that began and ended between two updates still counts as one update of the button held.
+        bool clickDown = WindowLimits.TakeLeftPress() | mouse.LeftButton == ButtonState.Pressed;
         bool rightDown = mouse.RightButton == ButtonState.Pressed;
         bool confirmDown = _input.Confirm.IsDown(keyboard, gamePad);
         bool cancelDown = _input.Cancel.IsDown(keyboard, gamePad);

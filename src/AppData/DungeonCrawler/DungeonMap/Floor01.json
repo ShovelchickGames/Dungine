@@ -2,7 +2,7 @@
   "floor": 1,
   "name": "Floor 1",
   "entryMessage": "",
-  "start": { "x": 0, "y": 31, "facing": "North", "exitSign": true },
+  "start": { "x": 0, "y": 31, "facing": "North", "allowExit": true, "exitSign": true, "exitSignSwing": true },
   "width": 32,
   "height": 32,
   "map": [

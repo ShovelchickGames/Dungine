@@ -264,6 +264,7 @@ internal sealed class MapEditorScene : IScene
     /// <summary>Acts on a click when no question is asked: a button, an option, or a grid cell.</summary>
     private void Click()
     {
+        BoardDiagnostics.Say($"editor click at {_pointer}, viewport {WindowWidth}x{WindowHeight}, tool {_tool?.Option}, selected {_selected}, entrance options {ShowsEntranceOptions}");
         if (_dropdownOpen)
         {
             ClickDropdown();
@@ -590,7 +591,9 @@ internal sealed class MapEditorScene : IScene
         if (!ShowsEntranceOptions)
             return false;
 
-        int index = Array.FindIndex(EntranceBoxes, box => box.Contains(_pointer));
+        // The words beside a box tick it too.
+        int right = RightColumn.Body.Right;
+        int index = Array.FindIndex(EntranceBoxes, box => MapEditorLayout.EntranceRow(box, right).Contains(_pointer));
         if (index < 0)
             return false;
 
@@ -2132,6 +2135,12 @@ internal static class MapEditorLayout
     /// <returns>The boxes, in the order of <see cref="EntranceSetting"/>.</returns>
     public static Rectangle[] EntranceBoxes(Rectangle body, int boxSide) =>
         [.. Enum.GetValues<EntranceSetting>().Select((_, i) => new Rectangle(body.X, body.Y + i * (boxSide * 3 / 2), boxSide, boxSide))];
+
+    /// <summary>Where a click ticks an entrance box: the box and its words, to the column's edge.</summary>
+    /// <param name="box">The tick box.</param>
+    /// <param name="right">The right edge of the column.</param>
+    /// <returns>The area.</returns>
+    public static Rectangle EntranceRow(Rectangle box, int right) => new(box.X, box.Y - box.Height / 4, right - box.X, box.Height * 3 / 2);
 
     /// <summary>
     /// The door options in the right column: the sides laid out as a compass (north above, west and east side by side,

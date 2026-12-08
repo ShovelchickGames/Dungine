@@ -17,4 +17,13 @@ public class CloseRequestTests
     [InlineData(true, false, false, true)]
     public void MacQuitCommandIsNotHeld(bool isClose, bool afterClose, bool isMac, bool held) =>
         Assert.Equal(held, WindowLimits.HoldsRequest(isClose, afterClose, isMac));
+
+    /// <summary>Only the left button going down is remembered as a press.</summary>
+    [Fact]
+    public void OnlyALeftButtonDownIsAPress()
+    {
+        Assert.True(WindowLimits.IsLeftPress(0x401, 1));
+        Assert.False(WindowLimits.IsLeftPress(0x401, 3));
+        Assert.False(WindowLimits.IsLeftPress(0x402, 1));
+    }
 }

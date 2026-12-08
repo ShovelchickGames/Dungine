@@ -181,7 +181,15 @@ public class MapEditorTests
         int left = MapEditorLayout.Grid(width, height).Right + 21;
         (Rectangle title, Rectangle rule, Rectangle body) = MapEditorLayout.RightColumn(width, height, left, 0.028f);
         Assert.True(title.Bottom < rule.Y && rule.Bottom < body.Y && body.Right <= width && body.Bottom <= height);
-        Assert.All(MapEditorLayout.EntranceBoxes(body, 21), box => Assert.True(body.Contains(box)));
+        Rectangle[] ticks = MapEditorLayout.EntranceBoxes(body, 21);
+        Assert.All(ticks, box => Assert.True(body.Contains(box)));
+        // Each box's row takes in the box and its words, and no two rows share a point.
+        Rectangle[] rows = [.. ticks.Select(box => MapEditorLayout.EntranceRow(box, body.Right))];
+        for (int i = 0; i < rows.Length; i++)
+        {
+            Assert.True(rows[i].Contains(ticks[i]) && rows[i].Right == body.Right);
+            Assert.All(rows.Skip(i + 1), other => Assert.False(rows[i].Intersects(other)));
+        }
 
         DoorOptionsLayout door = MapEditorLayout.DoorOptions(body, 22, 36, 4);
         Assert.Equal(4, door.Boxes.Length);
