@@ -10,5 +10,6 @@
   "paragraphPauseSeconds": 0.6,
   "eastWatercolor": "DungeonCrawler/Town/Intro/Dudeburg-East-Watercolor.jpg",
   "wellWatercolor": "DungeonCrawler/Town/Intro/Dudeburg-Well-Watercolor.jpg",
-  "watercolorFadeSeconds": 4
+  "watercolorFadeSeconds": 4,
+  "watercolorVignetteOpacity": 0.16
 }

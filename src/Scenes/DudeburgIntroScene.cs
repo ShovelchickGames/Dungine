@@ -24,6 +24,7 @@ internal sealed class DudeburgIntroScene : IScene
     private readonly UiFont _font;
     private readonly Texture2D _eastWatercolor;
     private readonly Texture2D _wellWatercolor;
+    private readonly Texture2D _watercolorVignette;
     private readonly Chapter[] _chapters;
     private readonly int _sampleRate;
     private SoundEffect? _generatedSound;
@@ -42,6 +43,8 @@ internal sealed class DudeburgIntroScene : IScene
             throw new InvalidDataException($"{SettingsFile}: paragraphPauseSeconds must be 0 to 5.");
         if (!float.IsFinite(_settings.WatercolorFadeSeconds) || _settings.WatercolorFadeSeconds <= 0)
             throw new InvalidDataException($"{SettingsFile}: watercolorFadeSeconds must be positive.");
+        if (!float.IsFinite(_settings.WatercolorVignetteOpacity) || _settings.WatercolorVignetteOpacity is < 0 or > 1)
+            throw new InvalidDataException($"{SettingsFile}: watercolorVignetteOpacity must be 0 to 1.");
         string[] story = ReadChapters(data.AssetPath(_settings.Script));
         VoiceSettings voices = data.Load<VoiceSettings>(VoicesFile).Validate(VoicesFile);
         VoiceProfile narrator = voices.Find(_settings.Voice, VoicesFile);
@@ -51,6 +54,7 @@ internal sealed class DudeburgIntroScene : IScene
         _wellWatercolor = data.LoadTexture(device, _settings.WellWatercolor);
         _font = new UiFont(device, data, _settings.Font);
         _sprites = new SpriteBatch(device);
+        _watercolorVignette = CreateVignette(device);
         _chapters = [.. story.Select(text => new Chapter(text, Task.Run(() => RenderNarration(text, narrator, voices, lexicon, _settings.ParagraphPauseSeconds))))];
     }
 
@@ -232,6 +236,29 @@ internal sealed class DudeburgIntroScene : IScene
         int width = Math.Clamp((int)MathF.Round(sourceWidth * scale), 1, column.Width);
         var bounds = new Rectangle(column.X + (column.Width - width) / 2, 0, width, column.Height);
         _sprites.Draw(watercolor, bounds, source, Color.White * opacity);
+        _sprites.Draw(_watercolorVignette, bounds, Color.White * (opacity * _settings.WatercolorVignetteOpacity));
+    }
+
+    /// <summary>Creates a soft black mask with a clear center and a gradual falloff toward the corners.</summary>
+    private static Texture2D CreateVignette(GraphicsDevice device)
+    {
+        const int size = 64;
+        var pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float across = 2f * x / (size - 1) - 1f;
+                float down = 2f * y / (size - 1) - 1f;
+                float radius = MathF.Sqrt((across * across + down * down) * 0.5f);
+                float alpha = MathHelper.SmoothStep(0, 1, Math.Clamp((radius - 0.45f) / 0.55f, 0, 1));
+                pixels[y * size + x] = new Color(0f, 0f, 0f, alpha);
+            }
+        }
+
+        var texture = new Texture2D(device, size, size);
+        texture.SetData(pixels);
+        return texture;
     }
 
     /// <summary>Draws the active column, fading each line at the top and bottom of the scroll area.</summary>
@@ -273,6 +300,7 @@ internal sealed class DudeburgIntroScene : IScene
     public void Dispose()
     {
         ReleaseVoice();
+        _watercolorVignette.Dispose();
         _sprites.Dispose();
         _font.Dispose();
     }
@@ -280,7 +308,8 @@ internal sealed class DudeburgIntroScene : IScene
     /// <summary>Defines the intro's source, styling and speech settings.</summary>
     private sealed record IntroSettings(string Script, string Font, string SkipText,
         Color BackgroundColor, Color TextColor, Color HeadingColor, string Voice, string Pronunciations,
-        float ParagraphPauseSeconds, string EastWatercolor, string WellWatercolor, float WatercolorFadeSeconds);
+        float ParagraphPauseSeconds, string EastWatercolor, string WellWatercolor, float WatercolorFadeSeconds,
+        float WatercolorVignetteOpacity = 0.16f);
 
     /// <summary>Holds a chapter's script, prepared speech and wrapped display lines.</summary>
     private sealed class Chapter(string text, Task<byte[]> narration)
