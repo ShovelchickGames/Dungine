@@ -440,10 +440,10 @@ internal sealed record DungeonKeys(
 /// <param name="Question">The question in Game/Dialog.json that Esc and the window's Close button ask here.</param>
 /// <param name="Font">The font settings file for the words.</param>
 /// <param name="Text">The words on the screen.</param>
-/// <param name="ButtonWidthFraction">The Save button's width as a part of the space to the left of the grid.</param>
+/// <param name="ButtonWidthFraction">Each of the Save and Close buttons' width as a part of the space to the left of the grid, less the gap between them.</param>
 /// <param name="ButtonHeightFraction">A button's height as a part of the window's height.</param>
 /// <param name="ButtonTextFraction">The size of a button's words as a part of its height.</param>
-/// <param name="LabelTextFraction">The size of the message above the Save button as a part of the window's height.</param>
+/// <param name="LabelTextFraction">The size of the message above the legend as a part of the window's height.</param>
 /// <param name="InfoTextFraction">The size of the cell information as a part of the window's height.</param>
 /// <param name="FloorRowFraction">The height of one line of the floor list as a part of the window's height.</param>
 /// <param name="FloorScrollBarFraction">The width of the floor list's scroll bar as a part of the window's height.</param>

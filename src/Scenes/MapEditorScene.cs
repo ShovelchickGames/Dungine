@@ -15,8 +15,7 @@ namespace Dungine.Scenes;
 /// "Level #", read when the editor opens (the first is shown at once), each with a "+" to the left of its name that
 /// inserts a blank floor below it and a "-" to the right that removes it (each asks first); clicking a name shows that
 /// floor in the middle of the grid, after asking whether to save or discard the changes to the floor that was there.
-/// Under the list a Save button writes the floor, with its edits, back to the file it came from, replacing it, and under
-/// that, below a line, is a legend of the colours and icons on the map. To the right, the cell under
+/// A legend of the colours and icons on the map, below a line, is under the list, and under that a Save button writes the floor, with its edits, back to the file it came from, replacing it, beside a Close button. To the right, the cell under
 /// the pointer is described, and clicking a cell selects it and lists below that the options for what the cell is
 /// (doors on its sides, stairs, pit, teleporter and so on) with tick boxes and text boxes. Everything it shows is set in
 /// AppData/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json.
@@ -108,20 +107,20 @@ internal sealed class MapEditorScene : IScene
     private Rectangle GridArea => MapEditorLayout.Grid(WindowWidth, WindowHeight);
 
     private Rectangle SaveButton => MapEditorLayout.SaveButton(
-        WindowWidth, WindowHeight, _settings.ButtonWidthFraction, _settings.ButtonHeightFraction, _legend.Length, _settings.LegendRowFraction);
+        WindowWidth, WindowHeight, _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
 
-    /// <summary>The Close button, at the top of the right column.</summary>
+    /// <summary>The Close button, at the bottom of the left column beside the Save button.</summary>
     private Rectangle CloseButton => MapEditorLayout.CloseButton(
         WindowWidth, WindowHeight, _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
 
     /// <summary>The floor list as it is scrolled: a place for each floor in view, and the scroll bar if they do not all fit.</summary>
     private FloorListLayout FloorList => MapEditorLayout.FloorList(WindowWidth, WindowHeight, _floors.Count, _floorScrollLine,
         _settings.FloorRowFraction, _settings.FloorScrollBarFraction, _legend.Length, _settings.LegendRowFraction,
-        _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
+        _settings.ButtonHeightFraction);
 
     /// <summary>The legend's area and the area of each of its entries.</summary>
     private (Rectangle Area, Rectangle Line, Rectangle Title, Rectangle[] Cells) LegendLayout => MapEditorLayout.Legend(
-        WindowWidth, WindowHeight, _legend.Length, _settings.LegendRowFraction);
+        WindowWidth, WindowHeight, _legend.Length, _settings.LegendRowFraction, _settings.ButtonHeightFraction);
 
     /// <summary>The question box, its message and its buttons, while one is asked.</summary>
     private (Rectangle Panel, Rectangle Message, Rectangle[] Buttons) PromptLayout => MapEditorLayout.Prompt(
@@ -734,7 +733,7 @@ internal sealed class MapEditorScene : IScene
             _settings.TextColor, button.Width - 12);
     }
 
-    /// <summary>Draws the last message, if there is one, in a line above the Save button.</summary>
+    /// <summary>Draws the last message, if there is one, in a line above the legend.</summary>
     private void DrawLabel()
     {
         if (_label.Length == 0)
@@ -742,7 +741,7 @@ internal sealed class MapEditorScene : IScene
 
         Rectangle column = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
         float size = WindowHeight * _settings.LabelTextFraction;
-        _font.DrawMiddle(_sprites, _label, new Vector2(column.Center.X, SaveButton.Y - size * 1.2f), size,
+        _font.DrawMiddle(_sprites, _label, new Vector2(column.Center.X, LegendLayout.Area.Y - size * 1.2f), size,
             _settings.DimTextColor, column.Width);
     }
 
@@ -1083,49 +1082,54 @@ internal static class MapEditorLayout
         return new Rectangle(gap, 0, Math.Max(1, Grid(width, height).X - 2 * gap), height);
     }
 
-    /// <summary>The Save button: above the legend's line, centred in the space left of the grid.</summary>
+    /// <summary>The Save button: at the bottom of the window, at the left of the space left of the grid, below the legend.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
-    /// <param name="widthFraction">The button's width as a part of the space left of the grid.</param>
+    /// <param name="widthFraction">Each button's width as a part of the space left of the grid, less the gap between the buttons.</param>
     /// <param name="heightFraction">The button's height as a part of the window's height.</param>
-    /// <param name="legendEntries">The number of entries in the legend.</param>
-    /// <param name="legendRowFraction">A legend line's height as a part of the window's height.</param>
     /// <returns>The button's area.</returns>
-    public static Rectangle SaveButton(int width, int height, float widthFraction, float heightFraction, int legendEntries, float legendRowFraction)
+    public static Rectangle SaveButton(int width, int height, float widthFraction, float heightFraction)
     {
-        int margin = Grid(width, height).X;
-        int buttonWidth = Math.Max(1, (int)(margin * widthFraction));
-        int buttonHeight = Math.Max(1, (int)(height * heightFraction));
-        int bottom = Legend(width, height, legendEntries, legendRowFraction).Area.Y - Math.Max(4, height / 60);
-        return new Rectangle((margin - buttonWidth) / 2, bottom - buttonHeight, buttonWidth, buttonHeight);
+        Rectangle column = LeftColumn(width, height);
+        (int buttonWidth, int buttonHeight) = ButtonSize(width, height, widthFraction, heightFraction);
+        return new Rectangle(column.X, ButtonTop(height, buttonHeight), buttonWidth, buttonHeight);
     }
 
-    /// <summary>The Close button: at the top of the space right of the grid, above the cell information.</summary>
+    /// <summary>The Close button: beside the Save button, at the right of the space left of the grid, below the legend.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
-    /// <param name="widthFraction">The button's width as a part of the space left of the grid.</param>
+    /// <param name="widthFraction">Each button's width as a part of the space left of the grid, less the gap between the buttons.</param>
     /// <param name="heightFraction">The button's height as a part of the window's height.</param>
     /// <returns>The button's area.</returns>
     public static Rectangle CloseButton(int width, int height, float widthFraction, float heightFraction)
     {
-        Rectangle info = InfoArea(width, height);
-        int buttonWidth = Math.Max(1, (int)(Grid(width, height).X * widthFraction));
-        int buttonHeight = Math.Max(1, (int)(height * heightFraction));
-        return new Rectangle(info.X, Math.Max(1, (int)(height * 0.005f)), Math.Min(buttonWidth, info.Width), Math.Min(buttonHeight, info.Y - 1));
+        Rectangle column = LeftColumn(width, height);
+        (int buttonWidth, int buttonHeight) = ButtonSize(width, height, widthFraction, heightFraction);
+        return new Rectangle(column.Right - buttonWidth, ButtonTop(height, buttonHeight), buttonWidth, buttonHeight);
     }
 
-    /// <summary>The legend: at the bottom of the window, a 2-pixel line, a heading line, then the entries in two columns, top to bottom.</summary>
+    private static (int Width, int Height) ButtonSize(int width, int height, float widthFraction, float heightFraction)
+    {
+        Rectangle column = LeftColumn(width, height);
+        int gap = Math.Max(4, height / 60);
+        return (Math.Max(1, (int)((column.Width - gap) * widthFraction)), Math.Max(1, (int)(height * heightFraction)));
+    }
+
+    private static int ButtonTop(int height, int buttonHeight) => height - (int)(height * 0.02f) - buttonHeight;
+
+    /// <summary>The legend: at the bottom of the window above the buttons, a 2-pixel line, a heading line, then the entries in two columns, top to bottom.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <param name="entries">The number of entries.</param>
     /// <param name="rowFraction">A line's height as a part of the window's height.</param>
+    /// <param name="buttonHeightFraction">The buttons' height as a part of the window's height; they sit below the legend.</param>
     /// <returns>The legend's whole area, the line, the heading's area and the area of each entry.</returns>
-    public static (Rectangle Area, Rectangle Line, Rectangle Title, Rectangle[] Cells) Legend(int width, int height, int entries, float rowFraction)
+    public static (Rectangle Area, Rectangle Line, Rectangle Title, Rectangle[] Cells) Legend(int width, int height, int entries, float rowFraction, float buttonHeightFraction)
     {
         Rectangle column = LeftColumn(width, height);
         int rowHeight = Math.Max(1, (int)(height * rowFraction));
         int rows = Math.Max(1, (entries + 1) / 2);
-        int bottom = height - (int)(height * 0.02f);
+        int bottom = ButtonTop(height, Math.Max(1, (int)(height * buttonHeightFraction))) - Math.Max(4, height / 60);
         int top = bottom - (rows + 1) * rowHeight - LineThickness;
         int cellWidth = column.Width / 2;
         Rectangle[] cells = [.. Enumerable.Range(0, entries).Select(i =>
@@ -1141,7 +1145,7 @@ internal static class MapEditorLayout
     public const int LineThickness = 2;
 
     /// <summary>
-    /// The floor list: two columns from the top of the window down to just above the Save button. When the floors do not all
+    /// The floor list: two columns from the top of the window down to just above the legend. When the floors do not all
     /// fit, it scrolls a line at a time and has a scroll bar at its right.
     /// </summary>
     /// <param name="width">The window's width.</param>
@@ -1152,16 +1156,15 @@ internal static class MapEditorLayout
     /// <param name="scrollBarFraction">The scroll bar's width as a part of the window's height.</param>
     /// <param name="legendEntries">The number of entries in the legend.</param>
     /// <param name="legendRowFraction">A legend line's height as a part of the window's height.</param>
-    /// <param name="buttonWidthFraction">The Save button's width as a part of the space left of the grid.</param>
-    /// <param name="buttonHeightFraction">The button's height as a part of the window's height.</param>
+    /// <param name="buttonHeightFraction">The buttons' height as a part of the window's height.</param>
     /// <returns>The places of the floors in view, filling the left column first, then the right, along each line, and the scroll bar.</returns>
     public static FloorListLayout FloorList(int width, int height, int floors, int firstLine, float rowFraction, float scrollBarFraction,
-        int legendEntries, float legendRowFraction, float buttonWidthFraction, float buttonHeightFraction)
+        int legendEntries, float legendRowFraction, float buttonHeightFraction)
     {
         Rectangle column = LeftColumn(width, height);
         int rowHeight = Math.Max(1, (int)(height * rowFraction));
         int top = (int)(height * 0.02f);
-        int bottom = SaveButton(width, height, buttonWidthFraction, buttonHeightFraction, legendEntries, legendRowFraction).Y - (int)(height * 0.04f);
+        int bottom = Legend(width, height, legendEntries, legendRowFraction, buttonHeightFraction).Area.Y - (int)(height * 0.04f);
         int gap = Math.Max(2, height / 180);
         int linesThatFit = Math.Max(0, (bottom - top) / rowHeight);
         int lines = (floors + 1) / 2;

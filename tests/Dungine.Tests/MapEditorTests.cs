@@ -93,32 +93,21 @@ public class MapEditorTests
         }
     }
 
-    /// <summary>The Save button sits left of the grid, above the legend's line, inside the window.</summary>
+    /// <summary>The Save and Close buttons sit side by side left of the grid, below the legend, inside the window.</summary>
     [Fact]
-    public void SaveButtonSitsLeftOfTheGridAboveTheLegend()
+    public void ButtonsSitBelowTheLegendLeftOfTheGrid()
     {
         Rectangle grid = MapEditorLayout.Grid(1280, 720);
-        Rectangle button = MapEditorLayout.SaveButton(1280, 720, 0.5f, 0.045f, 21, 0.031f);
-        (Rectangle area, Rectangle line, _, _) = MapEditorLayout.Legend(1280, 720, 21, 0.031f);
+        Rectangle save = MapEditorLayout.SaveButton(1280, 720, 0.5f, 0.045f);
+        Rectangle close = MapEditorLayout.CloseButton(1280, 720, 0.5f, 0.045f);
+        (Rectangle area, Rectangle line, _, _) = MapEditorLayout.Legend(1280, 720, 21, 0.031f, 0.045f);
 
-        Assert.True(button.Right <= grid.X);
-        Assert.True(button.X >= 0 && button.Y >= 0 && button.Bottom < line.Y);
-        Assert.True(button.Width > 0 && button.Height > 0 && button.Height < 720 * 0.08f);
+        Assert.True(close.Right <= grid.X && save.X >= 0 && save.Right < close.X);
+        Assert.Equal(save.Y, close.Y);
+        Assert.True(save.Y >= area.Bottom && save.Bottom <= 720);
+        Assert.True(save.Width > 0 && save.Height > 0 && save.Height < 720 * 0.08f);
         Assert.Equal(2, line.Height);
         Assert.Equal(area.Y, line.Y);
-    }
-
-    /// <summary>The Close button sits in the top of the right column, inside the window and above the cell information.</summary>
-    [Fact]
-    public void CloseButtonSitsAtTheTopOfTheRightColumn()
-    {
-        Rectangle grid = MapEditorLayout.Grid(1280, 720);
-        Rectangle info = MapEditorLayout.InfoArea(1280, 720);
-        Rectangle button = MapEditorLayout.CloseButton(1280, 720, 0.5f, 0.045f);
-
-        Assert.True(button.X >= grid.Right && button.Right <= 1280);
-        Assert.True(button.Y >= 0 && button.Bottom <= info.Y);
-        Assert.True(button.Width > 0 && button.Height > 0);
     }
 
     /// <summary>The square in the view's upper-left corner starts at the view's corner.</summary>
@@ -159,19 +148,19 @@ public class MapEditorTests
         Assert.True(info.Right <= 1280 && info.Bottom <= 720 && info.Width > 100);
     }
 
-    /// <summary>The floor list is two columns of lines along each row, above the Save button, each with a "+" at the left and a "-" at the right.</summary>
+    /// <summary>The floor list is two columns of lines along each row, above the legend, each with a "+" at the left and a "-" at the right.</summary>
     [Fact]
-    public void FloorListIsTwoColumnsAboveTheSaveButton()
+    public void FloorListIsTwoColumnsAboveTheLegend()
     {
         Rectangle[] rows = Floors(5).Rows;
-        Rectangle save = MapEditorLayout.SaveButton(1280, 720, 0.5f, 0.045f, 21, 0.031f);
+        Rectangle legend = MapEditorLayout.Legend(1280, 720, 21, 0.031f, 0.045f).Area;
 
         Assert.Equal(5, rows.Length);
         Assert.Equal(rows[0].Y, rows[1].Y);
         Assert.True(rows[1].X > rows[0].Right - 1);
         Assert.Equal(rows[0].X, rows[2].X);
         Assert.True(rows[2].Y > rows[0].Y);
-        Assert.All(rows, row => Assert.True(row.Bottom < save.Y));
+        Assert.All(rows, row => Assert.True(row.Bottom < legend.Y));
         for (int i = 0; i < rows.Length; i++)
             for (int j = i + 1; j < rows.Length; j++)
                 Assert.False(rows[i].Intersects(rows[j]));
@@ -182,7 +171,7 @@ public class MapEditorTests
     }
 
     private static FloorListLayout Floors(int floors, int firstLine = 0) =>
-        MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.04f, 0.01f, 21, 0.031f, 0.5f, 0.045f);
+        MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.04f, 0.01f, 21, 0.031f, 0.045f);
 
     /// <summary>When the floors do not all fit, the list scrolls to the last of them and has a scroll bar beside them.</summary>
     [Fact]
@@ -222,7 +211,7 @@ public class MapEditorTests
     [Fact]
     public void LegendHasALineAHeadingAndRoomForEveryEntry()
     {
-        (Rectangle area, Rectangle line, Rectangle title, Rectangle[] cells) = MapEditorLayout.Legend(1280, 720, 21, 0.031f);
+        (Rectangle area, Rectangle line, Rectangle title, Rectangle[] cells) = MapEditorLayout.Legend(1280, 720, 21, 0.031f, 0.045f);
 
         Assert.Equal(21, cells.Length);
         Assert.True(new Rectangle(0, 0, MapEditorLayout.Grid(1280, 720).X, 720).Contains(area));
