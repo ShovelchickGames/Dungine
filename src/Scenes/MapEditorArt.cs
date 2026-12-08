@@ -86,7 +86,7 @@ internal readonly record struct CellLook(
             }
         }
 
-        return new CellLook(kind, marks?.Rotator, marks?.Teleporter is not null, marks?.Combat is not null,
+        return new CellLook(kind, marks?.Rotator, marks?.Partner is not null, marks?.Combat is not null,
             marks?.MagicSeal == true, marks?.SpecialEvent == true, marks?.Message is not null, marks?.Comment is not null, wall,
             marks?.Torches ?? "");
     }

@@ -238,8 +238,8 @@ public class MapEditorTests
 
         DungeonWarp warp = file.Warps![0];
         List<string> warps = MapEditorInfo.Describe(text, editor, 24, across + warp.From.X, offset + warp.From.Y);
-        Assert.Contains($"{words.Teleporter} {text.Panel.Start} 1", warps);
-        Assert.Contains($"{words.Teleporter} {text.Panel.End} 1",
+        Assert.Contains($"{words.Teleporter} {warp.To.X}, {warp.To.Y}", warps);
+        Assert.Contains($"{words.Teleporter} {warp.From.X}, {warp.From.Y}",
             MapEditorInfo.Describe(text, editor, 24, across + warp.To.X, offset + warp.To.Y));
 
         Assert.Equal([$"{words.Grid} 23, 0", words.Outside], MapEditorInfo.Describe(text, editor, 24, 23, 0));
@@ -276,7 +276,7 @@ public class MapEditorTests
         });
         // Every icon has a tooltip, and the options that are clicked on their icon have no tick box of their own.
         Assert.All(widgets.Where(widget => widget.Icon is not null), widget => Assert.True(settings.Text.Tooltips.ContainsKey(widget.Icon!.Key), widget.Icon!.Key));
-        string[] clicked = [FloorOptions.Darkness, FloorOptions.MagicSeal, FloorOptions.Pit, FloorOptions.Chute, FloorOptions.RotatorClockwise,
+        string[] clicked = [FloorOptions.StairsUp, FloorOptions.StairsDown, FloorOptions.Teleporter, FloorOptions.Darkness, FloorOptions.MagicSeal, FloorOptions.Pit, FloorOptions.Chute, FloorOptions.RotatorClockwise,
             FloorOptions.RotatorCounterClockwise, FloorOptions.Key, FloorOptions.Combat];
         Assert.All(clicked, option =>
         {

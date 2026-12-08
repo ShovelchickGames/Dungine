@@ -451,7 +451,8 @@ internal sealed record DungeonKeys(
 /// <param name="InfoLines">How many lines the cell information may take; the options for the selected cell start below them.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
 /// <param name="BackgroundColor">The screen behind the grid.</param>
-/// <param name="GridColor">An empty cell of the grid (off-white).</param>
+/// <param name="GridColor">An empty cell of the grid (light yellow).</param>
+/// <param name="RightColumnColor">The background of the space right of the grid, where the cell information and options go (light yellow).</param>
 /// <param name="GridLineColor">The lines between the grid's cells.</param>
 /// <param name="Art">How cells and edges are drawn.</param>
 /// <param name="HoverColor">The outline of the cell under the pointer, and a button or chooser line under it.</param>
@@ -474,7 +475,7 @@ internal sealed record MapEditorSettings(
     float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float PromptWidthFraction, int InfoLines, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
-    Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color LeftColumnTextColor,
+    Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color RightColumnColor, Color LeftColumnTextColor,
     Color TooltipColor, Color TooltipTextColor)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
@@ -567,6 +568,7 @@ internal sealed record MapEditorArtSettings(
 /// <param name="NothingToSave">When Save is clicked and no floor is loaded.</param>
 /// <param name="SaveFailed">Before the reason when saving fails.</param>
 /// <param name="Refused">When an option cannot be set on the selected cell, such as a door beside solid rock.</param>
+/// <param name="TeleporterPending">Shown while the first square of a teleporter is picked and the second is awaited.</param>
 /// <param name="Level">A floor in the list; <c>{0}</c> stands for its number.</param>
 /// <param name="Close">The button that leaves the editor for the game.</param>
 /// <param name="Insert">The button left of a floor's name, which inserts a blank floor below it.</param>
@@ -577,7 +579,7 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Tooltips">The words that appear by the pointer over each icon of the options, by the icon's key (see <c>PanelIcon</c>).</param>
 internal sealed record MapEditorText(
     string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
-    string NothingToSave, string SaveFailed, string Refused, string Level, string Insert, string Remove, MapEditorInfoText Info,
+    string NothingToSave, string SaveFailed, string Refused, string TeleporterPending, string Level, string Insert, string Remove, MapEditorInfoText Info,
     MapEditorPanelText Panel, MapEditorPromptText Prompt, Dictionary<string, string> Tooltips);
 
 /// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name.</summary>
@@ -601,14 +603,12 @@ internal sealed record MapEditorPromptText(
 /// <param name="Combat">The combat.</param>
 /// <param name="Random">The word for the choice of a random mob, the first in a combat's list.</param>
 /// <param name="SpecialEvent">The special event.</param>
-/// <param name="Start">A teleporter's start.</param>
-/// <param name="End">A teleporter's end.</param>
 /// <param name="North">The letter for north.</param>
 /// <param name="East">The letter for east.</param>
 /// <param name="South">The letter for south.</param>
 /// <param name="West">The letter for west.</param>
 internal sealed record MapEditorPanelText(
-    string MagicSeal, string Message, string Comment, string Combat, string Random, string SpecialEvent, string Start, string End,
+    string MagicSeal, string Message, string Comment, string Combat, string Random, string SpecialEvent,
     string North, string East, string South, string West)
 {
     /// <summary>The letter for a side.</summary>

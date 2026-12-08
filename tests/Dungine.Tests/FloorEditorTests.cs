@@ -184,53 +184,67 @@ public class FloorEditorTests
         Assert.Equal(FloorOptions.RandomMob, editor.TextOf("combat", 1, 0));
     }
 
-    /// <summary>A teleporter's Start cells send the party to the End cell of the same number, and an End is the only one for its number.</summary>
+    /// <summary>Pairing two cells makes a teleporter that is one warp in the file, and a cell is in one teleporter at a time.</summary>
     [Fact]
-    public void TeleportersJoinStartsToTheEndWithTheirNumber()
+    public void PairedCellsAreOneTeleporterWithTwoEnds()
     {
         FloorEditor editor = Open();
 
-        Assert.True(editor.Toggle("tp:start", 0, 1));
-        Assert.True(editor.Toggle("tp:start", 1, 0));
-        Assert.True(editor.Toggle("tp:end", 2, 1));
-        DungeonWarp[] expected = [new DungeonWarp(new(1, 0), new(2, 1)), new DungeonWarp(new(0, 1), new(2, 1))];
-        Assert.Equal(expected, editor.ToFile().Warps!);
+        Assert.True(editor.Pair(2, 1, 0, 1));
+        Assert.Equal((0, 1), editor.TeleporterPartner(2, 1));
+        Assert.Equal((2, 1), editor.TeleporterPartner(0, 1));
+        Assert.True(editor.IsOn(FloorOptions.Teleporter, 0, 1));
+        Assert.Equal([new DungeonWarp(new(0, 1), new(2, 1))], editor.ToFile().Warps!);
 
-        // A second End with the same number takes the number over.
-        Assert.True(editor.Toggle("tp:end", 1, 1));
-        Assert.False(editor.IsOn("tp:end", 2, 1));
-        Assert.All(editor.ToFile().Warps!, warp => Assert.Equal(new DungeonPoint(1, 1), warp.To));
+        // Joining a cell that already has a teleporter cuts the old one.
+        Assert.True(editor.Pair(0, 1, 1, 0));
+        Assert.Null(editor.TeleporterPartner(2, 1));
+        Assert.Null(editor.MarksAt(2, 1));
+        Assert.Equal([new DungeonWarp(new(1, 0), new(0, 1))], editor.ToFile().Warps!);
 
-        // A Start whose number has no End is left out of the file; giving the End the number brings it back.
-        editor.SetText("tp:start", 0, 1, "2");
-        Assert.Single(editor.ToFile().Warps!);
-        editor.SetText("tp:end", 1, 1, "2");
-        Assert.Single(editor.ToFile().Warps!);
-        editor.SetText("tp:start", 1, 0, "2");
-        Assert.Equal(2, editor.ToFile().Warps!.Length);
-        editor.ToFile().Validate("test.json");
+        // A cell cannot be joined to itself, to a cell off the floor or to rock.
+        Assert.False(editor.Pair(0, 0, 0, 0));
+        Assert.False(editor.Pair(0, 0, 9, 9));
+        Assert.True(editor.Toggle(FloorOptions.Inaccessible, 2, 0));
+        Assert.False(editor.Pair(0, 0, 2, 0));
+        Assert.Null(editor.TeleporterPartner(0, 0));
 
-        Assert.True(editor.Toggle("tp:end", 1, 1));
-        Assert.True(editor.Toggle("tp:start", 1, 1));
-        Assert.Equal(TeleporterRole.Start, editor.MarksAt(1, 1)!.Teleporter);
+        // Turning the teleporter off cuts both ends; it cannot be turned on without a partner.
+        Assert.True(editor.Toggle(FloorOptions.Teleporter, 1, 0));
+        Assert.Null(editor.ToFile().Warps);
+        Assert.Null(editor.MarksAt(0, 1));
+        Assert.False(editor.Toggle(FloorOptions.Teleporter, 1, 0));
     }
 
-    /// <summary>A start finds its end, an end finds every start with its number, and anything else finds nothing.</summary>
+    /// <summary>Making a paired cell rock cuts its teleporter, and a teleporter survives writing the floor and opening it again.</summary>
     [Fact]
-    public void TeleporterPartnersAreTheOtherEndsOfTheLink()
+    public void TeleportersAreCutByRockAndKeptByTheFile()
     {
         FloorEditor editor = Open();
-        editor.Toggle("tp:start", 0, 1);
-        editor.Toggle("tp:start", 1, 0);
-        editor.Toggle("tp:end", 2, 1);
+        editor.Pair(0, 1, 2, 1);
 
-        Assert.Equal([(2, 1)], editor.TeleporterPartners(0, 1));
-        Assert.Equal([(2, 1)], editor.TeleporterPartners(1, 0));
-        Assert.Equal([(1, 0), (0, 1)], editor.TeleporterPartners(2, 1));
-        Assert.Empty(editor.TeleporterPartners(0, 0));
-        editor.SetText("tp:start", 0, 1, "2");
-        Assert.Empty(editor.TeleporterPartners(0, 1));
-        Assert.Equal([(1, 0)], editor.TeleporterPartners(2, 1));
+        Assert.Equal(editor.ToFile().ToJson(), FloorEditor.From(editor.ToFile()).ToFile().ToJson());
+        Assert.Equal((0, 1), FloorEditor.From(editor.ToFile()).TeleporterPartner(2, 1));
+        Assert.True(editor.Toggle(FloorOptions.Inaccessible, 2, 1));
+        Assert.Null(editor.TeleporterPartner(0, 1));
+        Assert.Null(editor.ToFile().Warps);
+    }
+
+    /// <summary>A floor that has an old one-way warp, or warps that share a cell, opens with each cell in one teleporter.</summary>
+    [Fact]
+    public void OldWarpsOpenAsTwoWayTeleporters()
+    {
+        DungeonFloorFile file = Open().ToFile() with
+        {
+            Warps = [new(new(0, 1), new(2, 1)), new(new(1, 0), new(2, 1)), new(new(0, 0), new(0, 0))],
+        };
+        FloorEditor editor = FloorEditor.From(file);
+
+        Assert.Equal((2, 1), editor.TeleporterPartner(0, 1));
+        Assert.Equal((0, 1), editor.TeleporterPartner(2, 1));
+        Assert.Null(editor.TeleporterPartner(1, 0));
+        Assert.Null(editor.TeleporterPartner(0, 0));
+        Assert.Single(editor.ToFile().Warps!);
     }
 
     /// <summary>A floor with every kind of edit is written, loads again and is the same floor.</summary>

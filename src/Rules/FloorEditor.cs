@@ -24,15 +24,6 @@ internal sealed record DungeonCellNotes(
     int X, int Y, bool MagicSeal = false, string? Message = null, string? Comment = null, string? Key = null,
     string? Rotator = null, string? Combat = null, bool SpecialEvent = false, string? Torches = null);
 
-/// <summary>The part a cell plays in a teleporter.</summary>
-internal enum TeleporterRole
-{
-    /// <summary>The party that enters the cell is sent to the End cell with the same number.</summary>
-    Start,
-    /// <summary>The cell the party is sent to; there is one for each number.</summary>
-    End,
-}
-
 /// <summary>What a designer has set on one cell, kept while the floor is edited.</summary>
 internal sealed class CellMarks
 {
@@ -57,18 +48,15 @@ internal sealed class CellMarks
     /// <summary>Whether a special event happens.</summary>
     public bool SpecialEvent { get; set; }
 
-    /// <summary>The cell's part in a teleporter, or <see langword="null"/> for none.</summary>
-    public TeleporterRole? Teleporter { get; set; }
-
-    /// <summary>The teleporter's number, from 1, when <see cref="Teleporter"/> is set.</summary>
-    public int Number { get; set; } = 1;
+    /// <summary>The other end of the cell's teleporter, or <see langword="null"/> for none. The other end points back here.</summary>
+    public DungeonPoint? Partner { get; set; }
 
     /// <summary>The sides that have a torch on the wall, as letters in the order <c>NESW</c>; empty for none.</summary>
     public string Torches { get; set; } = "";
 
     /// <summary>Whether nothing is set, so the cell needs no entry.</summary>
     public bool IsEmpty => !MagicSeal && Message is null && Comment is null && Key is null && Rotator is null
-        && Combat is null && !SpecialEvent && Teleporter is null && Torches.Length == 0;
+        && Combat is null && !SpecialEvent && Partner is null && Torches.Length == 0;
 }
 
 /// <summary>The names of the options the Dungeon Crawler Map Editor offers for a cell, as <see cref="FloorEditor"/> knows them.</summary>
@@ -112,13 +100,11 @@ internal static class FloorOptions
     public const string RandomMob = "Random";
     /// <summary>A special event.</summary>
     public const string SpecialEvent = "event";
-    /// <summary>The start of a teleporter, with a number.</summary>
-    public const string TeleporterStart = "tp:start";
-    /// <summary>The end of a teleporter, with a number.</summary>
-    public const string TeleporterEnd = "tp:end";
+    /// <summary>A teleporter: on when the cell is joined to another cell. It is joined with <see cref="FloorEditor.Pair"/> and cut with a toggle.</summary>
+    public const string Teleporter = "tp";
 
     /// <summary>The options that have a text beside them, which can be typed only while the option is on.</summary>
-    public static readonly string[] WithText = [Message, Comment, Key, TeleporterStart, TeleporterEnd];
+    public static readonly string[] WithText = [Message, Comment, Key];
 
     /// <summary>The options that have a list to pick from beside them, which can be picked from only while the option is on.</summary>
     public static readonly string[] WithChoice = [Combat];
@@ -190,27 +176,13 @@ internal sealed class FloorEditor
             marks.Torches = new([.. "NESW".Where(letter => note.Torches?.Contains(letter) == true)]);
         }
 
-        // A teleporter's number is made up here, in the order the destinations appear, since the file lists only warps.
-        var numbers = new Dictionary<DungeonPoint, int>();
+        // Each warp joins two cells, in both directions. A cell has one partner: a warp that reuses a joined cell is left out.
         foreach (DungeonWarp warp in source.Warps ?? [])
         {
-            if (!numbers.ContainsKey(warp.To))
+            if (warp.From != warp.To && MarksAt(warp.From.X, warp.From.Y)?.Partner is null && MarksAt(warp.To.X, warp.To.Y)?.Partner is null)
             {
-                numbers[warp.To] = numbers.Count + 1;
-                CellMarks end = MarksFor(warp.To.X, warp.To.Y);
-                end.Teleporter = TeleporterRole.End;
-                end.Number = numbers[warp.To];
-            }
-        }
-
-        // A cell that is the destination of one warp and the start of another keeps only its End part.
-        foreach (DungeonWarp warp in source.Warps ?? [])
-        {
-            CellMarks start = MarksFor(warp.From.X, warp.From.Y);
-            if (start.Teleporter is null)
-            {
-                start.Teleporter = TeleporterRole.Start;
-                start.Number = numbers[warp.To];
+                MarksFor(warp.From.X, warp.From.Y).Partner = warp.To;
+                MarksFor(warp.To.X, warp.To.Y).Partner = warp.From;
             }
         }
     }
@@ -261,21 +233,32 @@ internal sealed class FloorEditor
     /// <returns><see langword="true"/> if the edge is marked hidden.</returns>
     public bool IsHidden(int x, int y, Facing side) => _hidden.Contains(Mark(x, y, side));
 
-    /// <summary>Finds the cells at the other end of a teleporter's link.</summary>
-    /// <param name="x">The column of a teleporter's start or end.</param>
-    /// <param name="y">The row of a teleporter's start or end.</param>
-    /// <returns>
-    /// For a start, the end with the same number; for an end, every start with its number (in order of row, then column).
-    /// Empty if the cell is not a teleporter.
-    /// </returns>
-    public List<(int X, int Y)> TeleporterPartners(int x, int y)
-    {
-        if (MarksAt(x, y) is not { Teleporter: { } role } marks)
-            return [];
+    /// <summary>Finds the cell at the other end of a teleporter.</summary>
+    /// <param name="x">The column of one end of a teleporter.</param>
+    /// <param name="y">The row of one end of a teleporter.</param>
+    /// <returns>The other end, or <see langword="null"/> if the cell is not a teleporter.</returns>
+    public (int X, int Y)? TeleporterPartner(int x, int y) =>
+        MarksAt(x, y)?.Partner is { } partner ? (partner.X, partner.Y) : null;
 
-        TeleporterRole other = role == TeleporterRole.Start ? TeleporterRole.End : TeleporterRole.Start;
-        return [.. _marks.Where(entry => entry.Value.Teleporter == other && entry.Value.Number == marks.Number)
-            .OrderBy(entry => entry.Key.Y).ThenBy(entry => entry.Key.X).Select(entry => entry.Key)];
+    /// <summary>Joins two cells as the two ends of a teleporter, so the party entering either is sent to the other.</summary>
+    /// <param name="ax">The column of the first cell.</param>
+    /// <param name="ay">The row of the first cell.</param>
+    /// <param name="bx">The column of the second cell.</param>
+    /// <param name="by">The row of the second cell.</param>
+    /// <returns>
+    /// <see langword="false"/> if the cells are the same cell, either is off the floor, or either is solid rock; nothing is
+    /// changed then. A cell that was already an end of another teleporter leaves it, and that teleporter is cut.
+    /// </returns>
+    public bool Pair(int ax, int ay, int bx, int by)
+    {
+        if ((ax, ay) == (bx, by) || !InFloor(ax, ay) || !InFloor(bx, by) || CellAt(ax, ay) == DungeonCell.Rock || CellAt(bx, by) == DungeonCell.Rock)
+            return false;
+
+        Unpair(ax, ay);
+        Unpair(bx, by);
+        MarksFor(ax, ay).Partner = new DungeonPoint(bx, by);
+        MarksFor(bx, by).Partner = new DungeonPoint(ax, ay);
+        return true;
     }
 
     /// <summary>What has been set on a cell besides its kind.</summary>
@@ -309,8 +292,7 @@ internal sealed class FloorEditor
             FloorOptions.Message => marks?.Message is not null,
             FloorOptions.Comment => marks?.Comment is not null,
             FloorOptions.Combat => marks?.Combat is not null,
-            FloorOptions.TeleporterStart => marks?.Teleporter == TeleporterRole.Start,
-            FloorOptions.TeleporterEnd => marks?.Teleporter == TeleporterRole.End,
+            FloorOptions.Teleporter => marks?.Partner is not null,
             _ when FloorOptions.TorchSide(option) is { } side => marks?.Torches.Contains(FloorOptions.Letter(side)) == true,
             _ => IsDoorOn(option, x, y),
         };
@@ -330,7 +312,6 @@ internal sealed class FloorEditor
             FloorOptions.Comment => marks?.Comment ?? "",
             FloorOptions.Key => marks?.Key ?? "",
             FloorOptions.Combat => marks?.Combat ?? "",
-            FloorOptions.TeleporterStart or FloorOptions.TeleporterEnd when marks?.Teleporter is not null => marks.Number.ToString(System.Globalization.CultureInfo.InvariantCulture),
             _ => "",
         };
     }
@@ -339,7 +320,7 @@ internal sealed class FloorEditor
     /// <param name="option">The option's name; one of <see cref="FloorOptions.WithText"/>, or <see cref="FloorOptions.Combat"/>.</param>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
-    /// <param name="text">The new text. For a teleporter it is the number; text that is not a number from 1 is ignored.</param>
+    /// <param name="text">The new text.</param>
     public void SetText(string option, int x, int y, string text)
     {
         if (!IsOn(option, x, y))
@@ -352,16 +333,6 @@ internal sealed class FloorEditor
             case FloorOptions.Comment: marks.Comment = text; break;
             case FloorOptions.Key: marks.Key = text; break;
             case FloorOptions.Combat: marks.Combat = text; break;
-            case FloorOptions.TeleporterStart:
-            case FloorOptions.TeleporterEnd:
-                if (int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int number) && number >= 1)
-                {
-                    marks.Number = number;
-                    if (marks.Teleporter == TeleporterRole.End)
-                        TakeEnd(x, y, number);
-                }
-
-                break;
         }
     }
 
@@ -403,8 +374,13 @@ internal sealed class FloorEditor
             case FloorOptions.Message: marks.Message = on ? null : ""; break;
             case FloorOptions.Comment: marks.Comment = on ? null : ""; break;
             case FloorOptions.Combat: marks.Combat = on ? null : FloorOptions.RandomMob; break;
-            case FloorOptions.TeleporterStart: SetTeleporter(x, y, marks, on, TeleporterRole.Start); break;
-            case FloorOptions.TeleporterEnd: SetTeleporter(x, y, marks, on, TeleporterRole.End); break;
+            case FloorOptions.Teleporter:
+                // A teleporter is begun with Pair; turning it off cuts both ends.
+                if (!on)
+                    return false;
+
+                Unpair(x, y);
+                break;
             case var _ when FloorOptions.TorchSide(option) is { } side: marks.Torches = FloorOptions.FlipTorch(marks.Torches, side); break;
             default:
                 Drop(x, y);
@@ -417,22 +393,15 @@ internal sealed class FloorEditor
 
     /// <summary>Writes the floor, with its edits, as a floor file.</summary>
     /// <returns>
-    /// The file. Its warps are the teleporters: each Start cell sends to the End cell with its number, and a Start with no
-    /// End is left out.
+    /// The file. Its warps are the teleporters: one for each pair of joined cells, the cell that comes first (row, then
+    /// column) as <c>from</c>.
     /// </returns>
     public DungeonFloorFile ToFile()
     {
-        var ends = new Dictionary<int, DungeonPoint>();
-        foreach (((int x, int y), CellMarks marks) in _marks)
-        {
-            if (marks.Teleporter == TeleporterRole.End)
-                ends[marks.Number] = new DungeonPoint(x, y);
-        }
-
         DungeonWarp[] warps = [.. _marks
-            .Where(entry => entry.Value.Teleporter == TeleporterRole.Start && ends.ContainsKey(entry.Value.Number))
-            .OrderBy(entry => entry.Value.Number).ThenBy(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
-            .Select(entry => new DungeonWarp(new DungeonPoint(entry.Key.X, entry.Key.Y), ends[entry.Value.Number]))];
+            .Where(entry => entry.Value.Partner is { } partner && (entry.Key.Y, entry.Key.X).CompareTo((partner.Y, partner.X)) < 0)
+            .OrderBy(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
+            .Select(entry => new DungeonWarp(new DungeonPoint(entry.Key.X, entry.Key.Y), entry.Value.Partner!.Value))];
         DungeonCellNotes[] notes = [.. _marks
             .Where(entry => entry.Value.MagicSeal || entry.Value.Message is not null || entry.Value.Comment is not null
                 || !string.IsNullOrEmpty(entry.Value.Key) || entry.Value.Rotator is not null || entry.Value.Combat is not null
@@ -582,6 +551,7 @@ internal sealed class FloorEditor
                 _hidden.Remove(Mark(x, y, side));
             }
 
+            Unpair(x, y);
             _marks.Remove((x, y));
             return true;
         }
@@ -605,29 +575,18 @@ internal sealed class FloorEditor
     private void SetCell(int x, int y, DungeonCell kind) =>
         _map[2 * y + 1][2 * x + 1] = DungeonFloorFile.Cells.First(cell => cell.Value == kind).Key;
 
-    // Makes a cell a teleporter's Start or End, or takes the part away if it already has it; an End is the only one for its number.
-    private void SetTeleporter(int x, int y, CellMarks marks, bool on, TeleporterRole role)
+    // Cuts a cell's teleporter, so neither end has one any more.
+    private void Unpair(int x, int y)
     {
-        if (on)
-        {
-            marks.Teleporter = null;
+        if (MarksAt(x, y)?.Partner is not { } partner)
             return;
-        }
 
-        marks.Teleporter = role;
-        if (role == TeleporterRole.End)
-            TakeEnd(x, y, marks.Number);
-    }
-
-    private void TakeEnd(int x, int y, int number)
-    {
-        foreach (((int otherX, int otherY), CellMarks other) in _marks.ToArray())
+        _marks[(x, y)].Partner = null;
+        Drop(x, y);
+        if (_marks.TryGetValue((partner.X, partner.Y), out CellMarks? other))
         {
-            if ((otherX, otherY) != (x, y) && other.Teleporter == TeleporterRole.End && other.Number == number)
-            {
-                other.Teleporter = null;
-                Drop(otherX, otherY);
-            }
+            other.Partner = null;
+            Drop(partner.X, partner.Y);
         }
     }
 }

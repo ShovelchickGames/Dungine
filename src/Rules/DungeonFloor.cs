@@ -50,9 +50,9 @@ internal enum DungeonEdge
 /// <param name="Y">The row, counted from 0 at the top.</param>
 internal readonly record struct DungeonPoint(int X, int Y);
 
-/// <summary>A cell that sends the party to another cell of the same floor.</summary>
-/// <param name="From">The cell that warps.</param>
-/// <param name="To">The cell the party arrives in.</param>
+/// <summary>A teleporter: two cells of the same floor that send the party to each other.</summary>
+/// <param name="From">One end of the teleporter.</param>
+/// <param name="To">The other end; the party entering either end arrives in the other.</param>
 internal sealed record DungeonWarp(DungeonPoint From, DungeonPoint To);
 
 /// <summary>
@@ -194,6 +194,8 @@ internal sealed record DungeonFloorFile(
             throw new InvalidDataException($"{file}: \"start\" ({Start.X}, {Start.Y}) is not on the floor, or is solid rock.");
         foreach (DungeonWarp warp in Warps ?? [])
         {
+            if (warp.From == warp.To)
+                throw new InvalidDataException($"{file}: a warp joins ({warp.From.X}, {warp.From.Y}) to itself.");
             foreach (DungeonPoint end in new[] { warp.From, warp.To })
             {
                 if (end.X < 0 || end.Y < 0 || end.X >= Width || end.Y >= Height)
@@ -513,12 +515,23 @@ internal sealed class DungeonFloor
         return new DungeonPosition(at.X, at.Y, facing);
     }
 
-    /// <summary>Finds where a cell sends the party.</summary>
+    /// <summary>Finds where a cell sends the party. A warp works from both of its ends.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
-    /// <returns>The cell the party arrives in, or <see langword="null"/> if the cell is not a warp.</returns>
-    public DungeonPoint? WarpFrom(int x, int y) =>
-        _warps.FirstOrDefault(warp => warp.From == new DungeonPoint(x, y))?.To;
+    /// <returns>The cell the party arrives in, or <see langword="null"/> if the cell is not an end of a warp.</returns>
+    public DungeonPoint? WarpFrom(int x, int y)
+    {
+        var here = new DungeonPoint(x, y);
+        foreach (DungeonWarp warp in _warps)
+        {
+            if (warp.From == here)
+                return warp.To;
+            if (warp.To == here)
+                return warp.From;
+        }
+
+        return null;
+    }
 
     private bool InFloor(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 }

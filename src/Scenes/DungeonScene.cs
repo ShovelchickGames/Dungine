@@ -267,7 +267,7 @@ internal sealed class DungeonScene : IScene
         return _leaving ? _leave() : this;
     }
 
-    /// <summary>Moves or turns the party, notes in the log when a wall is in the way, takes a stair it steps onto, and reads a message in the cell it steps into.</summary>
+    /// <summary>Moves or turns the party, notes in the log when a wall is in the way, teleports it if it steps onto a teleporter, takes a stair it steps onto, and reads a message in the cell it steps into.</summary>
     /// <param name="move">The move.</param>
     private void Move(DungeonMove move)
     {
@@ -278,7 +278,10 @@ internal sealed class DungeonScene : IScene
             Say(_settings.Text.Bump);
         else if (next.X != before.X || next.Y != before.Y)
         {
-            TakeStairs();
+            if (_floor.WarpFrom(_position.X, _position.Y) is { } arrival)
+                _position = _position with { X = arrival.X, Y = arrival.Y };
+            else
+                TakeStairs();
             if (_floor.MessageAt(_position.X, _position.Y) is { Length: > 0 } message)
                 Say(message);
         }

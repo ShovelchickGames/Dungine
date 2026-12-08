@@ -67,6 +67,19 @@ public class DungeonFloorTests
             (Small() with { Warps = [new(new(0, 0), new(5, 0))] }).Validate("Floor.json")).Message);
     }
 
+    /// <summary>A warp sends the party from either of its ends to the other, and a warp from a cell to itself is refused.</summary>
+    [Fact]
+    public void WarpsWorkFromBothEnds()
+    {
+        DungeonFloor floor = (Small() with { Warps = [new(new(0, 0), new(1, 0))] }).Validate("test");
+
+        Assert.Equal(new DungeonPoint(1, 0), floor.WarpFrom(0, 0));
+        Assert.Equal(new DungeonPoint(0, 0), floor.WarpFrom(1, 0));
+        Assert.Null(floor.WarpFrom(2, 0));
+        Assert.Contains("itself", Assert.Throws<InvalidDataException>(() =>
+            (Small() with { Warps = [new(new(0, 0), new(0, 0))] }).Validate("Floor.json")).Message);
+    }
+
     /// <summary>Arriving by a stair puts the party on the matching stair facing a way it can step, or at the start if there is none.</summary>
     [Fact]
     public void ArrivingByStairsFindsTheMatchingStairOrTheStart()

@@ -44,6 +44,8 @@ internal sealed class MapEditorScene : IScene
     private string? _loadedFile;
     private FloorEditor? _editor;
     private (int X, int Y)? _selected;
+    // The first square of a teleporter, picked and waiting for the second.
+    private (int X, int Y)? _pairFrom;
     private string? _focus;
     private readonly List<MobChoice> _mobs;
     private bool _dropdownOpen;
@@ -96,7 +98,7 @@ internal sealed class MapEditorScene : IScene
     public Point? OwnWindowSize => new Point(_settings.WindowWidth, _settings.WindowHeight);
 
     /// <inheritdoc/>
-    public bool ClosesOnQuit => _prompt is not null || _dropdownOpen || _focus is not null || _selected is not null;
+    public bool ClosesOnQuit => _prompt is not null || _dropdownOpen || _focus is not null || _pairFrom is not null || _selected is not null;
 
     private int WindowWidth => _device.Viewport.Width;
 
@@ -156,8 +158,11 @@ internal sealed class MapEditorScene : IScene
                     _dropdownOpen = false;
                 else if (_focus is not null)
                     _focus = null;
+                else if (_pairFrom is not null)
+                    _pairFrom = null;
                 else
                     _selected = null;
+        _pairFrom = null;
 
                 return this;
             }
@@ -206,12 +211,25 @@ internal sealed class MapEditorScene : IScene
         else if (MapEditorLayout.CellAt(GridArea, _gridCells, _pointer) is { } at)
         {
             _focus = null;
-            _selected = null;
             if (_editor is { } editor)
             {
                 (int x, int y) = MapEditorLayout.FloorCell(_gridCells, editor.Width, editor.Height, at.Column, at.Row);
-                if (editor.InFloor(x, y))
-                    _selected = (x, y);
+                if (_pairFrom is { } first)
+                {
+                    // The second square: the two become a teleporter. Clicking the first square again, or a square that cannot be one, cancels.
+                    _pairFrom = null;
+                    if ((x, y) != first && editor.InFloor(x, y) && !editor.Pair(first.X, first.Y, x, y))
+                        _label = _settings.Text.Refused;
+                    _selected = editor.InFloor(x, y) ? (x, y) : first;
+                    return;
+                }
+
+                _selected = editor.InFloor(x, y) ? (x, y) : null;
+            }
+            else
+            {
+                _selected = null;
+        _pairFrom = null;
             }
         }
         else
@@ -230,6 +248,17 @@ internal sealed class MapEditorScene : IScene
         PanelWidget? hit = Options.Widgets.FirstOrDefault(widget => (widget.Kind != PanelWidgetKind.Icon || widget.Option.Length > 0) && widget.Area.Contains(_pointer));
         if (hit is null)
             return false;
+
+        if (hit.Option == FloorOptions.Teleporter)
+        {
+            // Cut a teleporter the cell has; otherwise start one here, or cancel the one being started.
+            _focus = null;
+            if (_editor.IsOn(FloorOptions.Teleporter, cell.X, cell.Y))
+                _editor.Toggle(FloorOptions.Teleporter, cell.X, cell.Y);
+            else
+                _pairFrom = _pairFrom is null ? cell : null;
+            return true;
+        }
 
         if (hit.Kind is PanelWidgetKind.Check or PanelWidgetKind.Icon)
         {
@@ -310,11 +339,10 @@ internal sealed class MapEditorScene : IScene
         if (_focus is null || _editor is null || _selected is not { } cell)
             return;
 
-        bool number = _focus is FloorOptions.TeleporterStart or FloorOptions.TeleporterEnd;
         bool changed = false;
         foreach (char typed in input.Typed ?? "")
         {
-            if (number ? char.IsAsciiDigit(typed) && _buffer.Length < 3 : _buffer.Length < MaxTextLength)
+            if (_buffer.Length < MaxTextLength)
             {
                 _buffer += typed;
                 changed = true;
@@ -483,6 +511,7 @@ internal sealed class MapEditorScene : IScene
         _loadedFile = null;
         _savedJson = null;
         _selected = null;
+        _pairFrom = null;
         _focus = null;
         _label = "";
     }
@@ -530,6 +559,7 @@ internal sealed class MapEditorScene : IScene
     private void LoadFile(string file)
     {
         _selected = null;
+        _pairFrom = null;
         _focus = null;
         try
         {
@@ -602,8 +632,15 @@ internal sealed class MapEditorScene : IScene
             _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, selectedColumn, selectedRow), 0, 3, _settings.SelectedColor);
         }
 
+        if (_pairFrom is { } first && _editor is not null)
+        {
+            (int firstColumn, int firstRow) = MapEditorLayout.GridCell(cells, _editor.Width, _editor.Height, first.X, first.Y);
+            _rounded.Outline(_sprites, MapEditorLayout.Cell(grid, cells, firstColumn, firstRow), 0, 3, _settings.FocusColor);
+        }
+
         Rectangle left = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
         _art.Rect(_sprites, new Rectangle(0, 0, left.Right + left.X, WindowHeight), _settings.LeftColumnColor);
+        _art.Rect(_sprites, new Rectangle(grid.Right, 0, WindowWidth - grid.Right, WindowHeight), _settings.RightColumnColor);
         DrawButton(SaveButton, _settings.Text.Save);
         DrawButton(CloseButton, _settings.Text.Close);
         DrawLabel();
@@ -691,7 +728,7 @@ internal sealed class MapEditorScene : IScene
             return MapEditorLayout.Cell(grid, cells, column, row).Center.ToVector2();
         }
 
-        foreach ((int X, int Y) partner in editor.TeleporterPartners(selected.X, selected.Y))
+        if (editor.TeleporterPartner(selected.X, selected.Y) is { } partner)
             _art.DrawLink(_sprites, Middle(selected), Middle(partner));
     }
 
@@ -732,12 +769,13 @@ internal sealed class MapEditorScene : IScene
     /// <summary>Draws the last message, if there is one, in a line above the buttons.</summary>
     private void DrawLabel()
     {
-        if (_label.Length == 0)
+        string label = _pairFrom is not null ? _settings.Text.TeleporterPending : _label;
+        if (label.Length == 0)
             return;
 
         Rectangle column = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
         float size = WindowHeight * _settings.LabelTextFraction;
-        _font.DrawMiddle(_sprites, _label, new Vector2(column.Center.X, MapEditorLayout.ButtonsTop(WindowHeight, _settings.ButtonHeightFraction) - size * 1.2f), size,
+        _font.DrawMiddle(_sprites, label, new Vector2(column.Center.X, MapEditorLayout.ButtonsTop(WindowHeight, _settings.ButtonHeightFraction) - size * 1.2f), size,
             _settings.LeftColumnTextColor, column.Width);
     }
 
@@ -752,7 +790,7 @@ internal sealed class MapEditorScene : IScene
         float top = area.Y;
         foreach (string line in MapEditorInfo.Describe(_settings.Text, _editor, _gridCells, at.Column, at.Row).Take(_settings.InfoLines))
         {
-            _font.DrawLeft(_sprites, line, new Vector2(area.X, top), InfoTextSize, _settings.DimTextColor, area.Width);
+            _font.DrawLeft(_sprites, line, new Vector2(area.X, top), InfoTextSize, _settings.LeftColumnTextColor, area.Width);
             top += InfoLineHeight;
         }
     }
@@ -782,7 +820,7 @@ internal sealed class MapEditorScene : IScene
                     if (widget.Option.Length > 0)
                     {
                         // An icon that is an option itself is outlined while the cell has it, and lightly while the pointer is over it.
-                        if (_editor.IsOn(widget.Option, cell.X, cell.Y))
+                        if (_editor.IsOn(widget.Option, cell.X, cell.Y) || (widget.Option == FloorOptions.Teleporter && _pairFrom is not null))
                             _rounded.Outline(_sprites, swatch, 0, 3, _settings.SelectedColor);
                         else if (_prompt is null && swatch.Contains(_pointer))
                             _rounded.Outline(_sprites, swatch, 0, 2, _settings.HoverColor);
@@ -795,7 +833,7 @@ internal sealed class MapEditorScene : IScene
                     if (_editor.IsOn(widget.Option, cell.X, cell.Y))
                         _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
                     _rounded.Outline(_sprites, box, 0, 1, _settings.ButtonBorderColor);
-                    _font.DrawLeft(_sprites, widget.Label, new Vector2(box.Right + 4, textTop), size, _settings.TextColor,
+                    _font.DrawLeft(_sprites, widget.Label, new Vector2(box.Right + 4, textTop), size, _settings.LeftColumnTextColor,
                         widget.Area.Right - box.Right - 6);
                     break;
                 case PanelWidgetKind.Choice:
@@ -993,7 +1031,7 @@ internal static class MapEditorInfo
             $"{words.Type} {kind}",
             $"{words.North} {Edge(Facing.North)}   {words.East} {Edge(Facing.East)}",
             $"{words.South} {Edge(Facing.South)}   {words.West} {Edge(Facing.West)}",
-            $"{words.Teleporter} {(marks?.Teleporter is { } role ? $"{(role == TeleporterRole.Start ? text.Panel.Start : text.Panel.End)} {marks.Number}" : words.None)}",
+            $"{words.Teleporter} {(marks?.Partner is { } partner ? $"{partner.X}, {partner.Y}" : words.None)}",
         };
         if (editor.Start.X == x && editor.Start.Y == y)
             lines.Add($"{words.Start} {editor.Start.Facing.ToString().ToUpperInvariant()}");
@@ -1258,7 +1296,7 @@ internal static class MapEditorLayout
         Sides(new PanelIcon("hiddenDoor", EditorTile.Empty, DungeonEdge.Door, true), FloorOptions.HiddenDoor);
         Sides(new PanelIcon("visibleOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth), FloorOptions.VisibleOneWay);
         Sides(new PanelIcon("hiddenOneWay", EditorTile.Empty, DungeonEdge.OneWayNorth, true), FloorOptions.HiddenOneWay);
-        Row(Icon(Tile("stairsUp", EditorTile.StairsUp)), Check(FloorOptions.StairsUp), Icon(Tile("stairsDown", EditorTile.StairsDown)), Check(FloorOptions.StairsDown));
+        Row(Icon(Tile("stairsUp", EditorTile.StairsUp), FloorOptions.StairsUp), Icon(Tile("stairsDown", EditorTile.StairsDown), FloorOptions.StairsDown));
         Sides(Tile("lightSource", EditorTile.LightSource), FloorOptions.LightSource);
         Row(Icon(Tile("darkness", EditorTile.Darkness), FloorOptions.Darkness));
         Row(Icon(Tile("magicSeal", EditorTile.MagicSeal), FloorOptions.MagicSeal));
@@ -1272,8 +1310,7 @@ internal static class MapEditorLayout
         Row(Icon(Tile("key", EditorTile.Key), FloorOptions.Key), Box(PanelWidgetKind.Text, FloorOptions.Key, 4));
         Row(Icon(Tile("combat", EditorTile.Combat), FloorOptions.Combat), Box(PanelWidgetKind.Choice, FloorOptions.Combat, 4));
         Row(Icon(Tile("specialEvent", EditorTile.SpecialEvent)), Check(FloorOptions.SpecialEvent));
-        Row(Icon(Tile("teleporter", EditorTile.Teleporter)), Check(FloorOptions.TeleporterStart, words.Start, 2.2f), Box(PanelWidgetKind.Text, FloorOptions.TeleporterStart, 1),
-            Check(FloorOptions.TeleporterEnd, words.End, 1.8f), Box(PanelWidgetKind.Text, FloorOptions.TeleporterEnd, 1));
+        Row(Icon(Tile("teleporter", EditorTile.Teleporter), FloorOptions.Teleporter));
         return (widgets, rowHeight);
     }
 
