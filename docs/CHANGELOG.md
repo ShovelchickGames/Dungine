@@ -11,6 +11,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Added
 
+- Dragging with the right button moves the zoomed map editor grid; darkness can be painted by dragging; Delete clears the selected square after asking ([0.3.0 chapter 030](making-of/0.3.0/030-drag-paint-clear-and-quit.md)).
 - The map editor's options are always shown, and one can be picked first and then put on squares ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
 - The visible two-way door's sides and style show right of the grid ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
 - The map editor's "+" asks whether to insert above or below, and the new floor's size ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
@@ -23,6 +24,8 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Changed
 
+- On a Mac, Quit Dungine and Cmd+Q exit without asking; the window's Close button still asks ([0.3.0 chapter 030](making-of/0.3.0/030-drag-paint-clear-and-quit.md)).
+- The map editor's door style pictures are bigger and fill the right column ([0.3.0 chapter 030](making-of/0.3.0/030-drag-paint-clear-and-quit.md)).
 - Black lines part the map editor's grid from its columns ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
 - The ponytail on the first startup screen goes on to "Powered by Dungine" instead of skipping to the title ([0.3.0 chapter 028](making-of/0.3.0/028-pick-then-place.md)).
 - The map editor says FLOOR instead of LEVEL, and floors are named "Floor #". "+" and "-" are bigger and bold, the floor box has no arrow, the mini-map is narrower, and a selected cell's options are in the left column ([0.3.0 chapter 027](making-of/0.3.0/027-floors-and-a-single-column.md)).

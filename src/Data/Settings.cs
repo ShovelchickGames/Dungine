@@ -490,6 +490,7 @@ internal sealed record DungeonKeys(
 /// <param name="MiniMapViewWidth">The width in pixels of that outline.</param>
 /// <param name="ColumnLineColor">The lines that part the grid and its numbers from the columns either side.</param>
 /// <param name="ColumnLineWidth">The width in pixels of those lines.</param>
+/// <param name="PaintOptions">The options that, once picked, are painted by dragging over the grid.</param>
 /// <param name="FloorScrollBarFraction">The width of the floor drop-down list's scroll bar as a part of the window's height.</param>
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
@@ -534,7 +535,7 @@ internal sealed record MapEditorSettings(
     string ControlFont, float ControlTextFraction, Color ControlColor, Color ControlHoverColor, Color ControlSelectedColor,
     Color ControlTextColor, Color ControlScrollColor, Color DisabledColor, Color DisabledTextColor, Color ReadyColor,
     Color ReadyHoverColor, Color ReadyTextColor, Color MiniMapViewColor, int MiniMapViewWidth,
-    float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth)
+    float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth, string[] PaintOptions)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -672,13 +673,14 @@ internal sealed record MapEditorText(
 /// <param name="Size">The heading of the new floor's width and height.</param>
 /// <param name="Times">Between the width and the height.</param>
 /// <param name="AddFloor">The button that inserts the floor.</param>
+/// <param name="Clear">Asked when Delete is pressed on a selected square; <c>{0}</c> and <c>{1}</c> stand for its column and row.</param>
 /// <param name="Remove">Asked before a floor is removed.</param>
 /// <param name="Yes">The answer that goes ahead.</param>
 /// <param name="No">The answer that does nothing.</param>
 /// <param name="Failed">Before the reason when a floor cannot be inserted or removed.</param>
 internal sealed record MapEditorPromptText(
     string Unsaved, string SaveAll, string Save, string Discard, string Cancel, string Insert, string Remove, string Yes, string No,
-    string Failed, string Above, string Below, string Size, string Times, string AddFloor);
+    string Failed, string Above, string Below, string Size, string Times, string AddFloor, string Clear);
 
 /// <summary>The words of the options for the selected cell.</summary>
 /// <param name="MagicSeal">The magic seal.</param>

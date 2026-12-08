@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -14,9 +14,10 @@ namespace Dungine.Scenes;
 /// <param name="QuitPressed">True on the update where the quit key goes down, if the scene closes something on it instead of the game closing.</param>
 /// <param name="Typed">The characters typed since the previous update, as the keyboard layout makes them; <see langword="null"/> if none.</param>
 /// <param name="ScrollDelta">How far the mouse wheel turned since the last update: <see cref="WheelNotch"/> for each notch, positive away from the player.</param>
+/// <param name="RightHeld">True while the right mouse button is down.</param>
 internal readonly record struct SceneInput(
     bool SkipPressed, Point Pointer, bool Clicked, bool Held = false, bool RightClicked = false,
-    bool QuitPressed = false, string? Typed = null, int ScrollDelta = 0)
+    bool QuitPressed = false, string? Typed = null, int ScrollDelta = 0, bool RightHeld = false)
 {
     /// <summary>What one notch of the mouse wheel adds to <see cref="ScrollDelta"/>.</summary>
     public const int WheelNotch = 120;

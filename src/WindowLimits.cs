@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261208_code
+// 261208_documentation
 
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -97,23 +97,31 @@ internal static class WindowLimits
     public static void LiftMaximumSize(IntPtr window) => SDL_SetWindowMaximumSize(window, 100000, 100000);
 
     private static volatile bool _closeAsked;
+    private static bool _windowClosing;
     private static SdlEventFilter? _quitFilter;
 
     /// <summary>
     /// Keeps the window's Close button, and Alt+F4, from ending the game at once: the request is held, for the game
-    /// to answer, such as with a question, and then see with <see cref="TakeCloseRequest"/>.
+    /// to answer, such as with a question, and then see with <see cref="TakeCloseRequest"/>. On macOS, Quit in the menu
+    /// bar (and Command-Q, and Quit in the Dock) is not held, so it ends the game with no question.
     /// </summary>
     public static void HoldCloseRequests()
     {
         const int quit = 0x100, windowEvent = 0x200, closeKind = 14;
+        bool isMac = OperatingSystem.IsMacOS();
         _quitFilter = (_, sdlEvent) =>
         {
-            // The Close button is a close event for the window, and then a quit event once the last window is closed;
-            // the game stops on either.
             int type = Marshal.ReadInt32(sdlEvent);
-            if (type != quit && !(type == windowEvent && Marshal.ReadByte(sdlEvent, 12) == closeKind))
+            bool isClose = type == windowEvent && Marshal.ReadByte(sdlEvent, 12) == closeKind;
+            if (type != quit && !isClose)
                 return 1;
 
+            // The Close button is a close event for the window, and then a quit event once the last window is closed;
+            // the game stops on either. A quit event with no close before it is the macOS Quit command.
+            if (!HoldsRequest(isClose, _windowClosing, isMac))
+                return 1;
+
+            _windowClosing = isClose;
             _closeAsked = true;
             // Returning zero drops the event, so the game does not stop.
             return 0;
@@ -121,12 +129,20 @@ internal static class WindowLimits
         SDL_SetEventFilter(_quitFilter, IntPtr.Zero);
     }
 
+    /// <summary>Says whether a request to close is held for the game to answer, or let through to end it.</summary>
+    /// <param name="isClose">Whether it is the window's close event; otherwise it is a quit event.</param>
+    /// <param name="afterClose">Whether a close event of the window came just before.</param>
+    /// <param name="isMac">Whether the game runs on macOS.</param>
+    /// <returns><see langword="false"/> only for the macOS Quit command: a quit event on its own.</returns>
+    internal static bool HoldsRequest(bool isClose, bool afterClose, bool isMac) => isClose || afterClose || !isMac;
+
     /// <summary>Tells whether the player has asked to close the window since the last time, and forgets it.</summary>
     /// <returns><see langword="true"/> if the Close button was pressed.</returns>
     public static bool TakeCloseRequest()
     {
         bool asked = _closeAsked;
         _closeAsked = false;
+        _windowClosing = false;
         return asked;
     }
 

@@ -72,4 +72,16 @@ public class MapEditorViewTests
         Assert.Equal(new Rectangle(50, 100, 80, 80), new MapEditorView(32, 8, 4, 8).AreaIn(map));
         Assert.Equal(new Point(map.Right, map.Bottom), new Point(new MapEditorView(32, 8, 24, 24).AreaIn(map).Right, new MapEditorView(32, 8, 24, 24).AreaIn(map).Bottom));
     }
+
+    /// <summary>A dragged view moves a cell for each cell the pointer moves, the other way, and stops at the grid's edges.</summary>
+    [Fact]
+    public void DraggedViewFollowsThePointerAndStopsAtTheEdges()
+    {
+        var grid = new Rectangle(0, 0, 800, 800);
+        var view = new MapEditorView(32, 8, 10, 10);
+
+        Assert.Equal(new MapEditorView(32, 8, 8, 13), view.Dragged(grid, new Point(400, 400), new Point(600, 100)));
+        Assert.Equal(new MapEditorView(32, 8, 0, 24), view.Dragged(grid, new Point(0, 0), new Point(5000, -5000)));
+        Assert.Equal(view, view.Dragged(grid, new Point(5, 5), new Point(40, 40)));
+    }
 }

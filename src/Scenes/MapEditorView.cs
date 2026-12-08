@@ -44,6 +44,18 @@ internal readonly record struct MapEditorView(int Total, int Cells, int FirstCol
     public bool Shows(int column, int row) =>
         column >= FirstColumn && column < FirstColumn + Cells && row >= FirstRow && row < FirstRow + Cells;
 
+    /// <summary>The view after the grid is dragged: it moves with the pointer a whole cell at a time, and stops at the grid's edges.</summary>
+    /// <param name="grid">The grid's area.</param>
+    /// <param name="from">Where the drag began.</param>
+    /// <param name="to">Where the pointer is now.</param>
+    /// <returns>The view, counted from the view as it was when the drag began, which this is.</returns>
+    public MapEditorView Dragged(Rectangle grid, Point from, Point to)
+    {
+        int cells = Cells, last = Total - Cells;
+        int Moved(int first, int pixels, int length) => Math.Clamp(first - (int)MathF.Round(pixels * (float)cells / length), 0, last);
+        return this with { FirstColumn = Moved(FirstColumn, to.X - from.X, grid.Width), FirstRow = Moved(FirstRow, to.Y - from.Y, grid.Height) };
+    }
+
     /// <summary>Where the cells in view lie in a drawing of the whole grid, such as the mini-map.</summary>
     /// <param name="whole">The area the whole grid is drawn in.</param>
     /// <returns>The area of the cells in view.</returns>

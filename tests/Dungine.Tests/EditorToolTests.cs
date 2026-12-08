@@ -50,6 +50,49 @@ public class EditorToolTests
         Assert.Equal(ToolResult.Refused, new EditorTool(FloorOptions.MagicSeal, false).Apply(floor, 2, 2));
     }
 
+    /// <summary>A drag paints every square on its line, adding or taking off, and passes over squares where the option cannot go.</summary>
+    [Fact]
+    public void DragPaintsTheSquaresOnItsLine()
+    {
+        FloorEditor floor = Blank();
+        var dark = new EditorTool(FloorOptions.Darkness, false);
+        floor.Toggle(FloorOptions.Darkness, 1, 1);
+
+        dark.Paint(floor, (0, 0), (3, 3), true);
+
+        Assert.All(Enumerable.Range(0, 4), i => Assert.True(floor.IsOn(FloorOptions.Darkness, i, i)));
+        Assert.False(floor.IsOn(FloorOptions.Darkness, 1, 0));
+
+        dark.Paint(floor, (3, 3), (9, 9), false);
+        dark.Paint(floor, (1, 1), (1, 1), false);
+        Assert.False(floor.IsOn(FloorOptions.Darkness, 3, 3) || floor.IsOn(FloorOptions.Darkness, 1, 1));
+        Assert.True(floor.IsOn(FloorOptions.Darkness, 0, 0));
+    }
+
+    /// <summary>Clearing a square removes what it is, its marks, its teleporter and its doors, and leaves the floor's edge walled.</summary>
+    [Fact]
+    public void ClearingASquareLeavesItBlank()
+    {
+        FloorEditor floor = Blank();
+        Assert.True(floor.IsBlank(0, 0));
+        string west = FloorOptions.ForSide(FloorOptions.HiddenDoor, Facing.West);
+        string east = FloorOptions.ForSide(FloorOptions.VisibleDoor, Facing.East);
+        floor.Toggle(west, 0, 0);
+        floor.Toggle(east, 0, 0);
+        floor.Toggle(FloorOptions.Pit, 0, 0);
+        floor.Toggle(FloorOptions.Message, 0, 0);
+        floor.Pair(0, 0, 2, 2);
+        Assert.False(floor.IsBlank(0, 0));
+
+        floor.Clear(0, 0);
+
+        Assert.True(floor.IsBlank(0, 0));
+        Assert.Null(floor.TeleporterPartner(2, 2));
+        Assert.Equal(DungeonEdge.Wall, floor.EdgeAt(0, 0, Facing.West));
+        Assert.Equal(DungeonEdge.Open, floor.EdgeAt(0, 0, Facing.East));
+        floor.ToFile().Validate("Test.json");
+    }
+
     /// <summary>A message tool keeps the words of a message already there.</summary>
     [Fact]
     public void MessageToolKeepsTheWords()

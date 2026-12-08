@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 030.
+Numbering starts at 001 for each version. The next free number is 031.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -50,3 +50,4 @@ Numbering starts at 001 for each version. The next free number is 030.
 | 027 | 2026-12-08 | [Floors and a single column](027-floors-and-a-single-column.md) | LEVEL becomes FLOOR, floors stop at 99, the floor bar is restyled and the options move left. |
 | 028 | 2026-12-08 | [Pick, then place](028-pick-then-place.md) | Options are always shown and can be picked before a square; "+" asks where and how big; the ponytail goes to the next intro. |
 | 029 | 2026-12-08 | [Three dungeon door styles](029-dungeon-door-styles.md) | The visible two-way door gains rectangular oak and steel plate styles. |
+| 030 | 2026-12-08 | [Drag, paint, clear and quit](030-drag-paint-clear-and-quit.md) | The grid drags, darkness paints, Delete clears a square, and Mac Quit no longer asks. |

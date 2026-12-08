@@ -1,4 +1,4 @@
-// 261207_code
+// 261208_code
 // 261207_documentation
 
 using Dungine.Data;
@@ -527,7 +527,7 @@ public class DungineGame : Game
         {
             IScene next = scene.Update(gameTime.ElapsedGameTime,
                 new SceneInput(skipDown && !_skipWasDown, mouse.Position, clickDown && !_clickWasDown, clickDown,
-                    rightDown && !_rightWasDown, closesFirst, TakeTyped(), mouse.ScrollWheelValue - _scrollWheelBefore));
+                    rightDown && !_rightWasDown, closesFirst, TakeTyped(), mouse.ScrollWheelValue - _scrollWheelBefore, rightDown));
             if (next == scene && scene.TakeQuitRequest())
             {
                 // The Quit button asks what the quit key would on this screen.

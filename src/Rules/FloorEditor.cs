@@ -171,6 +171,7 @@ internal static class FloorOptions
 internal sealed class FloorEditor
 {
     private const char WallEdge = '#';
+    private const char OpenEdge = ' ';
 
     private readonly char[][] _map;
     private readonly HashSet<DungeonEdgeMark> _hidden;
@@ -472,6 +473,47 @@ internal sealed class FloorEditor
 
         Drop(x, y);
         return true;
+    }
+
+    /// <summary>Says whether a square holds nothing: open floor with no marks, open to its neighbours and walled only at the floor's edge or beside rock.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns><see langword="true"/> if <see cref="Clear"/> would change nothing.</returns>
+    public bool IsBlank(int x, int y) => !InFloor(x, y)
+        || CellAt(x, y) == DungeonCell.Floor && (MarksAt(x, y)?.IsEmpty ?? true)
+        && Enum.GetValues<Facing>().All(side => _map[EdgeRow(y, side)][EdgeColumn(x, side)] == BlankEdge(x, y, side) && !IsHidden(x, y, side));
+
+    /// <summary>
+    /// Removes everything from a square: what it is, its marks and teleporter, and the doors and walls on its sides, which
+    /// are left open except at the floor's edge and beside rock. The entrance stays, as a floor always has one.
+    /// </summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    public void Clear(int x, int y)
+    {
+        if (!InFloor(x, y))
+            return;
+
+        Unpair(x, y);
+        _marks.Remove((x, y));
+        SetCell(x, y, DungeonCell.Floor);
+        foreach (Facing side in Enum.GetValues<Facing>())
+        {
+            char blank = BlankEdge(x, y, side);
+            if (_map[EdgeRow(y, side)][EdgeColumn(x, side)] == blank && !IsHidden(x, y, side))
+                continue;
+
+            _map[EdgeRow(y, side)][EdgeColumn(x, side)] = blank;
+            _hidden.Remove(Mark(x, y, side));
+            UnlinkDoor(Mark(x, y, side));
+        }
+    }
+
+    // What a side of a square is on a blank floor, once the square itself is open.
+    private char BlankEdge(int x, int y, Facing side)
+    {
+        (int nextX, int nextY) = new DungeonPosition(x, y, side).Relative(1, 0);
+        return !InFloor(nextX, nextY) || CellAt(nextX, nextY) == DungeonCell.Rock ? WallEdge : OpenEdge;
     }
 
     /// <summary>Writes the floor, with its edits, as a floor file.</summary>

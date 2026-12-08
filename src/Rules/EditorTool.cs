@@ -40,6 +40,27 @@ internal sealed record EditorTool(string Option, bool IsCompass, string Sides = 
     public EditorTool Flip(Facing side) => this with { Sides = FloorOptions.FlipTorch(Sides, side) };
 
     /// <summary>
+    /// Paints a drag: every square on the line between two squares is given the tool's option, or has it taken off. A square
+    /// where it cannot go is passed over. Only for an option that is simply on or off.
+    /// </summary>
+    /// <param name="floor">The floor.</param>
+    /// <param name="from">The square the pointer was on.</param>
+    /// <param name="to">The square it is on now; either may be off the floor.</param>
+    /// <param name="on">Whether the drag adds the option or takes it off.</param>
+    public void Paint(FloorEditor floor, (int X, int Y) from, (int X, int Y) to, bool on)
+    {
+        // A fast drag skips squares between updates, so the line is filled in.
+        int steps = Math.Max(Math.Abs(to.X - from.X), Math.Abs(to.Y - from.Y));
+        for (int i = 0; i <= steps; i++)
+        {
+            int x = steps == 0 ? to.X : from.X + (int)MathF.Round((to.X - from.X) * (float)i / steps);
+            int y = steps == 0 ? to.Y : from.Y + (int)MathF.Round((to.Y - from.Y) * (float)i / steps);
+            if (floor.InFloor(x, y) && floor.IsOn(Option, x, y) != on)
+                floor.Toggle(Option, x, y);
+        }
+    }
+
+    /// <summary>
     /// Uses the tool on a square. A square that already has what the tool places loses it, except that a message or comment
     /// is kept, so that its words are not lost, and a combat with another mob takes the tool's. For a compass, the ticked
     /// sides are all removed if the square has them all, and otherwise the missing ones are added.

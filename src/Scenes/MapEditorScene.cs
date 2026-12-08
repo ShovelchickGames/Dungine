@@ -48,6 +48,8 @@ internal sealed class MapEditorScene : IScene
     private double _nextSpin;
     private EditorTool? _tool;
     private bool _doorOptionsOpen;
+    private (bool On, (int X, int Y) At)? _painting;
+    private (Point From, MapEditorView View)? _panning;
     private DungeonDoorStyle _doorStyle = DungeonDoorStyle.Arched;
     private readonly Texture2D _archedDoor;
     private readonly Texture2D _oakDoor;
@@ -227,10 +229,15 @@ internal sealed class MapEditorScene : IScene
 
             if (_focus is not null)
                 Type(elapsed, input, keyboard);
+            else if (KeyPressed(keyboard, Keys.Delete) || KeyPressed(keyboard, Keys.Back))
+                AskToClear();
             ScrollFloors(input);
             ZoomGrid(input);
+            PanGrid(input);
             if (input.Clicked)
                 Click();
+            else
+                Paint(input);
         }
         finally
         {
@@ -354,7 +361,12 @@ internal sealed class MapEditorScene : IScene
             return;
         }
 
-        switch (tool.Apply(editor, cell.X, cell.Y, _doorStyle))
+        ToolResult result = tool.Apply(editor, cell.X, cell.Y, _doorStyle);
+        // The drag that may follow goes on doing what this click did.
+        if (result == ToolResult.Done && !tool.IsCompass && _settings.PaintOptions.Contains(tool.Option))
+            _painting = (editor.IsOn(tool.Option, cell.X, cell.Y), cell);
+
+        switch (result)
         {
             case ToolResult.NoSide:
                 _label = _settings.Text.NoSide;
@@ -694,6 +706,66 @@ internal sealed class MapEditorScene : IScene
         int notches = TakeNotches(ref _wheelTurned, _floorsOpen && list.Area.Contains(_pointer), input.ScrollDelta);
         if (notches != 0)
             _floorScrollLine = Math.Clamp(list.FirstLine - notches, 0, list.LastFirstLine);
+    }
+
+    /// <summary>Whether a key went down in this update.</summary>
+    /// <param name="keyboard">The keyboard now.</param>
+    /// <param name="key">The key.</param>
+    /// <returns><see langword="true"/> if it did.</returns>
+    private bool KeyPressed(KeyboardState keyboard, Keys key) => keyboard.IsKeyDown(key) && !_keyboardBefore.IsKeyDown(key);
+
+    /// <summary>Asks whether to remove everything from the selected square, if it holds anything.</summary>
+    private void AskToClear()
+    {
+        if (_editor is not { } editor || _selected is not { } cell || _floorsOpen || _dropdownOpen || editor.IsBlank(cell.X, cell.Y))
+            return;
+
+        MapEditorPromptText words = _settings.Text.Prompt;
+        _prompt = new Prompt(words.Clear.Replace("{0}", cell.X.ToString()).Replace("{1}", cell.Y.ToString()),
+        [
+            (words.Yes, () =>
+            {
+                _pairFrom = null;
+                _keyFrom = null;
+                editor.Clear(cell.X, cell.Y);
+            }),
+            (words.No, () => { }),
+        ]);
+    }
+
+    /// <summary>While the left button is held after painting a square, paints the squares the pointer passes over.</summary>
+    /// <param name="input">The player's input.</param>
+    private void Paint(SceneInput input)
+    {
+        if (!input.Held || _tool is not { } tool || _editor is not { } editor)
+        {
+            _painting = null;
+            return;
+        }
+
+        if (_painting is not { } painting || _view.CellAt(GridArea, _pointer) is not { } at)
+            return;
+
+        (int X, int Y) cell = MapEditorLayout.FloorCell(_gridCells, editor.Width, editor.Height, at.Column, at.Row);
+        if (cell == painting.At)
+            return;
+
+        tool.Paint(editor, painting.At, cell, painting.On);
+        _painting = (painting.On, cell);
+        _canSave = _edits.Changed().Count > 0;
+    }
+
+    /// <summary>Moves the zoomed grid while it is dragged with the right button.</summary>
+    /// <param name="input">The player's input.</param>
+    private void PanGrid(SceneInput input)
+    {
+        if (input.RightClicked && _view.IsZoomed && !_floorsOpen && !_dropdownOpen && GridArea.Contains(_pointer))
+            _panning = (_pointer, _view);
+
+        if (!input.RightHeld)
+            _panning = null;
+        else if (_panning is { } panning)
+            _view = panning.View.Dragged(GridArea, panning.From, _pointer);
     }
 
     /// <summary>Zooms the grid with the wheel while the pointer is over it: forward in, back out.</summary>
@@ -1995,7 +2067,8 @@ internal static class MapEditorLayout
         Rectangle[] boxes = [.. Enumerable.Range(0, 4).Select(i => new Rectangle(x + i * step, y, boxSide, boxSide))];
         var line = new Rectangle(x, y + boxSide + gap, wide, 2);
         DungeonDoorStyle[] styles = Enum.GetValues<DungeonDoorStyle>();
-        int size = Math.Max(1, Math.Min(Math.Max(iconSide, 2 * boxSide), (wide - gap * (styles.Length - 1)) / styles.Length));
+        // The pictures share the column's width, so that the doors can be told apart.
+        int size = Math.Max(iconSide, (wide - gap * (styles.Length - 1)) / styles.Length);
         (DungeonDoorStyle, Rectangle)[] icons = [.. styles.Select((style, i) =>
             (style, new Rectangle(x + i * (size + gap), line.Bottom + gap, size, size)))];
         return new DoorOptionsLayout(new Rectangle(x, y, wide, line.Bottom + gap + size - y),
