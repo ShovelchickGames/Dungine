@@ -22,6 +22,7 @@ internal sealed class DudeburgIntroScene : IScene
     private readonly IntroSettings _settings;
     private readonly SpriteBatch _sprites;
     private readonly UiFont _font;
+    private readonly Texture2D _eastWatercolor;
     private readonly Chapter[] _chapters;
     private readonly int _sampleRate;
     private SoundEffect? _generatedSound;
@@ -36,48 +37,84 @@ internal sealed class DudeburgIntroScene : IScene
         _device = device;
         _next = next;
         _settings = data.Load<IntroSettings>(SettingsFile);
+        if (_settings.ParagraphPauseSeconds is < 0 or > 5)
+            throw new InvalidDataException($"{SettingsFile}: paragraphPauseSeconds must be 0 to 5.");
+        if (!float.IsFinite(_settings.WatercolorFadeSeconds) || _settings.WatercolorFadeSeconds <= 0)
+            throw new InvalidDataException($"{SettingsFile}: watercolorFadeSeconds must be positive.");
         string[] story = ReadChapters(data.AssetPath(_settings.Script));
         VoiceSettings voices = data.Load<VoiceSettings>(VoicesFile).Validate(VoicesFile);
         VoiceProfile narrator = voices.Find(_settings.Voice, VoicesFile);
-        Lexicon lexicon = data.Load<PronunciationSettings>(PronunciationsFile).Build(PronunciationsFile);
+        Lexicon lexicon = LoadLexicon(data, _settings.Pronunciations);
         _sampleRate = voices.SampleRate;
+        _eastWatercolor = data.LoadTexture(device, _settings.EastWatercolor);
         _font = new UiFont(device, data, _settings.Font);
         _sprites = new SpriteBatch(device);
-        _chapters = [.. story.Select(text => new Chapter(text, Task.Run(() => RenderNarration(text, narrator, voices, lexicon))))];
+        _chapters = [.. story.Select(text => new Chapter(text, Task.Run(() => RenderNarration(text, narrator, voices, lexicon, _settings.ParagraphPauseSeconds))))];
     }
 
-    /// <summary>Reads the two Markdown sections and normalizes whitespace for speech and word wrapping.</summary>
+    /// <summary>Builds the game's dictionary with the narrator's own words laid over it, so other voices keep theirs.</summary>
+    internal static Lexicon LoadLexicon(GameData data, string narratorFile)
+    {
+        var words = new Dictionary<string, string>(data.Load<PronunciationSettings>(PronunciationsFile).Words, StringComparer.OrdinalIgnoreCase);
+        foreach ((string word, string sounds) in data.Load<PronunciationSettings>(narratorFile).Words)
+            words[word] = sounds;
+        return Lexicon.From(words, $"{PronunciationsFile} or {narratorFile}");
+    }
+
+    /// <summary>
+    /// Reads the body text of the two Markdown sections. No heading is ever part of the story: <c>## One</c> and
+    /// <c>## Two</c> only say where each section starts, and every other heading is passed over. A blank line or a heading
+    /// ends a paragraph; each section comes back with one paragraph per line and its whitespace normalized, for speech and
+    /// word wrapping.
+    /// </summary>
     internal static string[] ReadChapters(string path)
     {
-        var sections = new List<string>[Headings.Length];
+        var sections = new List<List<string>>?[Headings.Length];
+        var words = new List<string>();
         int active = -1;
+
+        void EndParagraph()
+        {
+            if (active >= 0 && words.Count > 0)
+                sections[active]!.Add([.. words]);
+            words.Clear();
+        }
+
         foreach (string line in File.ReadLines(path))
         {
             string text = line.Trim();
-            if (text.StartsWith("## ", StringComparison.Ordinal))
+            if (text.StartsWith('#'))
             {
-                active = Array.IndexOf(Headings, text[3..].Trim());
-                if (active >= 0)
+                EndParagraph();
+                int section = text.StartsWith("## ", StringComparison.Ordinal) ? Array.IndexOf(Headings, text[3..].Trim()) : -1;
+                if (section >= 0)
                 {
-                    if (sections[active] is not null)
-                        throw new InvalidDataException($"{path} repeats the {Headings[active]} section.");
-                    sections[active] = [];
+                    if (sections[section] is not null)
+                        throw new InvalidDataException($"{path} repeats the {Headings[section]} section.");
+                    sections[section] = [];
+                    active = section;
                 }
             }
-            else if (active >= 0 && text.Length > 0)
+            else if (text.Length == 0)
             {
-                sections[active].AddRange(text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+                EndParagraph();
+            }
+            else if (active >= 0)
+            {
+                words.AddRange(text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             }
         }
 
-        return [.. sections.Select((words, index) => words is { Count: > 0 }
-            ? string.Join(' ', words)
+        EndParagraph();
+        return [.. sections.Select((paragraphs, index) => paragraphs is { Count: > 0 }
+            ? string.Join('\n', paragraphs.Select(paragraph => string.Join(' ', paragraph)))
             : throw new InvalidDataException($"{path} needs a nonempty {Headings[index]} section."))];
     }
 
     /// <summary>Prepares the narrator's mono 16-bit audio off the game thread.</summary>
-    internal static byte[] RenderNarration(string text, VoiceProfile narrator, VoiceSettings voices, Lexicon lexicon) =>
-        MemoryMarshal.AsBytes(AnnouncerSynthesizer.RenderNarration(text, narrator, voices, lexicon).AsSpan()).ToArray();
+    internal static byte[] RenderNarration(string text, VoiceProfile narrator, VoiceSettings voices, Lexicon lexicon,
+        float paragraphPauseSeconds) =>
+        MemoryMarshal.AsBytes(AnnouncerSynthesizer.RenderNarration(text, narrator, voices, lexicon, paragraphPauseSeconds).AsSpan()).ToArray();
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
@@ -160,8 +197,12 @@ internal sealed class DudeburgIntroScene : IScene
         for (int i = 0; i < Headings.Length; i++)
         {
             float x = width * (i == 0 ? 0.07f : 0.54f);
-            _font.DrawLeft(_sprites, Headings[i], new Vector2(x, height * 0.18f), size,
-                _settings.HeadingColor * (i == _chapter ? 1f : 0.55f));
+            if (i == 1 && _chapter == 0)
+            {
+                DrawEastWatercolor(x, scrollTop, columnWidth, scrollBottom - scrollTop);
+                continue;
+            }
+
             if (i == _chapter && _duration > 0)
                 DrawChapter(_chapters[i], x, columnWidth, size, scrollTop, scrollBottom);
         }
@@ -172,12 +213,32 @@ internal sealed class DudeburgIntroScene : IScene
         _sprites.End();
     }
 
+    /// <summary>Fits the watercolor inside the right column and fades it with Part One's playback clock.</summary>
+    private void DrawEastWatercolor(float x, float y, float width, float height)
+    {
+        if (_duration <= 0)
+            return;
+
+        float fade = (float)Math.Min(_settings.WatercolorFadeSeconds, _duration / 2);
+        float opacity = MathHelper.SmoothStep(0, 1,
+            Math.Clamp((float)Math.Min(_elapsed, _duration - _elapsed) / fade, 0, 1));
+        float scale = Math.Min(width / _eastWatercolor.Width, height / _eastWatercolor.Height);
+        int artWidth = (int)MathF.Round(_eastWatercolor.Width * scale);
+        int artHeight = (int)MathF.Round(_eastWatercolor.Height * scale);
+        var bounds = new Rectangle((int)(x + (width - artWidth) / 2), (int)(y + (height - artHeight) / 2),
+            artWidth, artHeight);
+        _sprites.Draw(_eastWatercolor, bounds, Color.White * opacity);
+    }
+
     /// <summary>Draws the active column, fading each line at the top and bottom of the scroll area.</summary>
     private void DrawChapter(Chapter chapter, float x, float width, float size, float top, float bottom)
     {
         if (chapter.WrappedWidth != width || chapter.WrappedSize != size)
         {
-            chapter.Lines = _font.Wrap(chapter.Text, size, width, int.MaxValue);
+            // An empty line parts each paragraph from the next.
+            chapter.Lines = [.. chapter.Text.Split('\n')
+                .SelectMany((paragraph, index) => (index > 0 ? [string.Empty] : Array.Empty<string>())
+                    .Concat(_font.Wrap(paragraph, size, width, int.MaxValue)))];
             chapter.WrappedWidth = width;
             chapter.WrappedSize = size;
         }
@@ -189,7 +250,7 @@ internal sealed class DudeburgIntroScene : IScene
         foreach (string line in chapter.Lines)
         {
             float opacity = Math.Clamp(Math.Min(y - top, bottom - size - y) / step, 0f, 1f);
-            if (opacity > 0)
+            if (opacity > 0 && line.Length > 0)
                 _font.DrawLeft(_sprites, line, new Vector2(x, y), size, _settings.TextColor * opacity, width);
             y += step;
         }
@@ -214,7 +275,8 @@ internal sealed class DudeburgIntroScene : IScene
 
     /// <summary>Defines the intro's source, styling and speech settings.</summary>
     private sealed record IntroSettings(string Script, string Font, string Title, string SkipText,
-        Color BackgroundColor, Color TextColor, Color HeadingColor, string Voice);
+        Color BackgroundColor, Color TextColor, Color HeadingColor, string Voice, string Pronunciations,
+        float ParagraphPauseSeconds, string EastWatercolor, float WatercolorFadeSeconds);
 
     /// <summary>Holds a chapter's script, prepared speech and wrapped display lines.</summary>
     private sealed class Chapter(string text, Task<byte[]> narration)

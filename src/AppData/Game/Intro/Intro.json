@@ -6,5 +6,9 @@
   "backgroundColor": "#13110F",
   "textColor": "#F0EADB",
   "headingColor": "#D9B986",
-  "voice": "DudeburgNarrator"
+  "voice": "DudeburgNarrator",
+  "pronunciations": "Game/Intro/Pronunciations.json",
+  "paragraphPauseSeconds": 0.6,
+  "eastWatercolor": "DungeonCrawler/Town/Intro/Dudeburg-East-Watercolor.jpg",
+  "watercolorFadeSeconds": 4
 }

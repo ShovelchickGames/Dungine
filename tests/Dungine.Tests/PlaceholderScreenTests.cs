@@ -1,6 +1,7 @@
 // 261208_code
 // 261208_documentation
 
+using Dungine.Audio;
 using Dungine.Data;
 using Dungine.Scenes;
 using Xunit;
@@ -33,6 +34,39 @@ public class PlaceholderScreenTests
         Assert.Collection(chapters,
             one => Assert.StartsWith("Nestled among", one),
             two => Assert.StartsWith("That all changed", two));
+    }
+
+    /// <summary>Blank lines part paragraphs, and no heading is part of the story.</summary>
+    [Fact]
+    public void DudeburgIntroKeepsParagraphBreaks()
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "# Title\n\n## One\n\nFirst  line\nstill first.\n\n\nSecond.\n\n### An aside\n\n## Notes\n\n## Two\n\n# Another title\nThird.");
+
+            string[] chapters = DudeburgIntroScene.ReadChapters(path);
+
+            Assert.Equal(["First line still first.\nSecond.", "Third."], chapters);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>The narrator's words replace the game's for the intro only.</summary>
+    [Fact]
+    public void NarratorPronunciationsAreLaidOverTheGameDictionary()
+    {
+        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+
+        Lexicon lexicon = DudeburgIntroScene.LoadLexicon(data, "Game/Intro/Pronunciations.json");
+
+        Assert.True(lexicon.TryFind("harvest", out _));
+        Assert.True(lexicon.TryFind("dudeburg", out _));
+        Assert.True(lexicon.TryFind("always", out PronouncedSound[] always));
+        Assert.Equal(Phoneme.OW, always[0].Phoneme);
     }
 
     /// <summary>The town has a well to click, inside its artwork, and the intro sits between the title and the town.</summary>

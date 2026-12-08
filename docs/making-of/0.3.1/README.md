@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 006.
+Numbering starts at 001 for each version. The next free number is 013.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -26,3 +26,10 @@ Numbering starts at 001 for each version. The next free number is 006.
 | 003 | 2026-12-08 | [Refining the Dudeburg narrator](003-dudeburg-narrator.md) | The narrator speaks with closer word spacing, steadier pitch and softer consonants. |
 | 004 | 2026-12-08 | [Dudeburg uses the mode announcer renderer](004-dudeburg-announcer-renderer.md) | The story uses the same vocal tract as the mode announcements, with a separate narration style. |
 | 005 | 2026-12-08 | [Smoother phrasing for the Dudeburg narrator](005-dudeburg-phrasing.md) | The narration links words and gives phrases their own rise and fall. |
+| 006 | 2026-12-08 | [Fixing words in the Dudeburg opening](006-dudeburg-word-sounds.md) | Nine listed phrases get corrected pronunciations. |
+| 007 | 2026-12-08 | [A documentary reading](007-dudeburg-documentary-read.md) | The whole story gets British pronunciations, light small words and a slower, rounder delivery. |
+| 008 | 2026-12-08 | [Paragraphs in the intro](008-dudeburg-paragraphs.md) | The scroll and the narrator follow the paragraph breaks in `Narrator.md`. |
+| 009 | 2026-12-08 | [Eastern Dudeburg in watercolor](009-dudeburg-east-watercolor.md) | The east side of town appears beside Part One of the intro. |
+| 010 | 2026-12-08 | [Headings are not narrated](010-headings-are-not-narrated.md) | Only the body text of a narrated file is used, whatever headings it holds. |
+| 011 | 2026-12-08 | [Headings are not displayed](011-headings-are-not-displayed.md) | The “One” and “Two” column labels leave the intro. |
+| 012 | 2026-12-08 | [Brighter washes for eastern Dudeburg](012-dudeburg-brighter-watercolor.md) | The intro painting gets wider strokes and a brighter palette. |

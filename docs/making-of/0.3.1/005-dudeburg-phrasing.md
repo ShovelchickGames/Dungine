@@ -18,3 +18,5 @@ The narrator now connects voiced sounds across word boundaries and eases pitch u
 ## Verification
 
 The solution built with zero warnings and errors. Both chapters and the mode announcements rendered to non-silent audio. The chapters ran for 53.24 and 55.06 seconds. An in-game listening check is still needed to judge the naturalness of the delivery.
+
+The phrase “thatched cottages” received its own pronunciation entries. A focused check verified the initial TH and final T in “thatched,” the voiced J in “cottages,” and successful audio generation for the phrase and both chapters.

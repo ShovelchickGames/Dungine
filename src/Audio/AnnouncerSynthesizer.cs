@@ -74,15 +74,35 @@ internal static class AnnouncerSynthesizer
     }
 
     /// <summary>Renders story text through the same vocal tract as the mode announcements.</summary>
-    internal static short[] RenderNarration(string text, VoiceProfile voice, VoiceSettings settings, Lexicon lexicon)
+    /// <param name="text">The story, one paragraph per line.</param>
+    /// <param name="voice">The narrator.</param>
+    /// <param name="settings">The sample rate and overall volume.</param>
+    /// <param name="lexicon">The pronunciation dictionary.</param>
+    /// <param name="paragraphPauseSeconds">Silence between paragraphs, added to the pause that ends a sentence.</param>
+    /// <returns>The speech as 16-bit samples of one channel.</returns>
+    internal static short[] RenderNarration(string text, VoiceProfile voice, VoiceSettings settings, Lexicon lexicon,
+        float paragraphPauseSeconds)
     {
         // A gentle low-pass softens the close-miked voice. The arena echo and rasp stay off.
         var style = new AnnouncerStyle(Breath: voice.NoiseFraction, Jitter: voice.Jitter,
             Drive: 0.65f, EchoMix: 0, EchoSeconds: 0, FormantScale: voice.FormantScale, SpeakerHertz: 3600);
+        var segments = new List<AnnouncerSegment>();
+        foreach (string paragraph in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (segments.Count > 0 && paragraphPauseSeconds > 0)
+                segments.Add(new AnnouncerSegment(paragraphPauseSeconds * 1000, BlendMilliseconds: 16));
+            AddSpeech(paragraph, voice, lexicon, segments);
+        }
+
+        return Render([.. segments], style, settings.SampleRate, settings.Volume * voice.Volume);
+    }
+
+    /// <summary>Adds the score of one paragraph, whose phrases and pitch are shaped on their own.</summary>
+    private static void AddSpeech(string text, VoiceProfile voice, Lexicon lexicon, List<AnnouncerSegment> segments)
+    {
         var units = new SpeechUnit[LetterToSound.MostUnits(text.Length)];
         int count = LetterToSound.Translate(text, units, lexicon);
         ReadOnlySpan<SpeechUnit> speech = units.AsSpan(0, count);
-        var segments = new List<AnnouncerSegment>(count);
         for (int i = 0; i < count; i++)
         {
             SpeechUnit unit = speech[i];
@@ -136,8 +156,6 @@ internal static class AnnouncerSynthesizer
                 phone.First * voice.FormantScale, phone.Second * voice.FormantScale, phone.Third * voice.FormantScale,
                 level, phone.Hiss * voice.ConsonantNoiseScale, phone.HissHertz, nasal));
         }
-
-        return Render([.. segments], style, settings.SampleRate, settings.Volume * voice.Volume);
     }
 
     /// <summary>Checks whether a speech unit can carry voicing across a word boundary.</summary>
