@@ -55,6 +55,21 @@ public class DungeonTests
         Assert.Equal(0, floor.ExitLightAt(1.5f, 1.5f, 2));
     }
 
+    /// <summary>A lit sign glows and tints the ceiling of its square but not the floor; a sign that is not lit does neither.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ExitSignGlowsAndLeavesTheFloorDark(bool lit)
+    {
+        DungeonFloor floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(0, 0, Facing.North, ExitSign: true, ExitSignLit: lit), 1, 2,
+            ["+#+", "# #", "+ +", "# #", "+#+"]).Validate("exit");
+        List<DungeonFace> faces = DungeonViewGeometry.Build(floor, new DungeonPosition(0, 1, Facing.North), new Rectangle(0, 0, 600, 400), 4, 0.6f);
+
+        Assert.Equal(lit, faces.Any(face => face.Kind == DungeonFaceKind.ExitGlow));
+        Assert.Equal(lit, faces.Any(face => face.Kind == DungeonFaceKind.Ceiling && face.ExitLight != default));
+        Assert.All(faces.Where(face => face.Kind == DungeonFaceKind.Floor), face => Assert.Equal(default, face.ExitLight));
+    }
+
     /// <summary>The lettering of a sign turns about its light.</summary>
     [Fact]
     public void ExitLetteringTurns()

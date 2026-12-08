@@ -26,6 +26,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Changed
 
+- The exit sign's glow is mostly on the sign itself, slight on its square's walls and ceiling, and gone from the floor ([0.3.0 chapter 035](making-of/0.3.0/035-a-softer-exit-glow.md)).
 - A quick tap of the left button is no longer missed, and the words beside an entrance box tick it ([0.3.0 chapter 034](making-of/0.3.0/034-quick-taps-and-the-entrance-boxes.md)).
 - The visible two-way door has a 48-pixel icon, and its sides are picked only on the right, laid out as a compass; tooltips are smaller and not bold ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
 - The exit sign lights only its own square, and its lettering turns about it ([0.3.0 chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).

@@ -49,6 +49,7 @@ internal sealed class DungeonScene : IScene
     private readonly Texture2D[] _torchFrames;
     private readonly Dictionary<DungeonDoorStyle, Texture2D> _doors;
     private readonly Texture2D _glow;
+    private readonly Texture2D _exitHalo;
     private readonly DungeonExitSignSettings _exitSign;
     private readonly RenderTarget2D _exitLettering;
     private double _time;
@@ -165,6 +166,8 @@ internal sealed class DungeonScene : IScene
         };
         _glow = new Texture2D(device, 64, 64);
         _glow.SetData(TorchArt.PaintGlow(64));
+        _exitHalo = new Texture2D(device, 64, 64);
+        _exitHalo.SetData(DungeonExitSign.PaintHalo(64));
         _effect = new BasicEffect(device)
         {
             VertexColorEnabled = true,
@@ -476,7 +479,7 @@ internal sealed class DungeonScene : IScene
         foreach ((Texture2D? texture, int start, int count) in _viewBatches)
         {
             // Torches and doorways have clear surrounds: their pictures blend over the wall behind them, which is already drawn.
-            _device.BlendState = texture == _glow ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
+            _device.BlendState = texture == _glow || texture == _exitHalo ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
                 : texture is not null && _doors.ContainsValue(texture) ? BlendState.AlphaBlend : BlendState.Opaque;
             bool textured = texture is not null;
             _effect.Texture = texture ?? _stone[0];
@@ -518,6 +521,7 @@ internal sealed class DungeonScene : IScene
                 DungeonFaceKind.Torch or DungeonFaceKind.TorchSide when face.Sign is { } torch => FlameOf(torch),
                 DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => _glow,
                 DungeonFaceKind.ExitCylinder => _exitLettering,
+                DungeonFaceKind.ExitGlow => _exitHalo,
                 _ => null,
             };
             bool wall = texture is not null;
@@ -544,7 +548,7 @@ internal sealed class DungeonScene : IScene
             {
                 depths = exit.Depths;
                 endU = exit.EndU;
-                surface = new Color(surface.ToVector3() * exit.Brightness);
+                surface = new Color(surface.ToVector3() * exit.Brightness) { A = surface.A };
                 _exitAnimated = _exitSign.SwingDegrees > 0 || _exitSign.SpinSeconds > 0;
             }
             else
@@ -572,7 +576,7 @@ internal sealed class DungeonScene : IScene
                 var uv = new Vector2(left ? face.StartU : endU, corner < 2 ? 0 : 1);
                 float redLight = AtCorner(face.ExitLight, corner) * (wall ? 1 : 1 - face.Fog);
                 Color lit = redLight > 0
-                    ? Color.Lerp(surface, _exitSign.LightColor, 0.85f * redLight) with { A = surface.A }
+                    ? Color.Lerp(surface, _exitSign.LightColor, _exitSign.SurfaceGlow * redLight) with { A = surface.A }
                     : surface;
                 vertices.Add(new VertexPositionColorTexture(position, lit, uv));
             }
@@ -615,6 +619,7 @@ internal sealed class DungeonScene : IScene
             DungeonFaceKind.ExitCylinder => Color.White,
             DungeonFaceKind.ExitCap => Color.Lerp(_exitSign.BodyColor, Color.White, 0.34f),
             DungeonFaceKind.ExitChain => new Color(155, 137, 135),
+            DungeonFaceKind.ExitGlow => new Color(_exitSign.LightColor, _exitSign.HaloStrength),
             DungeonFaceKind.Torch or DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => Color.White,
             DungeonFaceKind.TorchSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
             _ => settings.FogColor,
@@ -741,6 +746,7 @@ internal sealed class DungeonScene : IScene
         foreach (Texture2D frame in _torchFrames)
             frame.Dispose();
         _glow.Dispose();
+        _exitHalo.Dispose();
         _exitLettering.Dispose();
         foreach (Texture2D door in _doors.Values)
             door.Dispose();

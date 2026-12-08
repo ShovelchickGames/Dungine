@@ -49,6 +49,8 @@ internal enum DungeonFaceKind
     ExitCap,
     /// <summary>A piece of a chain link hanging from the ceiling.</summary>
     ExitChain,
+    /// <summary>The glow around a lit exit sign, added over what is behind it.</summary>
+    ExitGlow,
 }
 
 /// <summary>One four-cornered piece of the dungeon view, in screen pixels.</summary>
@@ -183,9 +185,9 @@ internal static class DungeonViewGeometry
                 faces.Add(Quad(DungeonFaceKind.Ceiling, fog, Project(left, -0.5f, front), Project(across, -0.5f, front),
                     Project(across, -0.5f, back), Project(left, -0.5f, back), light: light, dark: dark)
                     with { ExitLight = new Vector4(frontLeft, frontRight, backRight, backLeft) });
+                // An exit sign's light does not reach the floor.
                 faces.Add(Quad(DungeonFaceKind.Floor, fog, Project(left, 0.5f, back), Project(across, 0.5f, back),
-                    Project(across, 0.5f, front), Project(left, 0.5f, front), light: light, dark: dark)
-                    with { ExitLight = new Vector4(backLeft, backRight, frontRight, frontLeft) });
+                    Project(across, 0.5f, front), Project(left, 0.5f, front), light: light, dark: dark));
                 if (floor.CellAt(x, y) == DungeonCell.Chest)
                 {
                     // The chest: a wide slab in the middle of the cell, with a narrower, lighter slab along its middle for the lid's clasp.
@@ -280,7 +282,7 @@ internal static class DungeonViewGeometry
             {
                 (int x, int y) = position.Relative(ahead, right);
                 if (floor.ExitSignAt(x, y) is { } sign)
-                    DungeonExitSign.Add(faces, right, back - 0.5f, sign.Swings ? exitSwing : 0, exitSpin, sign.Lit ? 1 : unlitGlow,
+                    DungeonExitSign.Add(faces, right, back - 0.5f, sign.Swings ? exitSwing : 0, exitSpin, sign.Lit, unlitGlow,
                         -(int)position.Facing * MathHelper.PiOver2, ClipDistance, Project, Fog);
             }
 

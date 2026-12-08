@@ -289,8 +289,9 @@ internal sealed record DungeonSettings(
             || !float.IsFinite(exitSign.LightRadius) || exitSign.LightRadius <= 0
             || !float.IsFinite(exitSign.SwingDegrees) || exitSign.SwingDegrees is < 0 or > 20
             || !float.IsFinite(exitSign.SwingSeconds) || exitSign.SwingSeconds <= 0
-            || !float.IsFinite(exitSign.SpinSeconds) || exitSign.SpinSeconds < 0 || exitSign.UnlitBrightness is not (>= 0 and <= 1)))
-            throw new InvalidDataException($"{file}: exitSign needs text, positive lightRadius and swingSeconds, and swingDegrees from 0 to 20, spinSeconds of 0 or more and unlitBrightness from 0 to 1.");
+            || !float.IsFinite(exitSign.SpinSeconds) || exitSign.SpinSeconds < 0 || exitSign.UnlitBrightness is not (>= 0 and <= 1)
+            || exitSign.SurfaceGlow is not (>= 0 and <= 1) || exitSign.HaloStrength is not (>= 0 and <= 1)))
+            throw new InvalidDataException($"{file}: exitSign needs text, positive lightRadius and swingSeconds, and swingDegrees from 0 to 20, spinSeconds of 0 or more, and unlitBrightness, surfaceGlow and haloStrength from 0 to 1.");
         if (View.EditorCorner < 1)
             throw new InvalidDataException($"{file}: \"editorCorner\" must be above 0.");
         if (string.IsNullOrWhiteSpace(BlankFloor.Name) || BlankFloor.Width < 1 || BlankFloor.Height < 1)
@@ -377,9 +378,12 @@ internal sealed record DungeonViewSettings(
 /// <param name="SwingSeconds">The duration of one swing cycle in seconds.</param>
 /// <param name="SpinSeconds">How long the lettering takes to go once round the light; 0 holds it still.</param>
 /// <param name="UnlitBrightness">How bright a sign that is not lit is drawn, from 0 to 1.</param>
+/// <param name="SurfaceGlow">How strongly the light tints the walls and ceiling of its square, from 0 to 1.</param>
+/// <param name="HaloStrength">How strong the glow around a lit sign itself is, from 0 to 1.</param>
 internal sealed record DungeonExitSignSettings(
     string Text, Color BodyColor, Color TextColor, Color LightColor, float LightRadius, float SwingDegrees, float SwingSeconds,
-    float SpinSeconds = 6, float UnlitBrightness = 0.45f)
+    float SpinSeconds = 6, float UnlitBrightness = 0.45f,
+    float SurfaceGlow = 0.35f, float HaloStrength = 0.6f)
 {
     /// <summary>The exit sign used by older UI settings that have no explicit sign configuration.</summary>
     public static DungeonExitSignSettings Default { get; } =

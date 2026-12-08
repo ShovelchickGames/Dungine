@@ -18,7 +18,28 @@ internal static class DungeonExitSign
     private const float ChainLength = 0.24f;
     private const float Radius = 0.22f;
     private const float Height = 0.18f;
+    // The glow stays well inside the sign's own square.
+    private const float HaloHalfWidth = 0.45f, HaloHalfHeight = 0.3f;
     private const int SidesPerLabel = 6, Labels = 4;
+
+    /// <summary>Paints the glow around a lit sign: white, strongest in the middle and nothing at the edges; its colour comes from where it is drawn.</summary>
+    /// <param name="size">The picture's width and height in pixels.</param>
+    /// <returns>The pixels, row by row, with straight alpha.</returns>
+    public static Color[] PaintHalo(int size)
+    {
+        var pixels = new Color[size * size];
+        for (int row = 0; row < size; row++)
+        {
+            for (int column = 0; column < size; column++)
+            {
+                float distance = (new Vector2((column + 0.5f) / size, (row + 0.5f) / size) - new Vector2(0.5f)).Length() * 2;
+                float strength = distance >= 1 ? 0 : (1 - distance) * (1 - distance);
+                pixels[row * size + column] = new Color(1f, 1f, 1f, strength);
+            }
+        }
+
+        return pixels;
+    }
 
     /// <summary>Projects the sign at a cell's centre and adds its visible surfaces in painter order.</summary>
     /// <param name="faces">The view's surfaces.</param>
@@ -26,12 +47,13 @@ internal static class DungeonExitSign
     /// <param name="depth">The forward distance to the cell centre.</param>
     /// <param name="angle">The pendulum angle in radians.</param>
     /// <param name="spin">How far the lettering has turned about the light, in radians.</param>
-    /// <param name="glow">How bright the sign is drawn, 1 for a lit one.</param>
+    /// <param name="lit">Whether the sign gives light: it is drawn at full brightness with a glow around it.</param>
+    /// <param name="unlitBrightness">How bright it is drawn if not.</param>
     /// <param name="yaw">The camera's quarter turns relative to the sign.</param>
     /// <param name="clip">The view's near plane.</param>
     /// <param name="project">Projects a camera-space point to the screen.</param>
     /// <param name="fog">Gets the fog at a distance.</param>
-    public static void Add(List<DungeonFace> faces, float x, float depth, float angle, float spin, float glow, float yaw, float clip,
+    public static void Add(List<DungeonFace> faces, float x, float depth, float angle, float spin, bool lit, float unlitBrightness, float yaw, float clip,
         Func<float, float, float, Vector2> project, Func<float, float> fog)
     {
         if (depth <= clip + Radius + (ChainLength + Height) * MathF.Abs(MathF.Sin(angle)))
@@ -41,6 +63,15 @@ internal static class DungeonExitSign
         var hinge = new Vector3(x, Ceiling, depth);
         Vector3 At(float across, float down, float forward) =>
             hinge + Vector3.Transform(new Vector3(across, down, forward), orientation);
+
+        float glow = lit ? 1 : unlitBrightness;
+        if (lit)
+        {
+            // First, so that the sign is drawn over the middle of its own glow.
+            Vector3 middle = At(0, ChainLength + Height / 2, 0);
+            Vector3 across = new(HaloHalfWidth, 0, 0), down = new(0, HaloHalfHeight, 0);
+            AddFace(DungeonFaceKind.ExitGlow, middle - across - down, middle + across - down, middle + across + down, middle - across + down);
+        }
 
         // Each link is an oval ring. Alternating narrow rings show the adjoining links edge-on.
         const int links = 6, linkSegments = 8;

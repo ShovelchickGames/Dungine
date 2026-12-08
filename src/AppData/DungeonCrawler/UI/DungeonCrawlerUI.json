@@ -48,7 +48,9 @@
       "swingDegrees": 5,
       "swingSeconds": 3.4,
       "spinSeconds": 6,
-      "unlitBrightness": 0.45
+      "unlitBrightness": 0.45,
+      "surfaceGlow": 0.35,
+      "haloStrength": 0.6
     }
   },
   "log": { "x": 24, "y": 560, "width": 832, "height": 136, "textSize": 22, "lines": 4 },
