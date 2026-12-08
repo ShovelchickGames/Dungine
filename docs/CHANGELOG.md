@@ -11,6 +11,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Added
 
+- A mini-map in the map editor shows the whole floor and outlines the part the zoomed grid shows ([0.3.0 chapter 026](making-of/0.3.0/026-mini-map-and-small-controls.md)).
 - The mouse wheel zooms the map editor's grid, down to 8×8 ([0.3.0 chapter 020](making-of/0.3.0/020-map-editor-zoom.md)).
 - Entrance (IN) and Exit (OUT) squares: the entrance is where the party starts, and stepping onto an exit returns to the town ([0.3.0 chapter 021](making-of/0.3.0/021-entrance-and-exit.md)).
 - The map editor keeps unsaved edits on several floors, and SAVE asks, then writes them all ([0.3.0 chapter 022](making-of/0.3.0/022-save-every-changed-floor.md)).
@@ -19,6 +20,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Changed
 
+- The map editor's floor controls are smaller, in a regular-weight font, black with white text; SAVE sits in the same row, grey until there is something to save and then light green; CLOSE matches it ([0.3.0 chapter 026](making-of/0.3.0/026-mini-map-and-small-controls.md)).
 - The solution file is `src/Dungine.slnx`, no longer at the repository root, so build and test commands run from the root name it ([0.3.0 chapter 025](making-of/0.3.0/025-the-solution-moves-into-src.md)).
 - The project is named Dungine in code and files too: `Dungine.slnx`, `src/Dungine.csproj`, the `Dungine` namespace and executable, and `tests/Dungine.Tests/`. Preferences stay in the `TheVampireAndHisDog` folder ([0.3.0 chapter 002](making-of/0.3.0/002-the-code-is-named-dungine.md)).
 - Doors in the dungeon are doorways: an arch of dressed stone in the wall round a plank door with iron strap hinges and a ring, tinted and lit like the walls (`doorColor`, `doorIronColor` and `doorFrameColor`; [chapter 039](making-of/0.2.3/039-real-doors.md)).

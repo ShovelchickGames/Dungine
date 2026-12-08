@@ -1,5 +1,5 @@
 // 261208_code
-// 261207_documentation
+// 261208_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -108,18 +108,29 @@ public class MapEditorTests
         }
     }
 
-    /// <summary>The Save and Close buttons sit side by side left of the grid, inside the window.</summary>
+    /// <summary>The Close button is the size of the Save button, under it at the bottom of the space left of the grid.</summary>
     [Fact]
-    public void ButtonsSitLeftOfTheGrid()
+    public void CloseMatchesSaveAtTheBottom()
     {
         Rectangle grid = MapEditorLayout.Grid(1280, 720);
-        Rectangle save = MapEditorLayout.SaveButton(1280, 720, 0.5f, 0.045f);
-        Rectangle close = MapEditorLayout.CloseButton(1280, 720, 0.5f, 0.045f);
+        Rectangle save = MapEditorLayout.FloorBar(1280, 720, 0.03f).Save;
+        Rectangle close = MapEditorLayout.CloseButton(1280, 720, 0.03f);
 
-        Assert.True(close.Right <= grid.X && save.X >= 0 && save.Right < close.X);
-        Assert.Equal(save.Y, close.Y);
-        Assert.True(save.Bottom <= 720);
-        Assert.True(save.Width > 0 && save.Height > 0 && save.Height < 720 * 0.08f);
+        Assert.Equal(save.Size, close.Size);
+        Assert.Equal(save.X, close.X);
+        Assert.True(close.Y > save.Bottom && close.Bottom <= 720 && close.Right <= grid.X);
+    }
+
+    /// <summary>The mini-map is a square across the space left of the grid, above the floor bar.</summary>
+    [Fact]
+    public void MiniMapSitsAboveTheFloorBar()
+    {
+        Rectangle column = MapEditorLayout.LeftColumn(1280, 720);
+        Rectangle map = MapEditorLayout.MiniMap(1280, 720);
+
+        Assert.Equal(map.Width, map.Height);
+        Assert.Equal(column.Width, map.Width);
+        Assert.True(map.Y >= 0 && map.Bottom < MapEditorLayout.FloorBar(1280, 720, 0.03f).Plus.Y);
     }
 
     /// <summary>The square in the view's upper-left corner starts at the view's corner.</summary>
@@ -161,19 +172,20 @@ public class MapEditorTests
     }
 
     private static FloorListLayout Floors(int floors, int firstLine = 0) =>
-        MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.04f, 0.01f, 0.045f);
+        MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.03f, 0.01f);
 
-    /// <summary>The floor bar is "+", a box and "-" in a line at the top of the left column, and the list is one column under it, above the buttons.</summary>
+    /// <summary>The floor bar is "+", a box, "-" and Save in a line, and the list is one column under it, above Close.</summary>
     [Fact]
-    public void FloorBarHoldsThePlusBoxAndMinusAndTheListIsUnderIt()
+    public void FloorBarHoldsThePlusBoxMinusAndSaveAndTheListIsUnderIt()
     {
-        (Rectangle plus, Rectangle box, Rectangle minus) = MapEditorLayout.FloorBar(1280, 720, 0.04f);
+        (Rectangle plus, Rectangle box, Rectangle minus, Rectangle save) = MapEditorLayout.FloorBar(1280, 720, 0.03f);
         Rectangle column = MapEditorLayout.LeftColumn(1280, 720);
         FloorListLayout list = Floors(5);
-        int buttons = MapEditorLayout.ButtonsTop(720, 0.045f);
+        int buttons = MapEditorLayout.ButtonsTop(720, 0.03f);
 
-        Assert.True(plus.Right <= box.X && box.Right <= minus.X);
-        Assert.True(column.Contains(plus) && column.Contains(minus));
+        Assert.True(plus.Right <= box.X && box.Right <= minus.X && minus.Right <= save.X);
+        Assert.Equal(box.Size, save.Size);
+        Assert.True(column.Contains(plus) && column.Contains(save));
         Assert.Equal(5, list.Rows.Length);
         Assert.All(list.Rows, row => Assert.True(row.Y >= box.Bottom && row.Bottom < buttons && list.Area.Contains(row)));
         Assert.Equal(list.Rows[0].X, list.Rows[1].X);

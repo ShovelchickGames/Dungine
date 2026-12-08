@@ -61,4 +61,15 @@ public class MapEditorViewTests
         Assert.Equal((4, 10), view.CellAt(Grid, Grid.Location));
         Assert.Null(view.CellAt(Grid, new Point(Grid.Right, Grid.Y)));
     }
+
+    /// <summary>On a drawing of the whole grid, such as the mini-map, the view covers the cells it shows.</summary>
+    [Fact]
+    public void ViewCoversItsCellsInADrawingOfTheWholeGrid()
+    {
+        var map = new Rectangle(10, 20, 320, 320);
+
+        Assert.Equal(map, MapEditorView.Whole(32).AreaIn(map));
+        Assert.Equal(new Rectangle(50, 100, 80, 80), new MapEditorView(32, 8, 4, 8).AreaIn(map));
+        Assert.Equal(new Point(map.Right, map.Bottom), new Point(new MapEditorView(32, 8, 24, 24).AreaIn(map).Right, new MapEditorView(32, 8, 24, 24).AreaIn(map).Bottom));
+    }
 }

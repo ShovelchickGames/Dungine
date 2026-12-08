@@ -44,6 +44,16 @@ internal readonly record struct MapEditorView(int Total, int Cells, int FirstCol
     public bool Shows(int column, int row) =>
         column >= FirstColumn && column < FirstColumn + Cells && row >= FirstRow && row < FirstRow + Cells;
 
+    /// <summary>Where the cells in view lie in a drawing of the whole grid, such as the mini-map.</summary>
+    /// <param name="whole">The area the whole grid is drawn in.</param>
+    /// <returns>The area of the cells in view.</returns>
+    public Rectangle AreaIn(Rectangle whole)
+    {
+        Rectangle first = MapEditorLayout.Cell(whole, Total, FirstColumn, FirstRow);
+        Rectangle last = MapEditorLayout.Cell(whole, Total, FirstColumn + Cells - 1, FirstRow + Cells - 1);
+        return new Rectangle(first.X, first.Y, last.Right - first.X, last.Bottom - first.Y);
+    }
+
     /// <summary>
     /// Zooms about a point of the grid: the cell under it stays under it, except where that would take the view past the
     /// grid's edge.

@@ -38,6 +38,7 @@ internal sealed class MapEditorScene : IScene
     private readonly SpriteBatch _sprites;
     private readonly RoundedShapes _rounded;
     private readonly UiFont _font;
+    private readonly UiFont _controlFont;
     private readonly MapEditorArt _art;
     private List<FloorEntry> _floors = [];
     private Prompt? _prompt;
@@ -55,6 +56,7 @@ internal sealed class MapEditorScene : IScene
     private readonly List<MobChoice> _mobs;
     private bool _dropdownOpen;
     private bool _floorsOpen;
+    private bool _canSave;
     private string _buffer = "";
     private KeyboardState _keyboardBefore = Keyboard.GetState();
     private double _backHeld;
@@ -84,6 +86,7 @@ internal sealed class MapEditorScene : IScene
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
         _font = new UiFont(device, data, _settings.Font);
+        _controlFont = new UiFont(device, data, _settings.ControlFont);
         _art = new MapEditorArt(device, _font, _settings.Art);
         data.KeepInSource(_settings.FloorsFolder);
         _floors = FloorLibrary.List(data, _settings.FloorsFolder);
@@ -113,15 +116,12 @@ internal sealed class MapEditorScene : IScene
 
     private Rectangle GridArea => MapEditorLayout.Grid(WindowWidth, WindowHeight, _settings.GridNumberMargin);
 
-    private Rectangle SaveButton => MapEditorLayout.SaveButton(
-        WindowWidth, WindowHeight, _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
+    /// <summary>The Close button, at the bottom of the left column.</summary>
+    private Rectangle CloseButton => MapEditorLayout.CloseButton(WindowWidth, WindowHeight, _settings.FloorRowFraction);
 
-    /// <summary>The Close button, at the bottom of the left column beside the Save button.</summary>
-    private Rectangle CloseButton => MapEditorLayout.CloseButton(
-        WindowWidth, WindowHeight, _settings.ButtonWidthFraction, _settings.ButtonHeightFraction);
-
-    /// <summary>The "+" button, the box that opens the list of floors, and the "-" button, at the top of the left column.</summary>
-    private (Rectangle Plus, Rectangle Box, Rectangle Minus) FloorBar => MapEditorLayout.FloorBar(WindowWidth, WindowHeight, _settings.FloorRowFraction);
+    /// <summary>The "+" button, the box that opens the list of floors, the "-" button and the Save button, under the mini-map.</summary>
+    private (Rectangle Plus, Rectangle Box, Rectangle Minus, Rectangle Save) FloorBar =>
+        MapEditorLayout.FloorBar(WindowWidth, WindowHeight, _settings.FloorRowFraction);
 
     /// <summary>The floor on the grid, which the "+" and "-" buttons work on, if it is one of the numbered floors.</summary>
     private FloorEntry? ChosenFloor => _floors.FirstOrDefault(floor => floor.File == _loadedFile && floor.Number > 0);
@@ -131,7 +131,7 @@ internal sealed class MapEditorScene : IScene
 
     /// <summary>The open list of floors as it is scrolled: a place for each floor in view, and the scroll bar if they do not all fit.</summary>
     private FloorListLayout FloorList => MapEditorLayout.FloorList(WindowWidth, WindowHeight, _floors.Count, _floorScrollLine,
-        _settings.FloorRowFraction, _settings.FloorScrollBarFraction, _settings.ButtonHeightFraction);
+        _settings.FloorRowFraction, _settings.FloorScrollBarFraction);
 
     /// <summary>The question box, its message and its buttons, while one is asked.</summary>
     private (Rectangle Panel, Rectangle Message, Rectangle[] Buttons) PromptLayout => MapEditorLayout.Prompt(
@@ -155,6 +155,8 @@ internal sealed class MapEditorScene : IScene
     {
         _pointer = input.Pointer;
         KeyboardState keyboard = Keyboard.GetState();
+        // A floor changes only by a click or by typing, so only then is it worth comparing the floors with their files.
+        bool mayChange = input.Clicked || _focus is not null;
         try
         {
             if (_prompt is not null)
@@ -199,6 +201,8 @@ internal sealed class MapEditorScene : IScene
         finally
         {
             _keyboardBefore = keyboard;
+            if (mayChange)
+                _canSave = _edits.Changed().Count > 0;
         }
 
         return this;
@@ -219,10 +223,11 @@ internal sealed class MapEditorScene : IScene
             return;
         }
 
-        if (SaveButton.Contains(_pointer))
+        if (FloorBar.Save.Contains(_pointer))
         {
             _focus = null;
-            AskToSave();
+            if (_canSave)
+                AskToSave();
         }
         else if (CloseButton.Contains(_pointer))
         {
@@ -487,7 +492,7 @@ internal sealed class MapEditorScene : IScene
     /// <returns><see langword="true"/> if the click was on the bar.</returns>
     private bool ClickFloorBar()
     {
-        (Rectangle plus, Rectangle box, Rectangle minus) = FloorBar;
+        (Rectangle plus, Rectangle box, Rectangle minus, _) = FloorBar;
         MapEditorPromptText words = _settings.Text.Prompt;
         if (_floors.Count == 0 || !(plus.Contains(_pointer) || box.Contains(_pointer) || minus.Contains(_pointer)))
             return false;
@@ -656,18 +661,11 @@ internal sealed class MapEditorScene : IScene
         }
     }
 
-    /// <summary>Asks whether to save the changed floors, or says there is nothing to save.</summary>
+    /// <summary>Asks whether to save the changed floors.</summary>
     private void AskToSave()
     {
-        List<string> changed = _edits.Changed();
-        if (changed.Count == 0)
-        {
-            _label = _settings.Text.NothingToSave;
-            return;
-        }
-
         MapEditorPromptText words = _settings.Text.Prompt;
-        _prompt = new Prompt(words.SaveAll.Replace("{0}", Numbers(changed)),
+        _prompt = new Prompt(words.SaveAll.Replace("{0}", Numbers(_edits.Changed())),
             [(words.Yes, () => SaveAll()), (words.No, () => { })]);
     }
 
@@ -702,6 +700,7 @@ internal sealed class MapEditorScene : IScene
     {
         _device.Clear(_settings.BackgroundColor);
         _font.SetTransform(Matrix.Identity);
+        _controlFont.SetTransform(Matrix.Identity);
         _rounded.SetTransform(Matrix.Identity);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
         Rectangle grid = GridArea;
@@ -724,7 +723,7 @@ internal sealed class MapEditorScene : IScene
         _sprites.Begin(samplerState: SamplerState.LinearClamp, rasterizerState: _clipped);
         DrawGrid(grid);
         if (_editor is not null)
-            DrawFloor(grid, _editor);
+            DrawFloor(grid, _editor, _view);
         if (_selected is { } link && _editor is not null)
         {
             DrawTeleporterLink(grid, _editor, link);
@@ -751,9 +750,10 @@ internal sealed class MapEditorScene : IScene
         _art.Rect(_sprites, new Rectangle(0, 0, left.Right + left.X, WindowHeight), _settings.LeftColumnColor);
         _art.Rect(_sprites, new Rectangle(stripRight, 0, WindowWidth - stripRight, WindowHeight), _settings.RightColumnColor);
         DrawGridNumbers(grid);
-        DrawButton(SaveButton, _settings.Text.Save);
-        DrawButton(CloseButton, _settings.Text.Close);
+        DrawReadyButton(CloseButton, _settings.Text.Close, true);
         DrawLabel();
+        if (_editor is not null)
+            DrawMiniMap(grid, _editor);
         DrawFloors();
         if (_selected is not null)
             DrawOptions();
@@ -826,10 +826,29 @@ internal sealed class MapEditorScene : IScene
         }
     }
 
-    /// <summary>Draws a floor on the grid with its lower left cell in the grid's lower left: the cells, then the walls and doors between them.</summary>
-    /// <param name="grid">The grid's area.</param>
+    /// <summary>
+    /// Draws the whole floor small above the floor bar, placed on it as on the grid, and outlines the part the grid shows
+    /// while it is zoomed in.
+    /// </summary>
+    /// <param name="grid">The grid's area, whose height the art goes back to.</param>
     /// <param name="editor">The floor.</param>
-    private void DrawFloor(Rectangle grid, FloorEditor editor)
+    private void DrawMiniMap(Rectangle grid, FloorEditor editor)
+    {
+        Rectangle map = MapEditorLayout.MiniMap(WindowWidth, WindowHeight);
+        _art.SetGridHeight(map.Height);
+        _art.Rect(_sprites, map, _settings.GridColor);
+        DrawFloor(map, editor, MapEditorView.Whole(_gridCells));
+        _rounded.Outline(_sprites, map, 0, 1, _settings.GridLineColor);
+        if (_view.IsZoomed)
+            _rounded.Outline(_sprites, _view.AreaIn(map), 0, _settings.MiniMapViewWidth, _settings.MiniMapViewColor);
+        _art.SetGridHeight(grid.Height);
+    }
+
+    /// <summary>Draws a floor with its lower left cell in the lower left of the grid's cells: the cells, then the walls and doors between them.</summary>
+    /// <param name="grid">The area drawn in: the grid's, or the mini-map's.</param>
+    /// <param name="editor">The floor.</param>
+    /// <param name="view">The part of the grid's cells that the area shows.</param>
+    private void DrawFloor(Rectangle grid, FloorEditor editor, MapEditorView view)
     {
         int line = _art.LineWidth;
         for (int y = 0; y < editor.Height; y++)
@@ -837,8 +856,8 @@ internal sealed class MapEditorScene : IScene
             for (int x = 0; x < editor.Width; x++)
             {
                 (int column, int row) = MapEditorLayout.GridCell(_gridCells, editor.Width, editor.Height, x, y);
-                if (_view.Shows(column, row))
-                    _art.DrawCell(_sprites, _view.Cell(grid, column, row), CellLook.Of(editor, x, y));
+                if (view.Shows(column, row))
+                    _art.DrawCell(_sprites, view.Cell(grid, column, row), CellLook.Of(editor, x, y));
             }
         }
 
@@ -848,12 +867,12 @@ internal sealed class MapEditorScene : IScene
             for (int x = 0; x < editor.Width; x++)
             {
                 (int column, int row) = MapEditorLayout.GridCell(_gridCells, editor.Width, editor.Height, x, y);
-                Rectangle cell = _view.Cell(grid, column, row);
+                Rectangle cell = view.Cell(grid, column, row);
                 DrawEdge(editor, x, y, Facing.North, new Point(cell.X, cell.Y), true, cell.Width);
                 DrawEdge(editor, x, y, Facing.West, new Point(cell.X, cell.Y), false, cell.Height);
                 // The floor's outside walls are twice as thick: the far ones are moved back by a line so they stay inside the
                 // floor, and by another where they meet the grid's last line.
-                bool shown = _view.Shows(column, row);
+                bool shown = view.Shows(column, row);
                 if (x == editor.Width - 1)
                     DrawEdge(editor, x, y, Facing.East, new Point((shown ? Math.Min(cell.Right, grid.Right - line) : cell.Right) - line, cell.Y), false, cell.Height);
                 if (y == editor.Height - 1)
@@ -926,19 +945,19 @@ internal sealed class MapEditorScene : IScene
             outside && edge == DungeonEdge.Wall ? 2 * _art.LineWidth : 0);
     }
 
-    /// <summary>Draws a button, lighter under the pointer unless a question is asked.</summary>
+    /// <summary>Draws a button of a question box, lighter under the pointer.</summary>
     /// <param name="button">The button's area.</param>
     /// <param name="words">The words on it.</param>
     private void DrawButton(Rectangle button, string words)
     {
         int radius = Math.Max(2, button.Height / 8);
-        _rounded.Fill(_sprites, button, radius, _prompt is null && !_floorsOpen && button.Contains(_pointer) ? _settings.HoverColor : _settings.ButtonColor);
+        _rounded.Fill(_sprites, button, radius, button.Contains(_pointer) ? _settings.HoverColor : _settings.ButtonColor);
         _rounded.Outline(_sprites, button, radius, 2, _settings.ButtonBorderColor);
         _font.DrawMiddle(_sprites, words, button.Center.ToVector2(), button.Height * _settings.ButtonTextFraction,
             _settings.TextColor, button.Width - 12);
     }
 
-    /// <summary>Draws the last message, if there is one, in a line above the buttons.</summary>
+    /// <summary>Draws the last message, if there is one, in a line above the Close button.</summary>
     private void DrawLabel()
     {
         string label = _pairFrom is not null ? _settings.Text.TeleporterPending : _keyFrom is not null ? _settings.Text.KeyPending : _label;
@@ -947,7 +966,7 @@ internal sealed class MapEditorScene : IScene
 
         Rectangle column = MapEditorLayout.LeftColumn(WindowWidth, WindowHeight);
         float size = WindowHeight * _settings.LabelTextFraction;
-        _font.DrawMiddle(_sprites, label, new Vector2(column.Center.X, MapEditorLayout.ButtonsTop(WindowHeight, _settings.ButtonHeightFraction) - size * 1.2f), size,
+        _font.DrawMiddle(_sprites, label, new Vector2(column.Center.X, MapEditorLayout.ButtonsTop(WindowHeight, _settings.FloorRowFraction) - size * 1.2f), size,
             _settings.LeftColumnTextColor, column.Width);
     }
 
@@ -1084,7 +1103,7 @@ internal sealed class MapEditorScene : IScene
         _rounded.Outline(_sprites, layout.Panel, 0, 1, _settings.ButtonBorderColor);
     }
 
-    /// <summary>Draws the floor bar: "+", the box showing the chosen floor, and "-"; and the list of floors under it while it is open.</summary>
+    /// <summary>Draws the floor bar: "+", the box showing the chosen floor, "-" and Save.</summary>
     private void DrawFloors()
     {
         if (_floors.Count == 0)
@@ -1095,28 +1114,30 @@ internal sealed class MapEditorScene : IScene
             return;
         }
 
-        (Rectangle plus, Rectangle box, Rectangle minus) = FloorBar;
-        DrawSmallButton(plus, _settings.Text.Insert, ChosenFloor is not null);
-        DrawSmallButton(minus, _settings.Text.Remove, CanRemoveFloor);
-        float size = box.Height * 0.55f;
-        _rounded.Fill(_sprites, box, 3, _floorsOpen ? _settings.FocusColor : _prompt is null && box.Contains(_pointer) ? _settings.HoverColor : _settings.ButtonColor);
-        _rounded.Outline(_sprites, box, 3, 1, _settings.ButtonBorderColor);
+        (Rectangle plus, Rectangle box, Rectangle minus, Rectangle save) = FloorBar;
+        DrawFloorStep(plus, _settings.Text.Insert, ChosenFloor is not null);
+        DrawFloorStep(minus, _settings.Text.Remove, CanRemoveFloor);
+        DrawReadyButton(save, _settings.Text.Save, _canSave);
+
+        float size = ControlTextSize(box);
+        _rounded.Fill(_sprites, box, 3, _floorsOpen ? _settings.ControlSelectedColor
+            : _prompt is null && box.Contains(_pointer) ? _settings.ControlHoverColor : _settings.ControlColor);
         string chosen = _floors.FirstOrDefault(floor => floor.File == _loadedFile) is { } shown ? FloorName(shown) : "";
-        _font.DrawLeft(_sprites, chosen, new Vector2(box.X + 6, box.Center.Y - size * _font.LineHeightFraction / 2), size,
-            _settings.TextColor, box.Width - 12 - size);
-        _font.DrawMiddle(_sprites, "v", new Vector2(box.Right - size * 0.8f, box.Center.Y), size, _settings.DimTextColor);
+        _controlFont.DrawLeft(_sprites, chosen, new Vector2(box.X + 6, box.Center.Y - size * _controlFont.LineHeightFraction / 2), size,
+            _settings.ControlTextColor, box.Width - 10 - size);
+        _controlFont.DrawMiddle(_sprites, "v", new Vector2(box.Right - size * 0.6f, box.Center.Y), size, _settings.ControlDimTextColor);
     }
 
     /// <summary>Draws the open list of floors over the left column.</summary>
     private void DrawFloorList()
     {
-        float size = FloorBar.Box.Height * 0.55f;
+        float size = ControlTextSize(FloorBar.Box);
         FloorListLayout list = FloorList;
-        _rounded.Fill(_sprites, list.Area, 0, _settings.TextBoxColor);
+        _rounded.Fill(_sprites, list.Area, 0, _settings.ControlColor);
         if (list.LastFirstLine > 0)
         {
-            _rounded.Fill(_sprites, list.Track, list.Track.Width / 2, _settings.ButtonColor);
-            _rounded.Fill(_sprites, list.Thumb, list.Thumb.Width / 2, _settings.ButtonBorderColor);
+            _rounded.Fill(_sprites, list.Track, list.Track.Width / 2, _settings.ControlHoverColor);
+            _rounded.Fill(_sprites, list.Thumb, list.Thumb.Width / 2, _settings.ControlDimTextColor);
         }
 
         for (int i = 0; i < list.Rows.Length; i++)
@@ -1124,15 +1145,15 @@ internal sealed class MapEditorScene : IScene
             Rectangle row = list.Rows[i];
             FloorEntry entry = _floors[list.FirstFloor + i];
             if (entry.File == _loadedFile)
-                _rounded.Fill(_sprites, row, 0, _settings.ButtonColor);
+                _rounded.Fill(_sprites, row, 0, _settings.ControlSelectedColor);
             else if (_prompt is null && row.Contains(_pointer))
-                _rounded.Fill(_sprites, row, 0, _settings.HoverColor);
+                _rounded.Fill(_sprites, row, 0, _settings.ControlHoverColor);
 
-            _font.DrawLeft(_sprites, FloorName(entry), new Vector2(row.X + 6, row.Center.Y - size * _font.LineHeightFraction / 2), size,
-                _settings.TextColor, row.Width - 8);
+            _controlFont.DrawLeft(_sprites, FloorName(entry), new Vector2(row.X + 6, row.Center.Y - size * _controlFont.LineHeightFraction / 2), size,
+                _settings.ControlTextColor, row.Width - 8);
         }
 
-        _rounded.Outline(_sprites, list.Area, 0, 1, _settings.ButtonBorderColor);
+        _rounded.Outline(_sprites, list.Area, 0, 1, _settings.ControlSelectedColor);
     }
 
     /// <summary>The words for a floor: "Level #", or the file's name when the file could not be read; "*" follows while it has unsaved changes.</summary>
@@ -1141,17 +1162,42 @@ internal sealed class MapEditorScene : IScene
     private string FloorName(FloorEntry entry) =>
         (entry.Number > 0 ? _settings.Text.Level.Replace("{0}", entry.Number.ToString()) : entry.Name) + (_edits.IsChanged(entry.File) ? " *" : "");
 
-    /// <summary>Draws a square button with one symbol on it, lighter under the pointer unless a question is asked.</summary>
+    /// <summary>Draws the "+" or "-" button of the floor bar.</summary>
     /// <param name="button">The button's area.</param>
     /// <param name="symbol">The symbol.</param>
     /// <param name="enabled">Whether the button works; a button that does not is drawn dim.</param>
-    private void DrawSmallButton(Rectangle button, string symbol, bool enabled)
+    private void DrawFloorStep(Rectangle button, string symbol, bool enabled) =>
+        DrawControl(button, symbol, _settings.ControlColor, enabled ? _settings.ControlHoverColor : _settings.ControlColor,
+            enabled ? _settings.ControlTextColor : _settings.ControlDimTextColor);
+
+    /// <summary>Draws the Save or Close button: light green when it works, greyed out when it does not.</summary>
+    /// <param name="button">The button's area.</param>
+    /// <param name="words">The words on it.</param>
+    /// <param name="enabled">Whether the button works.</param>
+    private void DrawReadyButton(Rectangle button, string words, bool enabled)
     {
-        Rectangle box = new Rectangle(button.X + 1, button.Y + 1, button.Width - 2, button.Height - 2);
-        _rounded.Fill(_sprites, box, 3, enabled && _prompt is null && !_floorsOpen && button.Contains(_pointer) ? _settings.HoverColor : _settings.ButtonColor);
-        _rounded.Outline(_sprites, box, 3, 1, _settings.ButtonBorderColor);
-        _font.DrawMiddle(_sprites, symbol, box.Center.ToVector2(), box.Height * 0.7f, enabled ? _settings.TextColor : _settings.DimTextColor, box.Width);
+        if (enabled)
+            DrawControl(button, words, _settings.ReadyColor, _settings.ReadyHoverColor, _settings.ReadyTextColor);
+        else
+            DrawControl(button, words, _settings.DisabledColor, _settings.DisabledColor, _settings.DisabledTextColor);
     }
+
+    /// <summary>Draws a small control with its words in the middle, in its hover colour under the pointer unless a question or the floor list is open.</summary>
+    /// <param name="button">The control's area.</param>
+    /// <param name="words">The words.</param>
+    /// <param name="fill">The background.</param>
+    /// <param name="hover">The background under the pointer.</param>
+    /// <param name="text">The words' colour.</param>
+    private void DrawControl(Rectangle button, string words, Color fill, Color hover, Color text)
+    {
+        _rounded.Fill(_sprites, button, 3, _prompt is null && !_floorsOpen && button.Contains(_pointer) ? hover : fill);
+        _controlFont.DrawMiddle(_sprites, words, button.Center.ToVector2(), ControlTextSize(button), text, button.Width - 6);
+    }
+
+    /// <summary>The size of a control's words.</summary>
+    /// <param name="control">The control's area.</param>
+    /// <returns>The text size.</returns>
+    private float ControlTextSize(Rectangle control) => control.Height * _settings.ControlTextFraction;
 
     /// <summary>Draws the question over everything: its words, and a button for each answer.</summary>
     private void DrawPrompt()
@@ -1174,6 +1220,7 @@ internal sealed class MapEditorScene : IScene
         _rounded.Dispose();
         _art.Dispose();
         _font.Dispose();
+        _controlFont.Dispose();
         _clipped.Dispose();
     }
 }
@@ -1305,67 +1352,60 @@ internal static class MapEditorLayout
         return new Rectangle(gap, 0, Math.Max(1, Grid(width, height).X - 2 * gap), height);
     }
 
-    /// <summary>The Save button: at the bottom of the window, at the left of the space left of the grid.</summary>
+    /// <summary>The mini-map: a square as wide as the space left of the grid, at the top of it.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
-    /// <param name="widthFraction">Each button's width as a part of the space left of the grid, less the gap between the buttons.</param>
-    /// <param name="heightFraction">The button's height as a part of the window's height.</param>
-    /// <returns>The button's area.</returns>
-    public static Rectangle SaveButton(int width, int height, float widthFraction, float heightFraction)
+    /// <returns>The mini-map's area.</returns>
+    public static Rectangle MiniMap(int width, int height)
     {
         Rectangle column = LeftColumn(width, height);
-        (int buttonWidth, int buttonHeight) = ButtonSize(width, height, widthFraction, heightFraction);
-        return new Rectangle(column.X, ButtonTop(height, buttonHeight), buttonWidth, buttonHeight);
+        return new Rectangle(column.X, (int)(height * 0.02f), column.Width, column.Width);
     }
 
-    /// <summary>The Close button: beside the Save button, at the right of the space left of the grid.</summary>
+    /// <summary>The Close button: at the bottom of the space left of the grid, at its right, the size of the Save button.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
-    /// <param name="widthFraction">Each button's width as a part of the space left of the grid, less the gap between the buttons.</param>
-    /// <param name="heightFraction">The button's height as a part of the window's height.</param>
+    /// <param name="rowFraction">A control's height as a part of the window's height.</param>
     /// <returns>The button's area.</returns>
-    public static Rectangle CloseButton(int width, int height, float widthFraction, float heightFraction)
+    public static Rectangle CloseButton(int width, int height, float rowFraction)
     {
-        Rectangle column = LeftColumn(width, height);
-        (int buttonWidth, int buttonHeight) = ButtonSize(width, height, widthFraction, heightFraction);
-        return new Rectangle(column.Right - buttonWidth, ButtonTop(height, buttonHeight), buttonWidth, buttonHeight);
+        Rectangle save = FloorBar(width, height, rowFraction).Save;
+        return new Rectangle(save.X, ButtonsTop(height, rowFraction), save.Width, save.Height);
     }
 
-    private static (int Width, int Height) ButtonSize(int width, int height, float widthFraction, float heightFraction)
-    {
-        Rectangle column = LeftColumn(width, height);
-        int gap = Math.Max(4, height / 60);
-        return (Math.Max(1, (int)((column.Width - gap) * widthFraction)), Math.Max(1, (int)(height * heightFraction)));
-    }
-
-    private static int ButtonTop(int height, int buttonHeight) => height - (int)(height * 0.02f) - buttonHeight;
-
-    /// <summary>The top of the Save and Close buttons.</summary>
+    /// <summary>The top of the Close button.</summary>
     /// <param name="height">The window's height.</param>
-    /// <param name="heightFraction">The buttons' height as a part of the window's height.</param>
-    /// <returns>The buttons' top.</returns>
-    public static int ButtonsTop(int height, float heightFraction) => ButtonTop(height, Math.Max(1, (int)(height * heightFraction)));
+    /// <param name="rowFraction">A control's height as a part of the window's height.</param>
+    /// <returns>The button's top.</returns>
+    public static int ButtonsTop(int height, float rowFraction) => height - (int)(height * 0.02f) - RowHeight(height, rowFraction);
+
+    private static int RowHeight(int height, float rowFraction) => Math.Max(1, (int)(height * rowFraction));
 
     /// <summary>The off-white border round the grid, in pixels.</summary>
     public const int GridMargin = 6;
 
-    /// <summary>The floor bar at the top of the left column: a "+" button, the box that opens the list of floors, and a "-" button.</summary>
+    /// <summary>
+    /// The floor bar under the mini-map: a "+" button, the box that opens the list of floors, a "-" button and the Save button.
+    /// </summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
     /// <param name="rowFraction">The bar's height as a part of the window's height.</param>
-    /// <returns>The three areas, the box taking what the square buttons leave.</returns>
-    public static (Rectangle Plus, Rectangle Box, Rectangle Minus) FloorBar(int width, int height, float rowFraction)
+    /// <returns>The four areas, the box and Save sharing equally what the square buttons leave.</returns>
+    public static (Rectangle Plus, Rectangle Box, Rectangle Minus, Rectangle Save) FloorBar(int width, int height, float rowFraction)
     {
+        const int Gap = 3;
         Rectangle column = LeftColumn(width, height);
-        int rowHeight = Math.Max(1, (int)(height * rowFraction));
-        int top = (int)(height * 0.02f);
+        int rowHeight = RowHeight(height, rowFraction);
+        int top = MiniMap(width, height).Bottom + 2 * Gap;
+        int wide = Math.Max(1, (column.Width - 2 * rowHeight - 3 * Gap) / 2);
         var plus = new Rectangle(column.X, top, rowHeight, rowHeight);
-        var minus = new Rectangle(column.Right - rowHeight, top, rowHeight, rowHeight);
-        return (plus, new Rectangle(plus.Right + 3, top, Math.Max(1, minus.X - plus.Right - 6), rowHeight), minus);
+        var box = new Rectangle(plus.Right + Gap, top, wide, rowHeight);
+        var minus = new Rectangle(box.Right + Gap, top, rowHeight, rowHeight);
+        return (plus, box, minus, new Rectangle(column.Right - wide, top, wide, rowHeight));
     }
 
     /// <summary>
-    /// The list of floors under the floor bar, one floor to a line, down to just above the buttons. When the floors do not all
+    /// The list of floors under the floor bar, one floor to a line, down to above the Close button. When the floors do not all
     /// fit, it scrolls a floor at a time and has a scroll bar at its right.
     /// </summary>
     /// <param name="width">The window's width.</param>
@@ -1374,15 +1414,13 @@ internal static class MapEditorLayout
     /// <param name="firstLine">The floor asked to be at the top; kept within what the list can scroll to.</param>
     /// <param name="rowFraction">A line's height as a part of the window's height.</param>
     /// <param name="scrollBarFraction">The scroll bar's width as a part of the window's height.</param>
-    /// <param name="buttonHeightFraction">The buttons' height as a part of the window's height.</param>
     /// <returns>The places of the floors in view, and the scroll bar.</returns>
-    public static FloorListLayout FloorList(int width, int height, int floors, int firstLine, float rowFraction, float scrollBarFraction,
-        float buttonHeightFraction)
+    public static FloorListLayout FloorList(int width, int height, int floors, int firstLine, float rowFraction, float scrollBarFraction)
     {
         Rectangle column = LeftColumn(width, height);
-        int rowHeight = Math.Max(1, (int)(height * rowFraction));
+        int rowHeight = RowHeight(height, rowFraction);
         int top = FloorBar(width, height, rowFraction).Box.Bottom + 2;
-        int bottom = ButtonsTop(height, buttonHeightFraction) - (int)(height * 0.08f);
+        int bottom = ButtonsTop(height, rowFraction) - (int)(height * 0.08f);
         int linesThatFit = Math.Max(0, Math.Min(floors, (bottom - top) / rowHeight));
         int lastFirstLine = linesThatFit == 0 ? 0 : Math.Max(0, floors - linesThatFit);
         int first = Math.Clamp(firstLine, 0, lastFirstLine);

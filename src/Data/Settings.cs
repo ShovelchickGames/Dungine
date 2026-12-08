@@ -461,12 +461,24 @@ internal sealed record DungeonKeys(
 /// <param name="Question">The question in Game/Dialog.json that Esc and the window's Close button ask here.</param>
 /// <param name="Font">The font settings file for the words.</param>
 /// <param name="Text">The words on the screen.</param>
-/// <param name="ButtonWidthFraction">Each of the Save and Close buttons' width as a part of the space to the left of the grid, less the gap between them.</param>
-/// <param name="ButtonHeightFraction">A button's height as a part of the window's height.</param>
-/// <param name="ButtonTextFraction">The size of a button's words as a part of its height.</param>
+/// <param name="ButtonTextFraction">The size of the words on a question box's button as a part of its height.</param>
 /// <param name="LabelTextFraction">The size of the message above the buttons as a part of the window's height.</param>
 /// <param name="InfoTextFraction">The size of the cell tooltip's small text as a part of the window's height.</param>
-/// <param name="FloorRowFraction">The height of the floor drop-down's box and of one line of its list as a part of the window's height.</param>
+/// <param name="FloorRowFraction">The height of the floor bar's controls, the Close button and one line of the floor list as a part of the window's height.</param>
+/// <param name="ControlFont">The font settings file for the words on the floor bar, its list and the Close button.</param>
+/// <param name="ControlTextFraction">The size of those words as a part of a control's height.</param>
+/// <param name="ControlColor">The background of the floor bar's "+", "-" and box, and of the floor list.</param>
+/// <param name="ControlHoverColor">One of those, or a line of the list, under the pointer.</param>
+/// <param name="ControlSelectedColor">The box while its list is open, the list's chosen floor and its border.</param>
+/// <param name="ControlTextColor">The words on the floor bar and its list.</param>
+/// <param name="ControlDimTextColor">The words of a "+" or "-" that does nothing now, and the box's arrow.</param>
+/// <param name="DisabledColor">The Save button while there is nothing to save.</param>
+/// <param name="DisabledTextColor">Its words then.</param>
+/// <param name="ReadyColor">The Save button while there is something to save, and the Close button.</param>
+/// <param name="ReadyHoverColor">Either of them under the pointer.</param>
+/// <param name="ReadyTextColor">Their words.</param>
+/// <param name="MiniMapViewColor">The outline on the mini-map of the part the zoomed grid shows.</param>
+/// <param name="MiniMapViewWidth">The width in pixels of that outline.</param>
 /// <param name="FloorScrollBarFraction">The width of the floor drop-down list's scroll bar as a part of the window's height.</param>
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
@@ -501,13 +513,16 @@ internal sealed record DungeonKeys(
 /// <param name="ZoomStepCells">The cells a notch of the mouse wheel takes from, or adds to, what the grid shows.</param>
 internal sealed record MapEditorSettings(
     int WindowWidth, int WindowHeight, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
-    float ButtonWidthFraction, float ButtonHeightFraction, float ButtonTextFraction, float LabelTextFraction,
+    float ButtonTextFraction, float LabelTextFraction,
     float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float PromptWidthFraction, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
     Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color RightColumnColor, Color LeftColumnTextColor,
     Color TooltipColor, Color TooltipTextColor, Color IconOutlineColor, int IconBorderWidth, int CompassBoxSide, int CompassBoxGap, int CompassPerRow,
-    int GridNumberMargin, float GridNumberTextFraction, Color GridNumberColor, int ZoomMinCells, int ZoomStepCells)
+    int GridNumberMargin, float GridNumberTextFraction, Color GridNumberColor, int ZoomMinCells, int ZoomStepCells,
+    string ControlFont, float ControlTextFraction, Color ControlColor, Color ControlHoverColor, Color ControlSelectedColor,
+    Color ControlTextColor, Color ControlDimTextColor, Color DisabledColor, Color DisabledTextColor, Color ReadyColor,
+    Color ReadyHoverColor, Color ReadyTextColor, Color MiniMapViewColor, int MiniMapViewWidth)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -525,7 +540,7 @@ internal sealed record MapEditorSettings(
             throw new InvalidDataException($"{file}: \"gridNumberMargin\" or \"gridNumberTextFraction\" is out of range.");
         if (WindowWidth < 640 || WindowHeight < 480)
             throw new InvalidDataException($"{file}: \"windowWidth\" and \"windowHeight\" must be at least 640 and 480.");
-        if (ButtonWidthFraction is <= 0 or > 1 || ButtonHeightFraction is <= 0 or > 0.5f
+        if (ControlTextFraction is <= 0 or > 1 || MiniMapViewWidth is < 1 or > 6
             || ButtonTextFraction is <= 0 or > 1 || LabelTextFraction is <= 0 or > 0.2f || InfoTextFraction is <= 0 or > 0.2f
             || FloorRowFraction is <= 0 or > 0.2f || FloorScrollBarFraction is <= 0 or > 0.05f || PromptWidthFraction is <= 0 or > 1
             || PanelTextFraction is <= 0 or > 1)
@@ -607,7 +622,6 @@ internal sealed record MapEditorArtSettings(
 /// <param name="ToSource">After the file's name when it was saved in the source tree.</param>
 /// <param name="ToGameOnly">After the file's name when it was saved only in the running game's files.</param>
 /// <param name="NoSource">Shown on opening when there is no source tree to save to.</param>
-/// <param name="NothingToSave">When Save is clicked and no floor is loaded.</param>
 /// <param name="SaveFailed">Before the reason when saving fails.</param>
 /// <param name="Refused">When an option cannot be set on the selected cell, such as a door beside solid rock.</param>
 /// <param name="KeyPending">Shown after a key is placed, while the door it opens is awaited.</param>
@@ -624,7 +638,7 @@ internal sealed record MapEditorArtSettings(
 /// <param name="Tooltips">The words that appear by the pointer over each icon of the options, by the icon's key (see <c>PanelIcon</c>).</param>
 internal sealed record MapEditorText(
     string Save, string Close, string NoFloorFiles, string Saved, string ToSource, string ToGameOnly, string NoSource,
-    string NothingToSave, string SaveFailed, string Refused, string KeyPending, string NotADoor, string TeleporterPending, string Level, string Floors, string Insert, string Remove, MapEditorInfoText Info,
+    string SaveFailed, string Refused, string KeyPending, string NotADoor, string TeleporterPending, string Level, string Floors, string Insert, string Remove, MapEditorInfoText Info,
     MapEditorPanelText Panel, MapEditorPromptText Prompt, Dictionary<string, string> Tooltips);
 
 /// <summary>The words of the questions the editor asks. <c>{0}</c> stands for a floor's name, or the numbers of the changed floors.</summary>
