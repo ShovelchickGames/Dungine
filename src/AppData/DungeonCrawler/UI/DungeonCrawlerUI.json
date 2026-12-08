@@ -32,7 +32,16 @@
     "postColor": "#6B4423",
     "keyColor": "#C0C4CC",
     "chestColor": "#7A4B2A",
-    "chestTrimColor": "#C9A24B"
+    "chestTrimColor": "#C9A24B",
+    "exitSign": {
+      "text": "EXIT",
+      "bodyColor": "#E41520",
+      "textColor": "#FFFFFF",
+      "lightColor": "#FF1E24",
+      "lightRadius": 2,
+      "swingDegrees": 5,
+      "swingSeconds": 3.4
+    }
   },
   "log": { "x": 24, "y": 560, "width": 832, "height": 136, "textSize": 22, "lines": 4 },
   "party": {

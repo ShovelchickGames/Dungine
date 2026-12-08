@@ -48,9 +48,13 @@ internal sealed class DungeonScene : IScene
     private readonly Texture2D[] _torchFrames;
     private readonly Dictionary<DungeonDoorStyle, Texture2D> _doors;
     private readonly Texture2D _glow;
+    private readonly DungeonExitSignSettings _exitSign;
+    private readonly RenderTarget2D _exitLettering;
     private double _time;
     private int _drawnTick;
     private bool _animated;
+    private bool _exitAnimated;
+    private int _drawnExitTick;
     private float _flicker = 1;
     private readonly Dictionary<(int X, int Y), RenderTarget2D> _signs = [];
     private KeyboardState _keyboardBefore;
@@ -165,8 +169,28 @@ internal sealed class DungeonScene : IScene
             FogStart = _settings.View.NearDistance,
             FogEnd = _settings.View.NearDistance + _settings.View.Depth,
         };
+        _exitSign = view.ExitSign ?? DungeonExitSignSettings.Default;
+        _exitLettering = PrepareExitLettering();
         _log.Add(_floor.EntryMessage);
         PrepareSigns();
+    }
+
+    /// <summary>Draws one repeat of the lettering and the red shade that wraps around the sign.</summary>
+    /// <returns>The opaque texture for the cylinder's side.</returns>
+    private RenderTarget2D PrepareExitLettering()
+    {
+        const int width = 256, height = 144;
+        var picture = new RenderTarget2D(_device, width, height);
+        _device.SetRenderTarget(picture);
+        _device.Clear(_exitSign.BodyColor);
+        _sprites.Begin(samplerState: SamplerState.LinearClamp);
+        _rounded.Fill(_sprites, new Rectangle(0, 0, width, 7), 0, Color.Lerp(Color.Black, _exitSign.BodyColor, 0.54f));
+        _rounded.Fill(_sprites, new Rectangle(0, height - 8, width, 8), 0,
+            Color.Lerp(_exitSign.BodyColor, Color.White, 0.35f));
+        _font.DrawMiddle(_sprites, _exitSign.Text, new Vector2(width / 2f, height / 2f), 90, _exitSign.TextColor, width - 32);
+        _sprites.End();
+        _device.SetRenderTarget(null);
+        return picture;
     }
 
     /// <summary>
@@ -406,9 +430,12 @@ internal sealed class DungeonScene : IScene
 
         // Torchlight flickers, so a view with any is built again at each tick of the flame.
         int tick = (int)(_time * FlickerRate);
-        if (area != _drawnArea || _position != _drawnPosition || (_animated && tick != _drawnTick))
+        int exitTick = (int)(_time * 30);
+        if (area != _drawnArea || _position != _drawnPosition || (_animated && tick != _drawnTick)
+            || (_exitAnimated && exitTick != _drawnExitTick))
         {
             _drawnTick = tick;
+            _drawnExitTick = exitTick;
             _flicker = 0.88f + 0.2f * Wander(tick / (double)FlickerRate * 1.7 + 3) + 0.06f * Wander(tick * 0.9);
             _viewTriangles = BuildViewTriangles(area, settings);
             _drawnArea = area;
@@ -452,9 +479,13 @@ internal sealed class DungeonScene : IScene
     {
         _viewBatches.Clear();
         _animated = false;
+        _exitAnimated = false;
         var vertices = new List<VertexPositionColorTexture>();
         float focalLength = area.Height * settings.NearDistance;
-        foreach (DungeonFace face in DungeonViewGeometry.Build(_floor, _position, area, settings.Depth, settings.NearDistance, TakenKeys))
+        float wave = MathF.Sin(MathHelper.TwoPi * (float)(_time % _exitSign.SwingSeconds) / _exitSign.SwingSeconds);
+        float swing = wave * MathHelper.ToRadians(_exitSign.SwingDegrees);
+        foreach (DungeonFace face in DungeonViewGeometry.Build(_floor, _position, area, settings.Depth, settings.NearDistance,
+            TakenKeys, _exitSign.LightRadius, swing))
         {
             Vector2[] corners = face.Corners;
             // A board is painted with its own picture; walls share the stone; the rest is flat colour.
@@ -465,6 +496,7 @@ internal sealed class DungeonScene : IScene
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
                 DungeonFaceKind.Torch or DungeonFaceKind.TorchSide when face.Sign is { } torch => FlameOf(torch),
                 DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => _glow,
+                DungeonFaceKind.ExitCylinder => _exitLettering,
                 _ => null,
             };
             bool wall = texture is not null;
@@ -485,8 +517,21 @@ internal sealed class DungeonScene : IScene
             // The glow flickers with the light on the walls.
             if (face.Kind is DungeonFaceKind.Glow or DungeonFaceKind.GlowSide)
                 surface = Color.White * Math.Clamp(0.55f + 0.7f * _flicker, 0, 1.2f);
-            float leftDepth = wall ? focalLength * face.HeightCells / (corners[3].Y - corners[0].Y) : 1;
-            float rightDepth = wall ? focalLength * face.HeightCells / (corners[2].Y - corners[1].Y) : 1;
+            Vector4 depths;
+            float endU = 1;
+            if (face.ExitSurface is { } exit)
+            {
+                depths = exit.Depths;
+                endU = exit.EndU;
+                surface = new Color(surface.ToVector3() * exit.Brightness);
+                _exitAnimated = _exitSign.SwingDegrees > 0;
+            }
+            else
+            {
+                float leftDepth = wall ? focalLength * face.HeightCells / (corners[3].Y - corners[0].Y) : 1;
+                float rightDepth = wall ? focalLength * face.HeightCells / (corners[2].Y - corners[1].Y) : 1;
+                depths = new Vector4(leftDepth, rightDepth, rightDepth, leftDepth);
+            }
 
             if (_viewBatches.Count > 0 && _viewBatches[^1].Texture == texture)
             {
@@ -501,15 +546,31 @@ internal sealed class DungeonScene : IScene
             foreach (int corner in QuadTriangles)
             {
                 bool left = corner is 0 or 3;
-                float depth = left ? leftDepth : rightDepth;
+                float depth = AtCorner(depths, corner);
                 var position = new Vector3(corners[corner] * depth, -depth);
-                var uv = new Vector2(left ? face.StartU : 1, corner < 2 ? 0 : 1);
-                vertices.Add(new VertexPositionColorTexture(position, surface, uv));
+                var uv = new Vector2(left ? face.StartU : endU, corner < 2 ? 0 : 1);
+                float redLight = AtCorner(face.ExitLight, corner) * (wall ? 1 : 1 - face.Fog);
+                Color lit = redLight > 0
+                    ? Color.Lerp(surface, _exitSign.LightColor, 0.85f * redLight) with { A = surface.A }
+                    : surface;
+                vertices.Add(new VertexPositionColorTexture(position, lit, uv));
             }
         }
 
         return vertices.ToArray();
     }
+
+    /// <summary>Gets a value stored in quad corner order.</summary>
+    /// <param name="values">The four corner values.</param>
+    /// <param name="corner">The corner index.</param>
+    /// <returns>The value at that corner.</returns>
+    private static float AtCorner(Vector4 values, int corner) => corner switch
+    {
+        0 => values.X,
+        1 => values.Y,
+        2 => values.Z,
+        _ => values.W,
+    };
 
     /// <summary>The colour of a piece of the view before it fades.</summary>
     /// <param name="kind">What the piece shows.</param>
@@ -530,6 +591,9 @@ internal sealed class DungeonScene : IScene
             DungeonFaceKind.Key => settings.KeyColor,
             DungeonFaceKind.Chest => settings.ChestColor,
             DungeonFaceKind.ChestTrim => settings.ChestTrimColor,
+            DungeonFaceKind.ExitCylinder => Color.White,
+            DungeonFaceKind.ExitCap => Color.Lerp(_exitSign.BodyColor, Color.White, 0.34f),
+            DungeonFaceKind.ExitChain => new Color(155, 137, 135),
             DungeonFaceKind.Torch or DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => Color.White,
             DungeonFaceKind.TorchSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
             _ => settings.FogColor,
@@ -656,6 +720,7 @@ internal sealed class DungeonScene : IScene
         foreach (Texture2D frame in _torchFrames)
             frame.Dispose();
         _glow.Dispose();
+        _exitLettering.Dispose();
         foreach (Texture2D door in _doors.Values)
             door.Dispose();
         _sprites.Dispose();

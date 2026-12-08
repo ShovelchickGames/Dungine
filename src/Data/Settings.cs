@@ -279,6 +279,11 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: \"stoneTexture\" must name the wall image.");
         if (string.IsNullOrWhiteSpace(View.OakDoorTexture) || string.IsNullOrWhiteSpace(View.SteelDoorTexture))
             throw new InvalidDataException($"{file}: \"oakDoorTexture\" and \"steelDoorTexture\" must name the door images.");
+        if (View.ExitSign is { } exitSign && (string.IsNullOrWhiteSpace(exitSign.Text)
+            || !float.IsFinite(exitSign.LightRadius) || exitSign.LightRadius <= 0
+            || !float.IsFinite(exitSign.SwingDegrees) || exitSign.SwingDegrees is < 0 or > 20
+            || !float.IsFinite(exitSign.SwingSeconds) || exitSign.SwingSeconds <= 0))
+            throw new InvalidDataException($"{file}: exitSign needs text, positive lightRadius and swingSeconds, and swingDegrees from 0 to 20.");
         if (View.EditorCorner < 1)
             throw new InvalidDataException($"{file}: \"editorCorner\" must be above 0.");
         if (string.IsNullOrWhiteSpace(BlankFloor.Name) || BlankFloor.Width < 1 || BlankFloor.Height < 1)
@@ -342,14 +347,32 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="EditorCorner">The side, in design pixels, of the square in the view's upper-left corner that opens the map editor in Design Mode.</param>
 /// <param name="OakDoorTexture">The rectangular oak door sprite path inside AppData.</param>
 /// <param name="SteelDoorTexture">The steel plate door sprite path inside AppData.</param>
+/// <param name="ExitSign">The appearance and animation of the illuminated exit marker.</param>
 internal sealed record DungeonViewSettings(
     int X, int Y, int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
-    string OakDoorTexture = "DungeonCrawler/Asset/OakDoor.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor.png")
+    string OakDoorTexture = "DungeonCrawler/Asset/OakDoor.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor.png",
+    DungeonExitSignSettings? ExitSign = null)
 {
     /// <summary>The view's area.</summary>
     public Rectangle Bounds => new(X, Y, Width, Height);
+}
+
+/// <summary>The illuminated exit marker in the first-person view.</summary>
+/// <param name="Text">The lettering repeated around the cylinder.</param>
+/// <param name="BodyColor">The glowing cylinder's red.</param>
+/// <param name="TextColor">The colour of the lettering.</param>
+/// <param name="LightColor">The colour cast on nearby surfaces.</param>
+/// <param name="LightRadius">How many cells the light travels before fading out.</param>
+/// <param name="SwingDegrees">The pendulum's maximum tilt in degrees.</param>
+/// <param name="SwingSeconds">The duration of one swing cycle in seconds.</param>
+internal sealed record DungeonExitSignSettings(
+    string Text, Color BodyColor, Color TextColor, Color LightColor, float LightRadius, float SwingDegrees, float SwingSeconds)
+{
+    /// <summary>The exit sign used by older UI settings that have no explicit sign configuration.</summary>
+    public static DungeonExitSignSettings Default { get; } =
+        new("EXIT", new Color(228, 21, 32), Color.White, new Color(255, 30, 36), 2, 5, 3.4f);
 }
 
 /// <summary>The message log under the view.</summary>

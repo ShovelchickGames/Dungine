@@ -18,6 +18,43 @@ public class DungeonTests
     private static readonly DungeonFloor Corridor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
         ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+#+"]).Validate("test.json");
 
+    /// <summary>The exit lights open cells within two squares and a wall stops that light.</summary>
+    [Theory]
+    [InlineData(' ', true)]
+    [InlineData('#', false)]
+    public void ExitLightFallsOffAndStopsAtWalls(char edge, bool open)
+    {
+        var floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(2, 0, Facing.West), 3, 1,
+            ["+#+#+#+", $"#X{edge}   #", "+#+#+#+"]).Validate("exit");
+        Assert.Equal(1, floor.ExitLightAt(0.5f, 0.5f, 2));
+        Assert.Equal(open, floor.ExitLightAt(1.5f, 0.5f, 2) > 0);
+        Assert.Equal(open, floor.ExitLightAt(2.1f, 0.5f, 2) > 0);
+        Assert.Equal(0, floor.ExitLightAt(2.5f, 0.5f, 2));
+    }
+
+    /// <summary>The swinging sign projects its chain, cylinder and cap behind any nearer wall.</summary>
+    [Fact]
+    public void ExitSignSwingsBehindNearerWalls()
+    {
+        DungeonFloor floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(0, 1, Facing.North), 1, 2,
+            ["+#+", "#X#", "+#+", "# #", "+#+"]).Validate("exit");
+        var position = new DungeonPosition(0, 1, Facing.North);
+        var area = new Rectangle(0, 0, 600, 400);
+        List<DungeonFace> still = DungeonViewGeometry.Build(floor, position, area, 4, 0.6f);
+        List<DungeonFace> swung = DungeonViewGeometry.Build(floor, position, area, 4, 0.6f, exitSwing: 0.09f);
+
+        DungeonFace label = still.First(face => face.Kind == DungeonFaceKind.ExitCylinder);
+        Assert.NotEqual(label.Corners[0], swung.First(face => face.Kind == DungeonFaceKind.ExitCylinder).Corners[0]);
+        Assert.Contains(still, face => face.Kind == DungeonFaceKind.ExitChain);
+        Assert.Contains(still, face => face.Kind == DungeonFaceKind.ExitCap);
+        Assert.True(still.FindLastIndex(face => face.Kind == DungeonFaceKind.Front)
+            > still.FindLastIndex(face => face.Kind == DungeonFaceKind.ExitCylinder));
+        Assert.True(label.ExitSurface!.Value.EndU > label.StartU);
+
+        foreach (DungeonFace face in still.Where(face => face.ExitSurface.HasValue))
+            Assert.All(face.Corners, corner => Assert.True(float.IsFinite(corner.X) && float.IsFinite(corner.Y)));
+    }
+
     /// <summary>The shipped settings load and are valid, and every file they name exists.</summary>
     [Fact]
     public void ShippedDungeonLoads()

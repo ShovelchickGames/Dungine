@@ -313,6 +313,7 @@ internal sealed class DungeonFloor
 {
     private readonly string[] _map;
     private readonly DungeonWarp[] _warps;
+    private readonly DungeonPoint[] _exits;
     private readonly Dictionary<(int X, int Y), string> _messages;
     private readonly Dictionary<(int X, int Y), string> _torches;
     private readonly Dictionary<DungeonEdgeMark, List<DungeonPoint>> _locks = [];
@@ -343,6 +344,12 @@ internal sealed class DungeonFloor
         Start = file.Start;
         Width = file.Width;
         Height = file.Height;
+        var exits = new List<DungeonPoint>();
+        for (int y = 0; y < Height; y++)
+            for (int x = 0; x < Width; x++)
+                if (CellAt(x, y) == DungeonCell.Exit)
+                    exits.Add(new DungeonPoint(x, y));
+        _exits = [.. exits];
     }
 
     /// <summary>The floor's number, from 1.</summary>
@@ -449,6 +456,29 @@ internal sealed class DungeonFloor
                 float distance = MathF.Sqrt(MathF.Pow(x - torchX, 2) + MathF.Pow(y - torchY, 2));
                 if (distance < LightReach && LightReaches(torchX, torchY, x, y))
                     light += MathF.Pow(1 - distance / LightReach, 2);
+            }
+        }
+
+        return MathF.Min(1, light);
+    }
+
+    /// <summary>Samples the red light from exit signs, following the same occlusion rules as torchlight.</summary>
+    /// <param name="x">The point's place across the floor, in cells.</param>
+    /// <param name="y">The point's place down the floor, in cells.</param>
+    /// <param name="reach">The radius in cells at which the light fades to zero.</param>
+    /// <returns>The accumulated light, from zero to one.</returns>
+    public float ExitLightAt(float x, float y, float reach)
+    {
+        float light = 0;
+        foreach (DungeonPoint exit in _exits)
+        {
+            float sourceX = exit.X + 0.5f, sourceY = exit.Y + 0.5f;
+            float dx = x - sourceX, dy = y - sourceY;
+            float distanceSquared = dx * dx + dy * dy;
+            if (distanceSquared < reach * reach && LightReaches(sourceX, sourceY, x, y))
+            {
+                float falloff = 1 - MathF.Sqrt(distanceSquared) / reach;
+                light += falloff;
             }
         }
 
