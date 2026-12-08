@@ -28,7 +28,9 @@
     "signBorderColor": "#4A2E12",
     "signWritingColor": "#2A1A0A",
     "postColor": "#6B4423",
-    "keyColor": "#C0C4CC"
+    "keyColor": "#C0C4CC",
+    "chestColor": "#7A4B2A",
+    "chestTrimColor": "#C9A24B"
   },
   "log": { "x": 24, "y": 560, "width": 832, "height": 136, "textSize": 22, "lines": 4 },
   "party": {

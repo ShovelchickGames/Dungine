@@ -136,7 +136,8 @@ internal sealed class MapEditorScene : IScene
 
     /// <summary>The widgets of the options for the selected cell, and the height of one line of them.</summary>
     private (List<PanelWidget> Widgets, int RowHeight) Options => MapEditorLayout.PanelWidgets(
-        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight), _settings.CompassPerRow);
+        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight), _settings.CompassPerRow, MapEditorLayout.Cell(GridArea, _gridCells, 0, 0).Width,
+        _settings.CompassBoxSide, _settings.CompassBoxGap);
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
@@ -941,8 +942,7 @@ internal sealed class MapEditorScene : IScene
             switch (widget.Kind)
             {
                 case PanelWidgetKind.Icon:
-                    int iconSide = Math.Max(2, Math.Min((int)(rowHeight * 0.8f), widget.Area.Width));
-                    var swatch = new Rectangle(widget.Area.Center.X - iconSide / 2, widget.Area.Center.Y - iconSide / 2, iconSide, iconSide);
+                    Rectangle swatch = widget.Area;
                     _art.Rect(_sprites, swatch, _settings.GridColor);
                     if (widget.Icon!.Tile != EditorTile.Empty)
                         _art.DrawSwatchTile(_sprites, swatch, widget.Icon.Tile);
@@ -953,21 +953,17 @@ internal sealed class MapEditorScene : IScene
                     {
                         // An icon that is an option itself is outlined while the cell has it, and lightly while the pointer is over it.
                         if (_editor.IsOn(widget.Option, cell.X, cell.Y) || (widget.Option == FloorOptions.Teleporter && _pairFrom is not null) || (widget.Option == FloorOptions.Key && _keyFrom is not null))
-                            _rounded.Outline(_sprites, swatch, 0, 3, _settings.SelectedColor);
+                            _rounded.Outline(_sprites, swatch, 0, _settings.IconBorderWidth + 3, _settings.SelectedColor);
                         else if (_prompt is null && swatch.Contains(_pointer))
-                            _rounded.Outline(_sprites, swatch, 0, 2, _settings.HoverColor);
+                            _rounded.Outline(_sprites, swatch, 0, _settings.IconBorderWidth + 2, _settings.HoverColor);
                     }
 
-                    // The thin outline goes last, so it stays on the edge over the selected and hover outlines.
-                    _rounded.Outline(_sprites, swatch, 0, 1, _settings.IconOutlineColor);
+                    // The border goes last, so it stays on the edge over the selected and hover outlines, which show just inside it.
+                    _rounded.Outline(_sprites, swatch, 0, _settings.IconBorderWidth, _settings.IconOutlineColor);
 
                     break;
                 case PanelWidgetKind.Check:
-                    int side = Math.Max(4, (int)(rowHeight * 0.66f));
-                    // An even difference from the icon's width keeps the box exactly centred on the icon.
-                    if ((Math.Max(2, (int)(rowHeight * 0.8f)) - side) % 2 != 0)
-                        side++;
-                    var box = new Rectangle(widget.Label.Length == 0 ? widget.Area.Center.X - side / 2 : widget.Area.X, widget.Area.Center.Y - side / 2, side, side);
+                    Rectangle box = widget.Area;
                     if (_editor.IsOn(widget.Option, cell.X, cell.Y))
                         _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
                     _rounded.Outline(_sprites, box, 0, 1, _settings.ButtonBorderColor);
@@ -1387,65 +1383,69 @@ internal static class MapEditorLayout
     /// <returns>The area.</returns>
     public static Rectangle OptionsArea(int width, int height) => RightColumn(width, height);
 
-    /// <summary>The least width, in the weights of a line's widgets, a line is shared over, so an icon with no tick box does not stretch across the panel.</summary>
-    private const float IconRowWeight = 4.6f;
-
     /// <summary>The compass blocks: the four kinds of door and the light source.</summary>
     private const int CompassBlocks = 5;
 
-    /// <summary>The lines of the options that are not part of a compass block.</summary>
-    private const int PlainRows = 10;
-
-    /// <summary>The number of lines the options for a cell take.</summary>
-    /// <param name="compassPerRow">How many compass blocks stand side by side.</param>
-    /// <returns>Three lines for each row of compass blocks, and the other lines.</returns>
-    public static int OptionRows(int compassPerRow) => 3 * ((CompassBlocks + compassPerRow - 1) / compassPerRow) + PlainRows;
+    /// <summary>The space in pixels above and below an icon in a line, and between the widgets of a line and between compass blocks.</summary>
+    private const int Pad = 3, Between = 6;
 
     /// <summary>
-    /// Lays out the options for a cell. The four kinds of door and the light source are a compass: the icon in the middle, with
-    /// the tick boxes of north above it, south below it, west left of it and east right of it, and <paramref name="compassPerRow"/>
-    /// of them side by side. The stairs up stand right of the hidden two-way door and the stairs down right of the hidden one-way
-    /// door, in the middle line of its block. The other lines are one icon, or several, then any tick box, text box or list. The stairs, darkness,
-    /// magic seal, inaccessible, pit, chute, rotators, key, combat and teleporter have no tick box: their icon is clicked.
-    /// The lines share the height of the area equally.
+    /// Lays out the options for a cell. Every icon is <paramref name="iconSide"/> pixels square (the size of a grid cell). The four kinds
+    /// of door and the light source are a compass: the icon in the middle, with the tick boxes of north above it, south below it, west
+    /// left of it and east right of it, each <paramref name="boxGap"/> pixels from the icon and centred on it, and
+    /// <paramref name="compassPerRow"/> of them side by side. The stairs up stand right of the hidden two-way door and the stairs
+    /// down right of the hidden one-way door, level with its icon. The other lines are one icon, or several, then any tick box, text
+    /// box or list, which takes the width that is left. The stairs, darkness, magic seal, inaccessible, pit, chute, rotators, key, chest,
+    /// combat and teleporter have no tick box: their icon is clicked. An icon's area and a tick box's area are exactly what is drawn.
     /// </summary>
     /// <param name="area">The area for the options.</param>
     /// <param name="compassPerRow">How many compass blocks stand side by side.</param>
-    /// <returns>The widgets, and the height of one line.</returns>
-    public static (List<PanelWidget> Widgets, int RowHeight) PanelWidgets(Rectangle area, int compassPerRow)
+    /// <param name="iconSide">The side of an icon.</param>
+    /// <param name="boxSide">The side of a tick box.</param>
+    /// <param name="boxGap">The distance from a compass icon to its tick boxes.</param>
+    /// <returns>The widgets, and the height of a plain line.</returns>
+    public static (List<PanelWidget> Widgets, int RowHeight) PanelWidgets(Rectangle area, int compassPerRow, int iconSide, int boxSide, int boxGap)
     {
         var widgets = new List<PanelWidget>();
-        int rowHeight = Math.Max(1, area.Height / OptionRows(compassPerRow));
-        int row = 0;
+        int rowHeight = iconSide + 2 * Pad;
+        int y = area.Y;
 
-        void Row(params (PanelWidgetKind Kind, string Option, string Label, float Weight, PanelIcon? Icon)[] parts)
+        void Row(params (PanelWidgetKind Kind, string Option, float Weight, PanelIcon? Icon)[] parts)
         {
-            float total = Math.Max(parts.Sum(part => part.Weight), IconRowWeight);
-            float used = 0;
-            int y = area.Y + row * rowHeight;
-            foreach ((PanelWidgetKind kind, string option, string label, float weight, PanelIcon? icon) in parts)
+            int fixedWidth = parts.Sum(part => part.Kind switch { PanelWidgetKind.Icon => iconSide, PanelWidgetKind.Check => boxSide, _ => 0 }) + (parts.Length - 1) * Between;
+            float flexible = parts.Where(part => part.Kind is PanelWidgetKind.Text or PanelWidgetKind.Choice).Sum(part => part.Weight);
+            float spare = Math.Max(1, area.Width - fixedWidth);
+            int x = area.X;
+            foreach ((PanelWidgetKind kind, string option, float weight, PanelIcon? icon) in parts)
             {
-                int left = area.X + (int)(area.Width * used / total);
-                int right = area.X + (int)(area.Width * (used + weight) / total);
-                widgets.Add(new PanelWidget(kind, option, label, new Rectangle(left, y, right - left, rowHeight), icon));
-                used += weight;
+                switch (kind)
+                {
+                    case PanelWidgetKind.Icon:
+                        widgets.Add(new PanelWidget(kind, option, "", new Rectangle(x, y + Pad, iconSide, iconSide), icon));
+                        x += iconSide + Between;
+                        break;
+                    case PanelWidgetKind.Check:
+                        widgets.Add(new PanelWidget(kind, option, "", new Rectangle(x, y + (rowHeight - boxSide) / 2, boxSide, boxSide)));
+                        x += boxSide + Between;
+                        break;
+                    default:
+                        int width = (int)(spare * weight / flexible);
+                        widgets.Add(new PanelWidget(kind, option, "", new Rectangle(x, y, width, rowHeight)));
+                        x += width + Between;
+                        break;
+                }
             }
 
-            row++;
+            y += rowHeight;
         }
 
-        (PanelWidgetKind, string, string, float, PanelIcon?) Icon(PanelIcon icon, string option = "") =>
-            (PanelWidgetKind.Icon, option, "", 0.6f, icon);
-
-        (PanelWidgetKind, string, string, float, PanelIcon?) Check(string option, string label = "", float weight = 1) =>
-            (PanelWidgetKind.Check, option, label, weight, null);
-
-        (PanelWidgetKind, string, string, float, PanelIcon?) Box(PanelWidgetKind kind, string option, float weight) =>
-            (kind, option, "", weight, null);
+        (PanelWidgetKind, string, float, PanelIcon?) Icon(PanelIcon icon, string option = "") => (PanelWidgetKind.Icon, option, 0, icon);
+        (PanelWidgetKind, string, float, PanelIcon?) Check(string option) => (PanelWidgetKind.Check, option, 0, null);
+        (PanelWidgetKind, string, float, PanelIcon?) Box(PanelWidgetKind kind, string option, float weight = 1) => (kind, option, weight, null);
 
         var pending = new List<(PanelIcon Icon, string Kind, PanelIcon? Extra, string ExtraOption)>();
 
-        // Compass blocks wait until a row of them is full, then are laid out three lines high, side by side.
+        // Compass blocks wait until a row of them is full, then are laid out side by side and centred.
         void Sides(PanelIcon icon, string kind, PanelIcon? extra = null, string extraOption = "")
         {
             pending.Add((icon, kind, extra, extraOption));
@@ -1458,38 +1458,31 @@ internal static class MapEditorLayout
             if (pending.Count == 0)
                 return;
 
-            const float gap = 0.5f;
-            // A block is three slots wide and a block with an extra icon one slot more; the row of blocks is centred in the area.
-            // A slot holds only a tick box or an icon, so it is as wide as a line is high, or less if the panel is narrow.
-            float slots = pending.Sum(block => block.Extra is null ? 3 : 3 + gap + 1) + (pending.Count - 1) * gap;
-            float unit = Math.Min(rowHeight, MathF.Floor(area.Width / slots));
-            float gapWidth = MathF.Floor(gap * unit);
-            float x = area.X + MathF.Floor((area.Width - slots * unit) / 2);
-            int y = area.Y + row * rowHeight;
+            int blockSide = iconSide + 2 * (boxGap + boxSide);
+            int total = pending.Sum(block => blockSide + (block.Extra is null ? 0 : Between + iconSide)) + (pending.Count - 1) * Between;
+            int x = area.X + Math.Max(0, (area.Width - total) / 2);
             foreach ((PanelIcon icon, string kind, PanelIcon? extra, string extraOption) in pending)
             {
-                float left = x;
-                Rectangle Slot(float column, int line) =>
-                    new((int)MathF.Round(left + column * unit), y + line * rowHeight, (int)MathF.Round(left + (column + 1) * unit) - (int)MathF.Round(left + column * unit), rowHeight);
-                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.North), "", Slot(1, 0), null));
-                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.West), "", Slot(0, 1), null));
-                widgets.Add(new PanelWidget(PanelWidgetKind.Icon, "", "", Slot(1, 1), icon));
-                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.East), "", Slot(2, 1), null));
-                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.South), "", Slot(1, 2), null));
-                x += 3 * unit;
+                int iconX = x + boxSide + boxGap, iconY = y + boxSide + boxGap;
+                int boxX = iconX + (iconSide - boxSide) / 2, boxY = iconY + (iconSide - boxSide) / 2;
+                Rectangle Box(int left, int top) => new(left, top, boxSide, boxSide);
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.North), "", Box(boxX, y)));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.West), "", Box(x, boxY)));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Icon, "", "", new Rectangle(iconX, iconY, iconSide, iconSide), icon));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.East), "", Box(iconX + iconSide + boxGap, boxY)));
+                widgets.Add(new PanelWidget(PanelWidgetKind.Check, FloorOptions.ForSide(kind, Facing.South), "", Box(boxX, iconY + iconSide + boxGap)));
+                x += blockSide;
                 if (extra is not null)
                 {
-                    // The extra icon stands in the middle line, right of the block, with half a slot between.
-                    x += gapWidth;
-                    widgets.Add(new PanelWidget(PanelWidgetKind.Icon, extraOption, "", new Rectangle((int)MathF.Round(x), y + rowHeight, (int)unit, rowHeight), extra));
-                    x += unit;
+                    widgets.Add(new PanelWidget(PanelWidgetKind.Icon, extraOption, "", new Rectangle(x + Between, iconY, iconSide, iconSide), extra));
+                    x += Between + iconSide;
                 }
 
-                x += gapWidth;
+                x += Between;
             }
 
             pending.Clear();
-            row += 3;
+            y += blockSide + Pad;
         }
 
         PanelIcon Tile(string key, EditorTile tile) => new(key, tile);
@@ -1509,10 +1502,10 @@ internal static class MapEditorLayout
         Row(Icon(Tile("pit", EditorTile.Pit), FloorOptions.Pit), Icon(Tile("chute", EditorTile.Chute), FloorOptions.Chute),
             Icon(Tile("rotatorClockwise", EditorTile.RotatorClockwise), FloorOptions.RotatorClockwise),
             Icon(Tile("rotatorCounterClockwise", EditorTile.RotatorCounterClockwise), FloorOptions.RotatorCounterClockwise));
-        Row(Icon(Tile("messageSign", EditorTile.Message)), Icon(Tile("messagePost", EditorTile.MessagePost)), Check(FloorOptions.Message, "", 1), Box(PanelWidgetKind.Text, FloorOptions.Message, 4));
-        Row(Icon(Tile("comment", EditorTile.Comment)), Check(FloorOptions.Comment, "", 1.4f), Box(PanelWidgetKind.Text, FloorOptions.Comment, 4));
-        Row(Icon(Tile("key", EditorTile.Key), FloorOptions.Key));
-        Row(Icon(Tile("combat", EditorTile.Combat), FloorOptions.Combat), Box(PanelWidgetKind.Choice, FloorOptions.Combat, 4));
+        Row(Icon(Tile("messageSign", EditorTile.Message)), Icon(Tile("messagePost", EditorTile.MessagePost)), Check(FloorOptions.Message), Box(PanelWidgetKind.Text, FloorOptions.Message));
+        Row(Icon(Tile("comment", EditorTile.Comment)), Check(FloorOptions.Comment), Box(PanelWidgetKind.Text, FloorOptions.Comment));
+        Row(Icon(Tile("key", EditorTile.Key), FloorOptions.Key), Icon(Tile("chest", EditorTile.Chest), FloorOptions.Chest));
+        Row(Icon(Tile("combat", EditorTile.Combat), FloorOptions.Combat), Box(PanelWidgetKind.Choice, FloorOptions.Combat));
         Row(Icon(Tile("specialEvent", EditorTile.SpecialEvent)), Check(FloorOptions.SpecialEvent));
         Row(Icon(Tile("teleporter", EditorTile.Teleporter), FloorOptions.Teleporter));
         return (widgets, rowHeight);

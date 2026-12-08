@@ -31,6 +31,10 @@ internal enum DungeonFaceKind
     Post,
     /// <summary>A key lying on the floor of a cell, flat in the middle of it.</summary>
     Key,
+    /// <summary>A chest standing on the floor of a cell: the body.</summary>
+    Chest,
+    /// <summary>The lid and clasp of a chest, a lighter slab on top of its body.</summary>
+    ChestTrim,
     /// <summary>A torch on a wall that looks straight at the party, painted by <see cref="TorchArt"/> with clear corners.</summary>
     Torch,
     /// <summary>A torch on a wall that runs away from the party.</summary>
@@ -66,6 +70,9 @@ internal static class DungeonViewGeometry
 
     /// <summary>A key on the floor is this wide, as a part of a cell, and twice this long.</summary>
     private const float KeySize = 0.12f;
+
+    /// <summary>A chest on the floor is this wide and this deep, as parts of a cell.</summary>
+    private const float ChestWidth = 0.4f, ChestDepth = 0.3f;
 
     /// <summary>A signpost nearer than this is not drawn, since it would be on top of the party.</summary>
     private const float PostClipDistance = 0.3f;
@@ -149,6 +156,17 @@ internal static class DungeonViewGeometry
                     Project(across, -0.5f, back), Project(left, -0.5f, back), light: light, dark: dark));
                 faces.Add(Quad(DungeonFaceKind.Floor, fog, Project(left, 0.5f, back), Project(across, 0.5f, back),
                     Project(across, 0.5f, front), Project(left, 0.5f, front), light: light, dark: dark));
+                if (floor.CellAt(x, y) == DungeonCell.Chest)
+                {
+                    // The chest: a wide slab in the middle of the cell, with a narrower, lighter slab along its middle for the lid's clasp.
+                    float centreAhead = ahead - 0.5f + near;
+                    float bodyNear = Math.Max(ClipDistance, centreAhead - ChestDepth / 2), bodyFar = centreAhead + ChestDepth / 2;
+                    faces.Add(Quad(DungeonFaceKind.Chest, fog, Project(right - ChestWidth / 2, 0.5f, bodyFar), Project(right + ChestWidth / 2, 0.5f, bodyFar),
+                        Project(right + ChestWidth / 2, 0.5f, bodyNear), Project(right - ChestWidth / 2, 0.5f, bodyNear), light: light, dark: dark));
+                    faces.Add(Quad(DungeonFaceKind.ChestTrim, fog, Project(right - ChestWidth / 2, 0.5f, centreAhead + ChestDepth / 6), Project(right + ChestWidth / 2, 0.5f, centreAhead + ChestDepth / 6),
+                        Project(right + ChestWidth / 2, 0.5f, Math.Max(ClipDistance, centreAhead - ChestDepth / 6)), Project(right - ChestWidth / 2, 0.5f, Math.Max(ClipDistance, centreAhead - ChestDepth / 6)), light: light, dark: dark));
+                }
+
                 if (floor.CellAt(x, y) == DungeonCell.Key && taken?.Contains(new DungeonPoint(x, y)) != true)
                 {
                     // The key: a small slab on the floor, in the middle of the cell.

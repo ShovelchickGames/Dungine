@@ -313,6 +313,8 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="SignWritingColor">The writing on the sign.</param>
 /// <param name="PostColor">The post of a signpost.</param>
 /// <param name="KeyColor">The silver of a key lying on the floor.</param>
+/// <param name="ChestColor">The wood of a chest standing on the floor.</param>
+/// <param name="ChestTrimColor">The lid and clasp of a chest.</param>
 /// <param name="SideShadeFraction">How bright the sides of walls are, as a part of <paramref name="WallColor"/>.</param>
 /// <param name="FogColor">The colour everything fades to with distance.</param>
 /// <param name="StoneTexture">The wall texture path inside AppData.</param>
@@ -320,7 +322,7 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 internal sealed record DungeonViewSettings(
     int X, int Y, int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
-    Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, int EditorCorner)
+    Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner)
 {
     /// <summary>The view's area.</summary>
     public Rectangle Bounds => new(X, Y, Width, Height);
@@ -469,7 +471,10 @@ internal sealed record DungeonKeys(
 /// <param name="DimTextColor">The floor's name and the cell information.</param>
 /// <param name="LeftColumnColor">The background of the space left of the grid (off-white).</param>
 /// <param name="LeftColumnTextColor">The words on the left column's background: the message and the floors not shown.</param>
-/// <param name="IconOutlineColor">The 1-pixel outline round each icon of the options.</param>
+/// <param name="IconOutlineColor">The border round each icon of the options.</param>
+/// <param name="IconBorderWidth">The width in pixels of that border, drawn inside the icon, which is as big as a grid cell.</param>
+/// <param name="CompassBoxSide">The side in pixels of a tick box of a compass block.</param>
+/// <param name="CompassBoxGap">The distance in pixels from a compass block's icon to each of its tick boxes.</param>
 /// <param name="CompassPerRow">How many compass blocks (an icon with its N, E, S and W tick boxes round it) stand side by side in the options; 1 or more.</param>
 /// <param name="TooltipColor">The box of a tooltip.</param>
 /// <param name="TooltipTextColor">The words of a tooltip.</param>
@@ -483,7 +488,7 @@ internal sealed record MapEditorSettings(
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
     Color HoverColor, Color SelectedColor, Color CheckColor, Color TextBoxColor, Color FocusColor, Color ButtonColor,
     Color ButtonBorderColor, Color PanelColor, Color TextColor, Color DimTextColor, Color LeftColumnColor, Color RightColumnColor, Color LeftColumnTextColor,
-    Color TooltipColor, Color TooltipTextColor, Color IconOutlineColor, int CompassPerRow,
+    Color TooltipColor, Color TooltipTextColor, Color IconOutlineColor, int IconBorderWidth, int CompassBoxSide, int CompassBoxGap, int CompassPerRow,
     int GridNumberMargin, float GridNumberTextFraction, Color GridNumberColor)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
@@ -494,6 +499,8 @@ internal sealed record MapEditorSettings(
     {
         if (CompassPerRow is < 1 or > 3)
             throw new InvalidDataException($"{file}: \"compassPerRow\" must be from 1 to 3.");
+        if (IconBorderWidth is < 0 or > 6 || CompassBoxSide is < 6 or > 40 || CompassBoxGap is < 0 or > 12)
+            throw new InvalidDataException($"{file}: \"iconBorderWidth\", \"compassBoxSide\" or \"compassBoxGap\" is out of range.");
         if (GridNumberMargin < 0 || GridNumberTextFraction is <= 0 or > 0.05f)
             throw new InvalidDataException($"{file}: \"gridNumberMargin\" or \"gridNumberTextFraction\" is out of range.");
         if (WindowWidth < 640 || WindowHeight < 480)
@@ -527,9 +534,7 @@ internal sealed record MapEditorSettings(
 /// <param name="TorchFlameColor">The flame of a torch drawn on the wall side of a cell.</param>
 /// <param name="TorchStickColor">The stick of that torch.</param>
 /// <param name="PitColor">The tile of a pit or chute.</param>
-/// <param name="PitSymbolColor">The marks on a pit or chute.</param>
-/// <param name="PitSymbol">The words drawn on a pit.</param>
-/// <param name="ChuteSymbol">The words drawn on a chute.</param>
+/// <param name="PitSymbolColor">The spikes on a pit and the slide on a chute.</param>
 /// <param name="InaccessibleColor">The tile of an inaccessible cell.</param>
 /// <param name="DarknessColor">The tile of darkness.</param>
 /// <param name="RotatorColor">The tile of a rotator.</param>
@@ -550,7 +555,10 @@ internal sealed record MapEditorSettings(
 /// <param name="TeleporterColor">The tile of a teleporter.</param>
 /// <param name="TeleporterLineColor">The double arrow on it.</param>
 /// <param name="SealColor">The tile of a magic seal.</param>
-/// <param name="SealSpiralColor">The spiral on it.</param>
+/// <param name="SealLineColor">The zig-zag line on it.</param>
+/// <param name="ChestFloorColor">The tile of a chest.</param>
+/// <param name="ChestIconColor">The wood of the chest on it.</param>
+/// <param name="ChestTrimIconColor">The band and clasp of that chest.</param>
 /// <param name="EventColor">The tile of a special event.</param>
 /// <param name="EventSymbolColor">The mark on it.</param>
 /// <param name="EventSymbol">The words drawn on a special event.</param>
@@ -560,10 +568,10 @@ internal sealed record MapEditorArtSettings(
     int ReferenceHeight, int LineWidth, Color WallColor, float DoorWhiteFraction, Color DoorColor, Color HiddenDoorColor,
     float TwoWayLength, float ArrowheadLength, float ArrowheadHalfWidth, Color StairsColor,
     Color StairsArrowColor, Color PitColor, Color PitSymbolColor,
-    string PitSymbol, string ChuteSymbol, Color InaccessibleColor, Color DarknessColor, Color RotatorColor, Color RotatorSymbolColor,
+    Color InaccessibleColor, Color DarknessColor, Color RotatorColor, Color RotatorSymbolColor,
     Color NoteColor, Color LetterColor, string CommentLetter, Color KeyColor, Color KeyIconColor,
     Color CombatColor, Color SkullColor, Color TeleporterColor, Color TeleporterLineColor, Color SealColor,
-    Color SealSpiralColor, Color EventColor, Color EventSymbolColor, string EventSymbol, float SymbolTextFraction,
+    Color SealLineColor, Color ChestFloorColor, Color ChestIconColor, Color ChestTrimIconColor, Color EventColor, Color EventSymbolColor, string EventSymbol, float SymbolTextFraction,
     float ChipFraction, float LinkWidth, Color SignColor, Color SignBorderColor, Color SignBoltColor,
     Color SignWritingColor, Color PostColor, Color TorchFlameColor, Color TorchStickColor);
 

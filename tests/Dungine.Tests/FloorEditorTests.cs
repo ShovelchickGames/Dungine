@@ -15,6 +15,23 @@ public class FloorEditorTests
         1, "Test", "In.", new DungeonStart(0, 0, Facing.North), 3, 2,
         ["+#+#+#+", "#     #", "+ + + +", "#     #", "+#+#+#+"]));
 
+    /// <summary>A chest is placed and removed with a click, is written as a C cell and loads back.</summary>
+    [Fact]
+    public void AChestIsToggledAndSavedAsACCell()
+    {
+        FloorEditor editor = Open();
+
+        Assert.True(editor.Toggle(FloorOptions.Chest, 1, 0));
+        Assert.True(editor.IsOn(FloorOptions.Chest, 1, 0));
+        Assert.Equal(DungeonCell.Chest, editor.CellAt(1, 0));
+        DungeonFloorFile file = editor.ToFile();
+        Assert.Equal('C', file.Map[1][3]);
+        Assert.Equal(DungeonCell.Chest, FloorEditor.From(file).CellAt(1, 0));
+
+        Assert.True(editor.Toggle(FloorOptions.Chest, 1, 0));
+        Assert.Equal(DungeonCell.Floor, editor.CellAt(1, 0));
+    }
+
     /// <summary>A door set on one side of a cell is on the neighbour's facing side too, and turning it off leaves a wall.</summary>
     [Fact]
     public void DoorsAreSharedByBothCellsAndTurnBackIntoWalls()

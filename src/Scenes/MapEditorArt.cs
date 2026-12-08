@@ -33,6 +33,8 @@ internal enum EditorTile
     Inaccessible,
     /// <summary>A key: light blue with a red key.</summary>
     Key,
+    /// <summary>A chest: a tile of the floor's colour with a brown chest.</summary>
+    Chest,
     /// <summary>A teleporter: bright green with a dark green double arrow.</summary>
     Teleporter,
     /// <summary>A combat: red with a black skull.</summary>
@@ -108,6 +110,7 @@ internal readonly record struct CellLook(
             EditorTile.Darkness => plain with { Kind = DungeonCell.DarkFloor },
             EditorTile.Inaccessible => plain with { Kind = DungeonCell.Rock },
             EditorTile.Key => plain with { Kind = DungeonCell.Key },
+            EditorTile.Chest => plain with { Kind = DungeonCell.Chest },
             EditorTile.Teleporter => plain with { Teleporter = true },
             EditorTile.Combat => plain with { Combat = true },
             EditorTile.MagicSeal => plain with { Seal = true },
@@ -137,6 +140,7 @@ internal readonly record struct CellLook(
             DungeonCell.Shoot => EditorTile.Chute,
             DungeonCell.TurnTable => Rotator == "CCW" ? EditorTile.RotatorCounterClockwise : EditorTile.RotatorClockwise,
             DungeonCell.Key => EditorTile.Key,
+            DungeonCell.Chest => EditorTile.Chest,
             DungeonCell.DarkFloor => EditorTile.Darkness,
             DungeonCell.Rock => EditorTile.Inaccessible,
             _ => EditorTile.Empty,
@@ -381,6 +385,7 @@ internal sealed class MapEditorArt : IDisposable
         EditorTile.Darkness => _art.DarknessColor,
         EditorTile.Inaccessible => _art.InaccessibleColor,
         EditorTile.Key => _art.KeyColor,
+        EditorTile.Chest => _art.ChestFloorColor,
         EditorTile.Teleporter => _art.TeleporterColor,
         EditorTile.Combat => _art.CombatColor,
         EditorTile.MagicSeal => _art.SealColor,
@@ -407,10 +412,10 @@ internal sealed class MapEditorArt : IDisposable
                     c + new Vector2(size * 0.24f, way * -size * 0.04f), _art.StairsArrowColor);
                 break;
             case EditorTile.Pit:
-                Text(sprites, _art.PitSymbol, area, _art.PitSymbolColor);
+                DrawSpikes(sprites, c, size);
                 break;
             case EditorTile.Chute:
-                Text(sprites, _art.ChuteSymbol, area, _art.PitSymbolColor);
+                DrawSlide(sprites, c, size, stroke);
                 break;
             case EditorTile.RotatorClockwise:
             case EditorTile.RotatorCounterClockwise:
@@ -418,6 +423,9 @@ internal sealed class MapEditorArt : IDisposable
                 break;
             case EditorTile.Key:
                 DrawKey(sprites, c, size, stroke);
+                break;
+            case EditorTile.Chest:
+                DrawChest(sprites, c, size, stroke);
                 break;
             case EditorTile.Combat:
                 DrawSkull(sprites, c, size);
@@ -430,7 +438,7 @@ internal sealed class MapEditorArt : IDisposable
                     c - new Vector2(size * 0.22f, size * 0.17f), _art.TeleporterLineColor);
                 break;
             case EditorTile.MagicSeal:
-                DrawSpiral(sprites, c, size, MathF.Max(1, size / 12));
+                DrawZigZag(sprites, c, size, MathF.Max(1, size / 12));
                 break;
             case EditorTile.SpecialEvent:
                 Text(sprites, _art.EventSymbol, area, _art.EventSymbolColor);
@@ -576,20 +584,49 @@ internal sealed class MapEditorArt : IDisposable
         Rect(sprites, new Rectangle((int)(c.X - 0.5f), (int)(c.Y + size * 0.18f), 1, (int)(size * 0.12f)), hole);
     }
 
-    // A spiral that winds outward from the middle, two and a half times round.
-    private void DrawSpiral(SpriteBatch sprites, Vector2 c, float size, float stroke)
+    // A horizontal zig-zag line across the middle: six strokes, up and down.
+    private void DrawZigZag(SpriteBatch sprites, Vector2 c, float size, float stroke)
     {
-        const int steps = 40;
-        float turns = 2.5f, outer = size * 0.34f;
-        Vector2 previous = c;
-        for (int i = 1; i <= steps; i++)
+        const int strokes = 6;
+        float width = size * 0.72f, height = size * 0.18f;
+        Vector2 previous = new(c.X - width / 2, c.Y + height);
+        for (int i = 1; i <= strokes; i++)
         {
-            float t = i / (float)steps;
-            float angle = MathHelper.TwoPi * turns * t;
-            Vector2 next = c + outer * t * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-            Line(sprites, previous, next, stroke, _art.SealSpiralColor);
+            Vector2 next = new(c.X - width / 2 + width * i / strokes, c.Y + (i % 2 == 0 ? height : -height));
+            Line(sprites, previous, next, stroke, _art.SealLineColor);
             previous = next;
         }
+    }
+
+    // Spikes: a row of three upright triangles on a base line.
+    private void DrawSpikes(SpriteBatch sprites, Vector2 c, float size)
+    {
+        float width = size * 0.72f / 3, baseY = c.Y + size * 0.26f, top = c.Y - size * 0.26f;
+        for (int i = 0; i < 3; i++)
+        {
+            float left = c.X - size * 0.36f + i * width;
+            Triangle(sprites, new Vector2(left + width / 2, top), new Vector2(left + width, baseY), new Vector2(left, baseY), _art.PitSymbolColor);
+        }
+    }
+
+    // A slide: a ramp running down to the right with a support under its high end and a rail along it.
+    private void DrawSlide(SpriteBatch sprites, Vector2 c, float size, float stroke)
+    {
+        Vector2 high = c + new Vector2(-size * 0.3f, -size * 0.22f), low = c + new Vector2(size * 0.3f, size * 0.24f);
+        Line(sprites, high, low, stroke * 1.6f, _art.PitSymbolColor);
+        Line(sprites, high, new Vector2(high.X, c.Y + size * 0.3f), stroke, _art.PitSymbolColor);
+        Line(sprites, high - new Vector2(0, size * 0.08f), low - new Vector2(0, size * 0.08f), MathF.Max(1, stroke / 2), _art.PitSymbolColor);
+    }
+
+    // A chest: a body with a rounded lid, a band along the seam and a clasp.
+    private void DrawChest(SpriteBatch sprites, Vector2 c, float size, float stroke)
+    {
+        var body = new Rectangle((int)(c.X - size * 0.34f), (int)(c.Y - size * 0.04f), (int)(size * 0.68f), (int)(size * 0.32f));
+        var lid = new Rectangle(body.X, (int)(c.Y - size * 0.28f), body.Width, (int)(size * 0.26f));
+        Rect(sprites, body, _art.ChestIconColor);
+        Rect(sprites, lid, _art.ChestIconColor);
+        Rect(sprites, new Rectangle(body.X, lid.Bottom - 1, body.Width, Math.Max(1, (int)(stroke / 2))), _art.ChestTrimIconColor);
+        Rect(sprites, new Rectangle((int)(c.X - size * 0.05f), (int)(c.Y - size * 0.08f), Math.Max(2, (int)(size * 0.1f)), (int)(size * 0.14f)), _art.ChestTrimIconColor);
     }
 
     /// <inheritdoc/>

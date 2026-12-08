@@ -108,6 +108,8 @@ internal static class FloorOptions
     public const string Comment = "comment";
     /// <summary>A key, linked to the door it opens with <see cref="FloorEditor.LinkKey"/>.</summary>
     public const string Key = "key";
+    /// <summary>A chest: placed and removed with a click, with nothing in it yet.</summary>
+    public const string Chest = "chest";
     /// <summary>A combat, with a mob picked from a list.</summary>
     public const string Combat = "combat";
     /// <summary>The choice a combat starts with: a mob picked at random when the party meets it.</summary>
@@ -338,6 +340,7 @@ internal sealed class FloorEditor
             FloorOptions.Pit => cell == DungeonCell.Pit,
             FloorOptions.Chute => cell == DungeonCell.Shoot,
             FloorOptions.Key => cell == DungeonCell.Key,
+            FloorOptions.Chest => cell == DungeonCell.Chest,
             FloorOptions.RotatorClockwise => cell == DungeonCell.TurnTable && marks?.Rotator == "CW",
             FloorOptions.RotatorCounterClockwise => cell == DungeonCell.TurnTable && marks?.Rotator == "CCW",
             FloorOptions.MagicSeal => marks?.MagicSeal == true,
@@ -410,6 +413,7 @@ internal sealed class FloorEditor
             case FloorOptions.Pit: return SetKind(x, y, DungeonCell.Pit, on);
             case FloorOptions.Chute: return SetKind(x, y, DungeonCell.Shoot, on);
             case FloorOptions.Key: return SetKind(x, y, DungeonCell.Key, on);
+            case FloorOptions.Chest: return SetKind(x, y, DungeonCell.Chest, on);
             case FloorOptions.RotatorClockwise: return SetKind(x, y, DungeonCell.TurnTable, on, "CW");
             case FloorOptions.RotatorCounterClockwise: return SetKind(x, y, DungeonCell.TurnTable, on, "CCW");
         }

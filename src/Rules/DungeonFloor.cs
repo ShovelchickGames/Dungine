@@ -24,6 +24,8 @@ internal enum DungeonCell
     TurnTable,
     /// <summary>A shoot, a chute down to a lower floor.</summary>
     Shoot,
+    /// <summary>A chest on the floor. It holds nothing and does nothing yet.</summary>
+    Chest,
 }
 
 /// <summary>What stands between two neighbouring cells of a dungeon floor, or at the floor's edge.</summary>
@@ -151,6 +153,7 @@ internal sealed record DungeonFloorFile(
         [' '] = DungeonCell.Floor, ['#'] = DungeonCell.Rock, ['~'] = DungeonCell.DarkFloor,
         ['D'] = DungeonCell.DownStairs, ['U'] = DungeonCell.UpStairs,
         ['K'] = DungeonCell.Key, ['P'] = DungeonCell.Pit, ['T'] = DungeonCell.TurnTable, ['S'] = DungeonCell.Shoot,
+        ['C'] = DungeonCell.Chest,
     };
 
     /// <summary>The characters for each kind of edge.</summary>

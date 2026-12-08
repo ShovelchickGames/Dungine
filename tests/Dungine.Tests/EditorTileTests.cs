@@ -25,6 +25,7 @@ public class EditorTileTests
     [InlineData("TurnTable", "CCW", "RotatorCounterClockwise")]
     [InlineData("TurnTable", null, "RotatorClockwise")]
     [InlineData("Key", null, "Key")]
+    [InlineData("Chest", null, "Chest")]
     [InlineData("DarkFloor", null, "Darkness")]
     [InlineData("Rock", null, "Inaccessible")]
     public void KindPicksTheTile(string kind, string? rotator, string expected)
@@ -102,9 +103,9 @@ public class EditorTileTests
         Assert.Equal(3f, art.ArrowheadHalfWidth);
         Assert.Equal(Color.Black, art.InaccessibleColor);
         Assert.True(art.TwoWayLength < cell && art.ArrowheadLength * 2 <= art.TwoWayLength);
-        Assert.All(new[] { art.PitSymbol, art.ChuteSymbol, art.CommentLetter, art.EventSymbol },
+        Assert.All(new[] { art.CommentLetter, art.EventSymbol },
             symbol => Assert.False(string.IsNullOrWhiteSpace(symbol)));
-        Assert.Equal(("^^^", "| |", "C", "!"), (art.PitSymbol, art.ChuteSymbol, art.CommentLetter, art.EventSymbol));
+        Assert.Equal(("C", "!"), (art.CommentLetter, art.EventSymbol));
         Assert.Equal(2f, art.LinkWidth);
     }
 

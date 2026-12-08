@@ -517,6 +517,8 @@ internal sealed class DungeonScene : IScene
             DungeonFaceKind.SignBoardSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
             DungeonFaceKind.Post => settings.PostColor,
             DungeonFaceKind.Key => settings.KeyColor,
+            DungeonFaceKind.Chest => settings.ChestColor,
+            DungeonFaceKind.ChestTrim => settings.ChestTrimColor,
             DungeonFaceKind.Torch or DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => Color.White,
             DungeonFaceKind.TorchSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
             _ => settings.FogColor,
