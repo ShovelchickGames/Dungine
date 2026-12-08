@@ -49,8 +49,8 @@ What it carries from *TheLight*:
 You need the .NET SDK 11.0.100 or a later 11.0 feature band (`global.json`). Run these from the repository root.
 
 ```bash
-dotnet build Dungine.slnx
-dotnet test Dungine.slnx
+dotnet build src/Dungine.slnx
+dotnet test src/Dungine.slnx
 dotnet run --project src/Dungine.csproj
 ```
 

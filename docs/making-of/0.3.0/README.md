@@ -17,7 +17,7 @@ Dungine 0.3.0 carries on from [0.2.3](../0.2.3/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 024.
+Numbering starts at 001 for each version. The next free number is 026.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -45,3 +45,4 @@ Numbering starts at 001 for each version. The next free number is 024.
 | 022 | 2026-12-08 | [Save every changed floor](022-save-every-changed-floor.md) | Floors keep unsaved edits, and SAVE asks, then writes them all. |
 | 023 | 2026-12-08 | [The agent files move into .github](023-agent-files-move.md) | `agents/` becomes `.github/agents/`, and `AGENT.md` is deleted. |
 | 024 | 2026-12-08 | [The lore is removed](024-the-lore-is-removed.md) | The documents in `docs/lore/` are deleted; only the empty folder stays. |
+| 025 | 2026-12-08 | [The solution moves into src](025-the-solution-moves-into-src.md) | `Dungine.slnx` is now `src/Dungine.slnx`. |

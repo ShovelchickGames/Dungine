@@ -27,8 +27,8 @@ To retire an iteration, when the owner asks:
 
 ### Repository layout
 
-- Repo-wide files sit at the root: `global.json`, `nuget.config`, `.config/dotnet-tools.json`, `.gitignore` and the `.slnx` solution.
-- The game project sits directly in `src/` (no per-project subfolder), and `tests/` holds the test projects, and `tools/` holds scripts that generate assets and the programs publishing runs.
+- Repo-wide files sit at the root: `global.json`, `nuget.config`, `.config/dotnet-tools.json` and `.gitignore`.
+- The game project and the `.slnx` solution sit directly in `src/` (no per-project subfolder), and `tests/` holds the test projects, and `tools/` holds scripts that generate assets and the programs publishing runs.
 - `docs/` holds what people read, including `making-of/`.
 - Screens are `IScene` classes in `src/Scenes/`. `src/Data/` loads `AppData`.
 
@@ -109,7 +109,7 @@ The game is defined by [`src/AppData/`](../../src/AppData/README.md); the source
 
 ### Building and checking
 
-- Building and testing (`dotnet build`, `dotnet test`) need the .NET 11 SDK. A session without it cannot compile, so say a change was not built or run, and record that under Verification in the making-of chapter.
+- Building and testing (`dotnet build src/Dungine.slnx`, `dotnet test src/Dungine.slnx`) need the .NET 11 SDK. A session without it cannot compile, so say a change was not built or run, and record that under Verification in the making-of chapter.
 - After writing a file, read it back to confirm it saved. Keep a file's existing line endings.
 - Review against: DRY, .NET 11/C# and MonoGame best practices, performance, detailed names, formatting and maintainability, missing tests, complete XML docs, and no unused code.
 

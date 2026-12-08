@@ -19,6 +19,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Changed
 
+- The solution file is `src/Dungine.slnx`, no longer at the repository root, so build and test commands run from the root name it ([0.3.0 chapter 025](making-of/0.3.0/025-the-solution-moves-into-src.md)).
 - The project is named Dungine in code and files too: `Dungine.slnx`, `src/Dungine.csproj`, the `Dungine` namespace and executable, and `tests/Dungine.Tests/`. Preferences stay in the `TheVampireAndHisDog` folder ([0.3.0 chapter 002](making-of/0.3.0/002-the-code-is-named-dungine.md)).
 - Doors in the dungeon are doorways: an arch of dressed stone in the wall round a plank door with iron strap hinges and a ring, tinted and lit like the walls (`doorColor`, `doorIronColor` and `doorFrameColor`; [chapter 039](making-of/0.2.3/039-real-doors.md)).
 - A torch on a side wall is turned toward the party, and stands at the further end when the wall also has a sign (chapter 039).
