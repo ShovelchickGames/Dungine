@@ -39,6 +39,10 @@ public class FloorLibraryTests
             Assert.Equal(blank.ToJson(), data.LoadFloor("b.json").ToJson());
             Assert.Equal(blank.ToJson(), FloorEditor.From(blank).ToFile().ToJson());
             Assert.Equal((20, 20), (blank.Width, blank.Height));
+            string[] ceiling = Assert.IsType<string[]>(blank.Layers.Ceiling);
+            Assert.Equal(20, ceiling.Length);
+            Assert.All(ceiling, row => Assert.Equal(20, row.Length));
+            Assert.All(ceiling.SelectMany(row => row), glyph => Assert.StartsWith("ceiling.rock.", blank.Legend.Ceiling[glyph]));
             Assert.Equal(DungeonCell.Floor, floor.CellAt(0, 0));
             Assert.Equal(DungeonEdge.Wall, floor.EdgeAt(0, 0, Facing.North));
             Assert.Equal(DungeonEdge.Wall, floor.EdgeAt(19, 19, Facing.East));
