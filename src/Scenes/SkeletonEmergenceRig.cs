@@ -16,23 +16,23 @@ internal sealed class SkeletonEmergenceRig
     // The coordinates are in pixels of Skeletons-Emergence.png. Parent joints precede their children.
     private static readonly Bone[] Bones =
     [
-        new(-1, new(90, 98), new(101, 239)),
-        new(0, new(75, 82), new(57, 40)),
-        new(0, new(26, 110), new(16, 187)),
-        new(2, new(16, 187), new(31, 249)),
-        new(3, new(31, 249), new(38, 301)),
-        new(0, new(124, 104), new(145, 177)),
-        new(5, new(145, 177), new(187, 245)),
-        new(6, new(187, 245), new(188, 292)),
-        new(0, new(73, 249), new(70, 333)),
-        new(8, new(70, 333), new(44, 454)),
-        new(9, new(44, 454), new(33, 505)),
-        new(0, new(132, 252), new(124, 342)),
-        new(11, new(124, 342), new(101, 438)),
-        new(12, new(101, 438), new(142, 463))
+        new(-1, new(90, 98)),
+        new(0, new(75, 82)),
+        new(0, new(26, 110)),
+        new(2, new(16, 187)),
+        new(3, new(31, 249)),
+        new(0, new(124, 104)),
+        new(5, new(145, 177)),
+        new(6, new(187, 245)),
+        new(0, new(73, 249)),
+        new(8, new(70, 333)),
+        new(9, new(44, 454)),
+        new(0, new(132, 252)),
+        new(11, new(124, 342)),
+        new(12, new(101, 438))
     ];
 
-    private readonly record struct Bone(int Parent, Vector2 Joint, Vector2 End);
+    private readonly record struct Bone(int Parent, Vector2 Joint);
     private readonly record struct SkinVertex(Vector2 Rest, Color Pigment, int Bone, int Neighbor, float NeighborWeight);
 
     private readonly SkinVertex[] _skin;
@@ -71,9 +71,17 @@ internal sealed class SkeletonEmergenceRig
             if (Math.Max(Pixel(first).A, Math.Max(Pixel(second).A, Pixel(third).A)) < 12)
                 return;
 
-            indices.Add(Vertex(first));
-            indices.Add(Vertex(second));
-            indices.Add(Vertex(third));
+            int a = Vertex(first), b = Vertex(second), c = Vertex(third);
+            int group = ArmGroup(skin[a].Bone, skin[a].Neighbor);
+            // Below the shoulders, an arm and the ribs can be only a pixel apart in the source.
+            // Connecting their edges would stretch those triangles across the gap as the elbow moves.
+            if (skin[a].Rest.Y >= 132 &&
+                (group != ArmGroup(skin[b].Bone, skin[b].Neighbor) || group != ArmGroup(skin[c].Bone, skin[c].Neighbor)))
+                return;
+
+            indices.Add(a);
+            indices.Add(b);
+            indices.Add(c);
         }
 
         int Vertex(int index)
@@ -82,43 +90,59 @@ internal sealed class SkeletonEmergenceRig
                 return lookup[index];
 
             var point = new Vector2(index % columns * SampleStep, Math.Min(index / columns * SampleStep, ArtHeight - 1));
-            int closest = 0;
-            float shortest = float.MaxValue;
-            for (int bone = 0; bone < Bones.Length; bone++)
-            {
-                Vector2 axis = Bones[bone].End - Bones[bone].Joint;
-                Vector2 fromJoint = point - Bones[bone].Joint;
-                float position = Math.Clamp(Vector2.Dot(fromJoint, axis) / axis.LengthSquared(), 0, 1);
-                float distance = (fromJoint - axis * position).LengthSquared();
-                // The side ribs and pelvic flares follow the chest and hips through the climb.
-                if (bone == 0 && point.Y is > 94 and < 252 && point.X is > 44 and < 136)
-                    distance *= 0.10f;
-                if (distance < shortest)
-                {
-                    shortest = distance;
-                    closest = bone;
-                }
-            }
-
-            int neighbor = closest;
-            float blend = 0;
-            for (int child = 1; child < Bones.Length; child++)
-            {
-                Bone joint = Bones[child];
-                if (joint.Parent != closest && child != closest)
-                    continue;
-
-                float weight = 0.5f * (1 - Math.Clamp(Vector2.Distance(point, joint.Joint) / 19f, 0, 1));
-                if (weight > blend)
-                {
-                    blend = weight;
-                    neighbor = child == closest ? joint.Parent : child;
-                }
-            }
-
+            (int bone, int neighbor, float weight) = Bind(point);
             lookup[index] = skin.Count;
-            skin.Add(new SkinVertex(point, Pixel(index), closest, neighbor, blend));
+            skin.Add(new SkinVertex(point, Pixel(index), bone, neighbor, weight));
             return lookup[index];
+        }
+    }
+
+    private static int ArmGroup(int bone, int neighbor) => Math.Max(bone, neighbor) switch
+    {
+        >= 2 and <= 4 => 1,
+        >= 5 and <= 7 => 2,
+        _ => 0,
+    };
+
+    private static (int Bone, int Neighbor, float Weight) Bind(Vector2 point)
+    {
+        float leftEdge = MathHelper.Lerp(41, 55, Ease((point.Y - 150) / 75));
+        float rightEdge = MathHelper.Lerp(130, 152, Ease((point.Y - 138) / 78));
+        if (point.Y < 91)
+            return (1, 0, Ease((point.Y - 64) / 27));
+
+        // The bone silhouettes are separated by clear gaps below the shoulders and pelvis.
+        // Blend at each joint so triangles over joints bend with both bones.
+        if (point.Y < 310 && point.X < leftEdge)
+            return Arm(2);
+        if (point.X > rightEdge && point.Y < 310)
+            return Arm(5);
+        if (point.Y > 246)
+        {
+            int hip = point.X < 101 ? 8 : 11;
+            if (point.Y < 275)
+                return (0, hip, Ease((point.Y - 246) / 29));
+            return AlongLimb(hip, hip + 1, hip + 2);
+        }
+
+        return (0, 0, 0);
+
+        (int, int, float) Arm(int shoulder)
+        {
+            if (point.Y < 132)
+                return (0, shoulder, Ease((point.Y - Bones[shoulder].Joint.Y + 8) / 30));
+
+            return AlongLimb(shoulder, shoulder + 1, shoulder + 2);
+        }
+
+        (int, int, float) AlongLimb(int upper, int lower, int extremity)
+        {
+            float bend = Bones[lower].Joint.Y;
+            float end = Bones[extremity].Joint.Y;
+            if (point.Y < bend + 13)
+                return (upper, lower, Ease((point.Y - bend + 13) / 26));
+
+            return (lower, extremity, Ease((point.Y - end + 12) / 24));
         }
     }
 
@@ -134,9 +158,9 @@ internal sealed class SkeletonEmergenceRig
         float brace = Ease((time - 0.32f) / 0.45f) * (1 - Ease((time - 1.03f) / 0.72f));
         float step = Ease((time - 1.02f) / 0.37f) * (1 - Ease((time - 1.40f) / 0.68f));
         float sway = MathF.Sin(time * 3.7f) * 0.027f;
-        Span<float> angles = [sway + brace * 0.045f, -brace * 0.27f - sway, brace * 0.92f, brace * 0.73f,
-            -brace * 0.40f, -brace * 0.55f, -brace * 0.66f, brace * 0.33f,
-            step * 0.29f, -step * 0.50f, step * 0.19f, -step * 0.17f, step * 0.27f, -step * 0.10f];
+        Span<float> angles = [sway + brace * 0.045f, -brace * 0.27f - sway, brace * 0.48f, brace * 0.35f,
+            -brace * 0.40f, -brace * 0.35f, -brace * 0.40f, brace * 0.33f,
+            step * 0.14f, -step * 0.24f, step * 0.19f, -step * 0.17f, step * 0.27f, -step * 0.10f];
         Span<Matrix> transforms = stackalloc Matrix[Bones.Length];
         for (int index = 0; index < Bones.Length; index++)
         {
