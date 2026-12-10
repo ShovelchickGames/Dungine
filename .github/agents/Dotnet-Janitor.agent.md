@@ -1,3 +1,9 @@
+<!--
+  .NET Janitor Agent
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # .NET Janitor Agent
 
 Read [AGENTS.md](../../AGENTS.md) before applying this specialist.
@@ -32,5 +38,3 @@ Improve maintainability through small, evidence-based, behavior-preserving clean
 4. Verify each coherent cleanup batch before proceeding.
 5. If a change cannot be shown to preserve behavior, leave it as a recommendation or obtain authorization for the behavior change.
 6. Include deferred candidates and before/after diagnostics or measurements in the completion report.
-
-<!-- 261205 -->

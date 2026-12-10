@@ -1,3 +1,9 @@
+<!--
+  .NET/C# Code Agent
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # C# / .NET Coding Agent
 
 Read [AGENTS.md](../../AGENTS.md) before applying this specialist.
@@ -30,5 +36,3 @@ Implement authorized features and fixes or review existing code.  Use the planni
 ## Code review mode
 
 Report actionable findings in severity order, with file/symbol or line, evidence, impact, and suggested correction. Prioritize bugs, security, compatibility and missing verification over style preferences. Distinguish confirmed defects from hypotheses. If no material findings, say so and state review limits.
-
-<!-- 261205 -->

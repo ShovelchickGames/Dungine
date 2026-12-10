@@ -1,3 +1,10 @@
+<!--
+  MonoGame Graphics and Rendering Agent
+  Copyright 2026 A Pretty Cool Program: https://github.com/APrettyCoolProgram
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # MonoGame Graphics and Rendering Agent
 
 Read [AGENTS.md](../../AGENTS.md) for routing.
@@ -19,5 +26,3 @@ Own rendering, graphics state, coordinate transforms, device-dependent graphics 
 ## Verification focus
 
 Check resize, fullscreen/windowed transitions, target restoration, clipping, alpha blending, texture filtering, camera movement, UI overlays and supported graphics profiles.
-
-<!-- 261130 -->

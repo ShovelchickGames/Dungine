@@ -1,3 +1,9 @@
+<!--
+  .NET/C# Code Formatting Agent
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # C# / .NET Code Formatting Agent
 
 Read [AGENTS.md](../../AGENTS.md) before applying this specialist.
@@ -23,5 +29,3 @@ Respect encoding, BOM, newline style and final newline policy. Do not normalize 
 5. Run format verification.
 
 Report applicable formatting rules and skipped files.
-
-<!-- 261205 -->

@@ -1,3 +1,10 @@
+<!--
+  MonoGame Core Agent
+  Copyright 2026 A Pretty Cool Program: https://github.com/APrettyCoolProgram
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # MonoGame Core Agent
 
 Read [AGENTS.md](../../AGENTS.md) before applying this framework supplement.
@@ -24,5 +31,3 @@ Own MonoGame lifecycle, timing, game-state transitions, framework threading and 
 ## Review focus
 
 Trace startup, each update/draw phase, transition, suspension and shutdown. Identify frame-dependent behavior, duplicate dispatch, invalid device access, blocking operations and resource lifetime mismatches.
-
-<!-- 261130 -->

@@ -1,3 +1,10 @@
+<!--
+  MonoGame Gameplay and Systems Agent
+  Copyright 2026 A Pretty Cool Program: https://github.com/APrettyCoolProgram
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # MonoGame Gameplay and Systems Agent
 
 Read [AGENTS.md](../../AGENTS.md) for routing.
@@ -20,5 +27,3 @@ Own game-specific simulation, gameplay rules, entities, collision, animation, ti
 ## Verification focus
 
 Cover state transitions, rule invariants, collisions at edges/high speeds, animation completion, coordinate conversions, pause behavior, seeded scenarios, save/load round trips and invalid data.
-
-<!-- 261130 -->

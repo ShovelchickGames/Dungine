@@ -1,3 +1,10 @@
+<!--
+  MonoGame Testing, Debugging and Deployment Agent
+  Copyright 2026 A Pretty Cool Program: https://github.com/APrettyCoolProgram
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # MonoGame Testing, Debugging and Deployment Agent
 
 Read [AGENTS.md](../../AGENTS.md) for routing.
@@ -25,5 +32,3 @@ Own MonoGame-specific verification, diagnostics, frame profiling and platform pa
 - For compatible desktop SDK projects, `dotnet publish <project> -c Release -r <rid>` is a candidate, not a universal command; choose framework-dependent/self-contained mode and other options only under the project's policy. Verify native library and content inclusion. Treat trimming, AOT and single-file publishing as compatibility-sensitive, especially for native libraries and content readers; validate before enabling.
 - Check output from a clean or representative target environment, not merely the developer's build directory. Run the relevant subsystem smoke checks on packaged output, including startup, writable save/settings paths, pause/exit and runtime/native prerequisites. Respect platform-specific packaging, signing, licensing and store requirements; never claim certification or console support without evidence.
 - Report verification per target, distinguishing successful compilation, content build, package creation, installation and actual gameplay execution. Obtain explicit authorization before distribution, signing, publishing or release configuration changes.
-
-<!-- 261130 -->

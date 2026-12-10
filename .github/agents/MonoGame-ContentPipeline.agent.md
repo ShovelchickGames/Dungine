@@ -1,3 +1,10 @@
+<!--
+  MonoGame Content Pipeline Agent
+  Copyright 2026 A Pretty Cool Program: https://github.com/APrettyCoolProgram
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # MonoGame Content Pipeline Agent
 
 Read [AGENTS.md](../../AGENTS.md) for routing.
@@ -19,5 +26,3 @@ Own asset source organization, MonoGame Content Builder (MGCB), importers/proces
 ## Verification focus
 
 For MGCB checks, use the configured platform/profile and verify local command help. Inspect build diagnostics, emitted files and packaged assets. Exercise representative texture, font, sound, model and effect loads applicable to the project. Validate on a clean output directory when authorized and on a case-sensitive target where relevant.
-
-<!-- 261130 -->

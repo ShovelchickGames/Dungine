@@ -1,3 +1,9 @@
+<!--
+  C# XML Documentation Agent
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # C# XML Documentation Agent
 
 Read [AGENTS.md](../../AGENTS.md) before applying this specialist.

@@ -1,3 +1,10 @@
+<!--
+  MonoGame Input and Audio Agent
+  Copyright 2026 A Pretty Cool Program: https://github.com/APrettyCoolProgram
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # MonoGame Input and Audio Agent
 
 Read [AGENTS.md](../../AGENTS.md) for routing.
@@ -24,5 +31,3 @@ Own input sampling, action mapping, device handling, sound playback and audio st
 ## Verification focus
 
 Exercise press/hold/release, remapping, multiple updates per draw, disconnect/reconnect, focus loss, pointer transforms, UI capture, overlapping effects, loop cleanup, mute/volume and pause/resume. Use actual target devices for behaviors not represented by synthetic input.
-
-<!-- 261130 -->

@@ -1,3 +1,9 @@
+<!--
+  Shovelchick Games: Series Conventions
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # Series conventions
 
 Copied from *TheLight* (which copied it from *Queen of the Darkness*, *The Lich King*, *The Dragon* and *The Rogue*), because `AGENTS.md` here does not contain it. Update this file when a convention changes.

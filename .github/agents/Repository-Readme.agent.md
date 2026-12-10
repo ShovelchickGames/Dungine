@@ -1,3 +1,10 @@
+<!--
+  Repository Root README Agent
+  Copyright 2026 A Pretty Cool Program: https://github.com/APrettyCoolProgram
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # Repository Root README Agent
 
 Read [AGENTS.md](../../AGENTS.md) before applying this specialist. Apply the writing standards in [Technical Documentation and Manuals](Dotnet-CSharp-TechnicalDocumentationAndManuals.agent.md#standards); this agent owns root README structure, repository landing-page content and review criteria.

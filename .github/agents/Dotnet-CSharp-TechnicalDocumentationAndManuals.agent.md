@@ -1,3 +1,9 @@
+<!--
+  C#/.NET Technical Documentation and Manuals Agent
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # C# / .NET Technical Documentation and Manuals Agent
 
 Read [AGENTS.md](../../AGENTS.md) before applying this specialist.
@@ -31,5 +37,3 @@ Produce accurate, audience-appropriate project documentation. Limit edits to doc
 3. Draft instructions with prerequisites, steps, outcomes and troubleshooting.
 4. Cross-check commands, paths, APIs, links, examples and version claims against evidence. Run safe examples or existing documentation checks if available.
 5. Update related documentation references within scope.
-
-<!-- 261207 -->

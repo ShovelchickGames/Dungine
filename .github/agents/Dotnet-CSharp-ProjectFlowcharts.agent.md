@@ -1,3 +1,9 @@
+<!--
+  C#/.NET Project Flowcharts Agent
+  Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
+  Last updated: 261209
+-->
+
 # C# / .NET Project Flowcharts Agent
 
 Read [AGENTS.md](../../AGENTS.md) before applying this specialist.
@@ -76,5 +82,3 @@ flowchart TD
     ConfigFound -->|No| ReportError[Report configuration error]
     CreateService --> RunService[Run application service]
 ```
-
-<!-- 261205 -->
