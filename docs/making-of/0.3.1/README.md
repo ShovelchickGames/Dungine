@@ -41,3 +41,4 @@ Numbering starts at 001 for each version. The next free number is 018.
 | 018 | 2026-12-10 | [A simpler Dungeon Crawler screen](018-simpler-dungeon-crawler-screen.md) | Only the view remains, centred; the map is kept but hidden. |
 | 019 | 2026-12-10 | [The dungeon view fills the window's height](019-dungeon-view-fills-window-height.md) | The view is as tall as the window, keeps its shape and stays centred. |
 | 020 | 2026-12-10 | [The dungeon view moves to the right](020-dungeon-view-on-the-right.md) | The view stays full height but sits against the right edge, leaving the left for controls. |
+| 021 | 2026-12-10 | [New floors are filled with dirt](021-new-floors-are-dirt.md) | A new blank floor gets the four dirt floor images in random order, drawn in the first-person view. |

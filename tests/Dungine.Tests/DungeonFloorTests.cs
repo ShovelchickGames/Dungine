@@ -98,4 +98,36 @@ public class DungeonFloorTests
         DungeonPosition landing = none.Arrive(DungeonCell.UpStairs);
         Assert.Equal((none.Start.X, none.Start.Y), (landing.X, landing.Y));
     }
+
+    /// <summary>A new blank floor has dirt in every cell, in more than one style, and still loads as open floor.</summary>
+    [Fact]
+    public void ABlankFloorIsFilledWithDirt()
+    {
+        DungeonFloorFile blank = FloorLibrary.Blank(1, "Dirt", 16, 16);
+        DungeonFloor floor = blank.Validate("test");
+        var styles = new HashSet<int>();
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                Assert.Equal(DungeonCell.Floor, floor.CellAt(x, y));
+                Assert.InRange(floor.FloorStyleAt(x, y), 0, DungeonFloorFile.DirtStyleCount - 1);
+                styles.Add(floor.FloorStyleAt(x, y));
+            }
+        }
+
+        Assert.True(styles.Count > 1);
+    }
+
+    /// <summary>A plain open floor has no dirt style, and the floor survives being written and read again.</summary>
+    [Fact]
+    public void PlainFloorHasNoDirtStyle()
+    {
+        Assert.Equal(-1, Small("+#+#+", "#   #", "+#+#+").Validate("test").FloorStyleAt(0, 0));
+        DungeonFloorFile dirt = FloorLibrary.Blank(1, "Dirt", 3, 3);
+        var options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        Assert.Equal(dirt.Map, System.Text.Json.JsonSerializer.Deserialize<DungeonFloorFile>(dirt.ToJson(), options)!.Map);
+    }
 }
