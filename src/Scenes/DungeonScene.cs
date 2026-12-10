@@ -67,7 +67,10 @@ internal sealed class DungeonScene : IScene
     private readonly Texture2D? _zombieHand;
     private SideSettings? _emergingOpponent;
     private float _emergenceTime;
-    private const float EmergenceSeconds = 1.65f;
+    private EmergingHand[] _emergingHands = [];
+    private const float EmergenceSeconds = 1.9f;
+
+    private readonly record struct EmergingHand(float Across, float Depth, float Delay, float Height, bool Mirrored);
     private (int Floor, DungeonPosition From) _fightStart;
     // The combat squares won on each floor, which do not fight again while the party stays in the dungeon.
     private readonly Dictionary<int, HashSet<DungeonPoint>> _beaten = [];
@@ -314,6 +317,7 @@ internal sealed class DungeonScene : IScene
             {
                 OpenFight(opponent);
                 _emergingOpponent = null;
+                _emergingHands = [];
             }
             return this;
         }
@@ -396,6 +400,7 @@ internal sealed class DungeonScene : IScene
         if (_zombieHand is not null && opponent.Character == $"{settings.MobsFolder}/Zombies/Zombies.json")
         {
             _emergenceTime = 0;
+            _emergingHands = GenerateEmergingHands(Random.Shared);
             _emergingOpponent = opponent;
             return;
         }
@@ -582,6 +587,28 @@ internal sealed class DungeonScene : IScene
         return t * t * (3 - 2 * t);
     }
 
+    private static EmergingHand[] GenerateEmergingHands(Random random)
+    {
+        var hands = new EmergingHand[random.Next(3, 6)];
+        int[] order = Enumerable.Range(0, hands.Length).ToArray();
+        random.Shuffle(order);
+        for (int index = 0; index < hands.Length; index++)
+        {
+            // Give every hand its own horizontal space, then stagger the order in which they break through.
+            float across = MathHelper.Lerp(-0.28f, 0.28f, index / (float)(hands.Length - 1));
+            hands[index] = new EmergingHand(
+                across + (random.NextSingle() - 0.5f) * 0.045f,
+                0.84f + random.NextSingle() * 0.15f,
+                0.34f + order[index] * 0.12f + random.NextSingle() * 0.045f,
+                0.17f + random.NextSingle() * 0.065f,
+                random.Next(2) == 0);
+        }
+
+        // Nearer hands and dirt overlap farther ones.
+        Array.Sort(hands, (first, second) => second.Depth.CompareTo(first.Depth));
+        return hands;
+    }
+
     private void DrawZombieEmergence(Rectangle area, Texture2D hand, float lookDown)
     {
         Rectangle clip = Rectangle.Intersect(area, _device.Viewport.Bounds);
@@ -594,49 +621,61 @@ internal sealed class DungeonScene : IScene
 
         float light = _floor.LightAt(_position.X + 0.5f, _position.Y + 0.5f);
         Color handColor = Lit(new Color(188, 179, 159), light);
-        DrawRisingHand(0.12f, 0.95f, 0.52f, 0.19f, SpriteEffects.FlipHorizontally);
-        DrawRisingHand(-0.13f, 0.86f, 0.34f, 0.24f, SpriteEffects.None);
+        foreach (EmergingHand rising in _emergingHands)
+            DrawRisingHand(rising);
         _sprites.End();
 
-        void DrawRisingHand(float across, float depthRatio, float delay, float height, SpriteEffects effects)
+        void DrawRisingHand(EmergingHand rising)
         {
-            float time = _emergenceTime - delay;
+            float time = _emergenceTime - rising.Delay;
             if (time <= 0)
                 return;
 
-            // Both contacts sit on the floor just inside the far edge of the current cell.
-            float pixelsPerCell = area.Height / depthRatio;
-            var contact = new Vector2(area.Center.X + across * pixelsPerCell, area.Center.Y + 0.5f * pixelsPerCell - lookDown);
-            float pixelHeight = height * pixelsPerCell;
-            float progress = SmoothStep(time / 0.75f);
+            // The contacts sit on the floor just inside the far edge of the current cell.
+            float pixelsPerCell = area.Height / rising.Depth;
+            var contact = new Vector2(area.Center.X + rising.Across * pixelsPerCell,
+                area.Center.Y + 0.5f * pixelsPerCell - lookDown);
+            float pixelHeight = rising.Height * pixelsPerCell;
+            float progress = SmoothStep(time / 0.72f);
             float tremor = MathF.Sin(time * 20) * (1 - progress) * pixelHeight * 0.045f;
-            int visibleTexels = Math.Clamp((int)(hand.Height * progress), 0, hand.Height);
-            int shadowWidth = Math.Max(1, (int)(pixelHeight * 0.54f));
-            int shadowHeight = Math.Max(1, shadowWidth / 5);
-            _rounded.Fill(_sprites, new Rectangle((int)contact.X - shadowWidth / 2, (int)contact.Y - shadowHeight / 2,
-                shadowWidth, shadowHeight), shadowHeight / 2, new Color(18, 11, 7) * (0.65f * Math.Min(1, time * 12)));
+            int visibleTexels = (int)(hand.Height * progress);
+
+            // The opening widens as the wrist rises. Its darker center stays visible between the banks of soil.
+            float loosen = SmoothStep(time / 0.17f);
+            float opening = (0.12f * loosen + 0.38f * progress) * pixelHeight;
+            DrawSoil(contact, opening, opening * 0.27f, new Color(32, 22, 15) * (0.9f * loosen));
 
             if (visibleTexels > 0)
             {
                 var exposed = new Rectangle(0, 0, hand.Width, visibleTexels);
                 _sprites.Draw(hand, contact + new Vector2(tremor, 0), exposed, handColor, 0,
-                    new Vector2(hand.Width / 2f, visibleTexels), pixelHeight / hand.Height, effects, 0);
+                    new Vector2(hand.Width / 2f, visibleTexels), pixelHeight / hand.Height,
+                    rising.Mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
             }
 
-            // Dirt clods arc away from the wrist and fade as they settle.
+            // Each clod travels from the opening into a low bank. The banks remain as the loose dirt settles.
             for (int clod = 0; clod < 12; clod++)
             {
-                float age = (time - clod * 0.014f) / 0.48f;
-                if (age is < 0 or >= 1)
+                float age = Math.Clamp((time - clod * 0.017f) / 0.48f, 0, 1);
+                if (age <= 0)
                     continue;
 
-                float spread = ((clod * 7 % 13) - 6) / 6f;
-                float lift = (0.38f - clod % 4 * 0.07f) * 4 * age * (1 - age);
-                int size = Math.Max(1, (int)(pixelHeight * (0.018f + clod % 3 * 0.009f)));
-                var bounds = new Rectangle((int)(contact.X + spread * pixelHeight * (0.08f + 0.65f * age)),
-                    (int)(contact.Y - lift * pixelHeight), size, size);
-                _rounded.Fill(_sprites, bounds, size / 3, Lit(new Color(119, 86, 59), light) * (1 - age));
+                int side = clod % 2 == 0 ? -1 : 1;
+                float spread = (0.24f + (clod * 7 % 11) * 0.033f) * SmoothStep(age);
+                float lift = (0.09f + clod % 3 * 0.028f) * 4 * age * (1 - age);
+                float bank = (0.035f + clod % 4 * 0.025f) * age;
+                float size = pixelHeight * (0.12f + clod % 5 * 0.027f);
+                var place = contact + new Vector2(side * (spread * pixelHeight + opening * 0.22f),
+                    (bank - lift) * pixelHeight);
+                Color soil = Lit(Color.Lerp(new Color(67, 45, 31), new Color(128, 91, 60), clod % 5 / 4f), light);
+                DrawSoil(place, size, size * MathHelper.Lerp(0.66f, 0.35f, age), soil * Math.Min(1, age * 9));
             }
+        }
+
+        void DrawSoil(Vector2 center, float width, float height, Color color)
+        {
+            int w = Math.Max(1, (int)width), h = Math.Max(1, (int)height);
+            _rounded.Fill(_sprites, new Rectangle((int)center.X - w / 2, (int)center.Y - h / 2, w, h), h / 2, color);
         }
     }
 

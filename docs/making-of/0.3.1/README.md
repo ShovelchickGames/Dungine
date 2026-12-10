@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 025.
+Numbering starts at 001 for each version. The next free number is 026.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -45,3 +45,4 @@ Numbering starts at 001 for each version. The next free number is 025.
 | 022 | 2026-12-10 | [Floors in a format that can grow](022-floors-in-a-format-that-can-grow.md) | Floors become version 2: a registry of tiles and objects, per-cell floors, ceilings and walls, and any number of objects; old files are converted. |
 | 023 | 2026-12-09 | [Zombies emerge from the dirt](023-zombies-emerge.md) | Two hands rise from the ground before the card battle. |
 | 024 | 2026-12-09 | [Smooth rock overhead](024-smooth-rock-ceilings.md) | New floors save and draw one of four seamless ceiling textures per cell. |
+| 025 | 2026-12-09 | [Zombies push through the dirt](025-procedural-zombie-emergence.md) | Three to five staggered hands push soil into banks as they emerge. |
