@@ -118,14 +118,14 @@ internal sealed class DungeonScene : IScene
         // The floors are the source's own where there is a source, as in the editor.
         data.KeepInSource(Path.GetDirectoryName(_settings.Floor)!);
         FloorLibrary.EnsureFirst(data, _settings.Floor, _settings.BlankFloor);
-        _floor = data.Load<DungeonFloorFile>(_settings.Floor).Validate(_settings.Floor, _limits);
+        _floor = data.LoadDungeonFloor(_settings.Floor, _limits);
         if (resume is { } back)
         {
             string folder = Path.GetDirectoryName(_settings.Floor)!.Replace('\\', '/');
             string file = $"{folder}/{FloorLibrary.FileName(back.Floor)}";
             // The floor may have been removed in the editor; then the party starts where the settings say.
             if (File.Exists(data.AssetPath(file)))
-                _floor = data.Load<DungeonFloorFile>(file).Validate(file, _limits);
+                _floor = data.LoadDungeonFloor(file, _limits);
             else
                 resume = null;
         }
@@ -437,7 +437,7 @@ internal sealed class DungeonScene : IScene
             return;
         }
 
-        _floor = _data.Load<DungeonFloorFile>(file).Validate(file, _limits);
+        _floor = _data.LoadDungeonFloor(file, _limits);
         PrepareSigns();
         _floorNumber = _floor.Number;
         _position = _floor.Arrive(down ? DungeonCell.UpStairs : DungeonCell.DownStairs);

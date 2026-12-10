@@ -272,10 +272,10 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: the view needs a size above 0 and a \"depth\" from 1 to 8.");
         if (View.NearDistance is <= 0 or > 1 || View.SideShadeFraction is < 0 or > 1)
             throw new InvalidDataException($"{file}: \"nearDistance\" must be above 0 and at most 1, and \"sideShadeFraction\" from 0 to 1.");
-        if (View.StoneVariants is { } variants && (variants.Length != DungeonFloorFile.WallStyleCount - 1
+        if (View.StoneVariants is { } variants && (variants.Length != FloorDocument.WallStyleCount - 1
             || variants.Any(string.IsNullOrWhiteSpace)))
             throw new InvalidDataException($"{file}: stoneVariants must name three wall images in B, C, D order.");
-        if (View.DirtFloorTextures is { } dirt && (dirt.Length != DungeonFloorFile.DirtStyleCount || dirt.Any(string.IsNullOrWhiteSpace)))
+        if (View.DirtFloorTextures is { } dirt && (dirt.Length != FloorDocument.DirtStyleCount || dirt.Any(string.IsNullOrWhiteSpace)))
             throw new InvalidDataException($"{file}: dirtFloorTextures must name four floor images in A, B, C, D order.");
         if (string.IsNullOrWhiteSpace(View.StoneTexture))
             throw new InvalidDataException($"{file}: \"stoneTexture\" must name the wall image.");

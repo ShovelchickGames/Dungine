@@ -1,7 +1,5 @@
-// 261208_code
-// 261208_documentation
-
-using Dungine.Data;
+// 261210_code
+// 261210_documentation
 
 namespace Dungine.Rules;
 
@@ -67,349 +65,69 @@ internal enum DungeonEdge
 /// <param name="Y">The row, counted from 0 at the top.</param>
 internal readonly record struct DungeonPoint(int X, int Y);
 
-/// <summary>A teleporter: two cells of the same floor that send the party to each other.</summary>
-/// <param name="From">One end of the teleporter.</param>
-/// <param name="To">The other end; the party entering either end arrives in the other.</param>
-internal sealed record DungeonWarp(DungeonPoint From, DungeonPoint To);
-
-/// <summary>
-/// A dungeon floor file, such as AppData/DungeonCrawler/DungeonMap/Floor01.json. A floor draws its walls between cells, unlike
-/// the simple maps in the older simple maps, where a wall is a cell.
-/// </summary>
-/// <param name="Floor">The floor's number, from 1.</param>
-/// <param name="Name">The floor's name, shown beside the view.</param>
-/// <param name="EntryMessage">The first line of the message log when the party arrives.</param>
-/// <param name="Start">Where the party starts.</param>
-/// <param name="Width">The number of cells across.</param>
-/// <param name="Height">The number of cells down.</param>
-/// <param name="Map">
-/// The floor from the top down, drawn at twice the cells' size plus one, so there are <c>2 * Height + 1</c> rows of
-/// <c>2 * Width + 1</c> characters. The cell in column <c>x</c> and row <c>y</c> is at character <c>2 * x + 1</c> of row
-/// <c>2 * y + 1</c>. The characters between cells are the edges: character <c>2 * x</c> of that row is the edge to the cell's
-/// west, and character <c>2 * x + 1</c> of row <c>2 * y</c> the edge to its north. The characters at the corners, where
-/// both are even, are <c>+</c>.
-/// </param>
-/// <param name="Warps">The cells that send the party to another cell. Optional.</param>
-/// <param name="Hidden">The doors in <paramref name="Map"/> that stay hidden until found. Optional.</param>
-/// <param name="Notes">What is set on cells besides their kind: seals, messages, comments, keys, turn directions, combat and events. Optional.</param>
-internal sealed record DungeonFloorFile(
-    int Floor, string Name, string EntryMessage, DungeonStart Start, int Width, int Height, string[] Map,
-    DungeonWarp[]? Warps = null, DungeonEdgeMark[]? Hidden = null, DungeonCellNotes[]? Notes = null)
-{
-    /// <summary>Assigns textures to unstyled wall edges while preserving existing choices.</summary>
-    /// <returns>The floor with each wall encoded as A, B, C or D.</returns>
-    public DungeonFloorFile WithWallStyles()
-    {
-        string[] map = (string[])Map.Clone();
-        for (int row = 0; row < map.Length; row++)
-        {
-            char[]? styled = null;
-            // Odd columns on even rows and even columns on odd rows are shared edges.
-            for (int column = 1 - row % 2; column < map[row].Length; column += 2)
-            {
-                if (map[row][column] != '#')
-                    continue;
-
-                styled ??= map[row].ToCharArray();
-                styled[column] = (char)('A' + Random.Shared.Next(WallStyleCount));
-            }
-            if (styled is not null)
-                map[row] = new string(styled);
-        }
-
-        return this with { Map = map };
-    }
-
-    /// <summary>The size of the wall texture set.</summary>
-    internal const int WallStyleCount = 4;
-
-    /// <summary>Writes the floor as the text of a floor file, laid out like the shipped files, with a newline at the end.</summary>
-    /// <returns>The file's text, which loads back as this floor.</returns>
-    public string ToJson()
-    {
-        var text = new System.Text.StringBuilder("{\n");
-        text.Append($"  \"floor\": {Floor},\n  \"name\": {Quote(Name)},\n  \"entryMessage\": {Quote(EntryMessage)},\n");
-        string entrance = string.Concat(new[]
-        {
-            (Start.AllowExit, "allowExit"), (Start.ExitSign, "exitSign"), (Start.ExitSignLit, "exitSignLit"), (Start.ExitSignSwing, "exitSignSwing"),
-        }.Where(setting => setting.Item1).Select(setting => $", \"{setting.Item2}\": true"));
-        text.Append($"  \"start\": {{ \"x\": {Start.X}, \"y\": {Start.Y}, \"facing\": \"{Start.Facing}\"{entrance} }},\n");
-        text.Append($"  \"width\": {Width},\n  \"height\": {Height},\n  \"map\": [\n");
-        text.Append(string.Join(",\n", Map.Select(row => "    " + Quote(row))));
-        text.Append("\n  ]");
-        if (Hidden is { Length: > 0 })
-        {
-            text.Append(",\n  \"hidden\": [\n");
-            text.Append(string.Join(",\n", Hidden.Select(mark =>
-                $"    {{ \"x\": {mark.X}, \"y\": {mark.Y}, \"side\": \"{mark.Side}\" }}")));
-            text.Append("\n  ]");
-        }
-
-        if (Notes is { Length: > 0 })
-        {
-            text.Append(",\n  \"notes\": [\n");
-            text.Append(string.Join(",\n", Notes.Select(NoteJson)));
-            text.Append("\n  ]");
-        }
-
-        if (Warps is { Length: > 0 })
-        {
-            text.Append(",\n  \"warps\": [\n");
-            text.Append(string.Join(",\n", Warps.Select(warp =>
-                $"    {{ \"from\": {{ \"x\": {warp.From.X}, \"y\": {warp.From.Y} }}, \"to\": {{ \"x\": {warp.To.X}, \"y\": {warp.To.Y} }} }}")));
-            text.Append("\n  ]");
-        }
-
-        return text.Append("\n}\n").ToString();
-    }
-
-    // One note on one line, with only the things that are set.
-    private static string NoteJson(DungeonCellNotes note)
-    {
-        var parts = new List<string> { $"\"x\": {note.X}", $"\"y\": {note.Y}" };
-        if (note.MagicSeal)
-            parts.Add("\"magicSeal\": true");
-        if (note.Message is not null)
-            parts.Add($"\"message\": {Quote(note.Message)}");
-        if (note.Comment is not null)
-            parts.Add($"\"comment\": {Quote(note.Comment)}");
-        if (note.KeyDoor is { } door)
-            parts.Add($"\"keyDoor\": {{ \"x\": {door.X}, \"y\": {door.Y}, \"side\": \"{door.Side}\" }}");
-        if (note.Rotator is not null)
-            parts.Add($"\"rotator\": {Quote(note.Rotator)}");
-        if (note.Combat is not null)
-            parts.Add($"\"combat\": {Quote(note.Combat)}");
-        if (note.SpecialEvent)
-            parts.Add("\"specialEvent\": true");
-        if (note.Torches is { Length: > 0 })
-            parts.Add($"\"torches\": {Quote(note.Torches)}");
-        return $"    {{ {string.Join(", ", parts)} }}";
-    }
-
-    // The map's + and < > characters must stay as they are, so the relaxed encoder is used.
-    private static string Quote(string value) => System.Text.Json.JsonSerializer.Serialize(
-        value, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
-
-    /// <summary>The character at a corner of four cells.</summary>
-    public const char Corner = '+';
-
-    /// <summary>The characters for each kind of cell.</summary>
-    internal static readonly IReadOnlyDictionary<char, DungeonCell> Cells = new Dictionary<char, DungeonCell>
-    {
-        [' '] = DungeonCell.Floor, ['#'] = DungeonCell.Rock, ['~'] = DungeonCell.DarkFloor,
-        ['D'] = DungeonCell.DownStairs, ['U'] = DungeonCell.UpStairs,
-        ['K'] = DungeonCell.Key, ['P'] = DungeonCell.Pit, ['T'] = DungeonCell.TurnTable, ['S'] = DungeonCell.Shoot,
-        ['C'] = DungeonCell.Chest, ['X'] = DungeonCell.Exit,
-        // An open floor drawn as compacted dirt; a to d pick DirtFloor_A to DirtFloor_D.
-        ['a'] = DungeonCell.Floor, ['b'] = DungeonCell.Floor, ['c'] = DungeonCell.Floor, ['d'] = DungeonCell.Floor,
-    };
-
-    /// <summary>The size of the dirt floor texture set.</summary>
-    internal const int DirtStyleCount = 4;
-
-    /// <summary>Says whether a cell character is an open floor drawn as dirt.</summary>
-    /// <param name="cell">The character of a cell in the map.</param>
-    /// <returns><see langword="true"/> for a to d.</returns>
-    internal static bool IsDirt(char cell) => cell is >= 'a' and <= 'd';
-
-    /// <summary>The character of a randomly chosen dirt floor cell.</summary>
-    /// <returns>One of a to d.</returns>
-    internal static char RandomDirt() => (char)('a' + Random.Shared.Next(DirtStyleCount));
-
-    /// <summary>Fills every plain open floor cell with a randomly chosen dirt texture, leaving every other cell as it is.</summary>
-    /// <returns>The floor with its open cells drawn as dirt.</returns>
-    public DungeonFloorFile WithDirtFloor()
-    {
-        string[] map = (string[])Map.Clone();
-        for (int row = 1; row < map.Length; row += 2)
-        {
-            char[] line = map[row].ToCharArray();
-            for (int column = 1; column < line.Length; column += 2)
-                if (line[column] == ' ')
-                    line[column] = RandomDirt();
-            map[row] = new string(line);
-        }
-
-        return this with { Map = map };
-    }
-
-    /// <summary>The characters for each kind of edge.</summary>
-    internal static readonly IReadOnlyDictionary<char, DungeonEdge> Edges = new Dictionary<char, DungeonEdge>
-    {
-        ['A'] = DungeonEdge.Wall, ['B'] = DungeonEdge.Wall, ['C'] = DungeonEdge.Wall, ['D'] = DungeonEdge.Wall,
-        [' '] = DungeonEdge.Open, ['#'] = DungeonEdge.Wall, [(char)DungeonDoorStyle.Arched] = DungeonEdge.Door,
-        [(char)DungeonDoorStyle.Oak] = DungeonEdge.Door, [(char)DungeonDoorStyle.Steel] = DungeonEdge.Door,
-        ['^'] = DungeonEdge.OneWayNorth, ['>'] = DungeonEdge.OneWayEast,
-        ['v'] = DungeonEdge.OneWaySouth, ['<'] = DungeonEdge.OneWayWest,
-    };
-
-    /// <summary>Checks the floor and reads it.</summary>
-    /// <param name="file">The file named in an error.</param>
-    /// <param name="limits">The most cells across or down and the highest floor number; <see langword="null"/> for no limit.</param>
-    /// <returns>The floor.</returns>
-    /// <exception cref="InvalidDataException">
-    /// The size or the map's shape is wrong, a character is not one the format knows, a corner is not <c>+</c>, the
-    /// floor's outer edge is open, an edge beside a rock cell is not a wall, the start is in rock, or a warp does not join two cells.
-    /// </exception>
-    public DungeonFloor Validate(string file, DungeonLimits? limits = null)
-    {
-        if (Floor < 1 || string.IsNullOrWhiteSpace(Name))
-            throw new InvalidDataException($"{file}: a floor needs a \"floor\" number from 1 and a \"name\".");
-        if (Floor > limits?.MaxFloorNumber)
-            throw new InvalidDataException($"{file}: the floor is number {Floor}; the highest is {limits.MaxFloorNumber}.");
-        if (Width < 1 || Height < 1)
-            throw new InvalidDataException($"{file}: \"width\" and \"height\" must be at least 1.");
-        if (Width > limits?.MaxFloorSize || Height > limits?.MaxFloorSize)
-            throw new InvalidDataException($"{file}: the floor is {Width} by {Height} cells; the most is {limits.MaxFloorSize} by {limits.MaxFloorSize}.");
-        if (Map.Length != 2 * Height + 1)
-            throw new InvalidDataException($"{file}: \"map\" has {Map.Length} rows; a floor {Height} cells high needs {2 * Height + 1}.");
-
-        for (int row = 0; row < Map.Length; row++)
-        {
-            if (Map[row].Length != 2 * Width + 1)
-                throw new InvalidDataException($"{file}: map row {row} is {Map[row].Length} characters long; a floor {Width} cells wide needs {2 * Width + 1}.");
-            for (int column = 0; column < Map[row].Length; column++)
-                CheckCharacter(file, row, column);
-        }
-
-        var floor = new DungeonFloor(this);
-        CheckRock(file, floor);
-        if (floor.CellAt(Start.X, Start.Y) == DungeonCell.Rock)
-            throw new InvalidDataException($"{file}: \"start\" ({Start.X}, {Start.Y}) is not on the floor, or is solid rock.");
-        foreach (DungeonWarp warp in Warps ?? [])
-        {
-            if (warp.From == warp.To)
-                throw new InvalidDataException($"{file}: a warp joins ({warp.From.X}, {warp.From.Y}) to itself.");
-            foreach (DungeonPoint end in new[] { warp.From, warp.To })
-            {
-                if (end.X < 0 || end.Y < 0 || end.X >= Width || end.Y >= Height)
-                    throw new InvalidDataException($"{file}: a warp names ({end.X}, {end.Y}), which is off the floor.");
-                if (floor.CellAt(end.X, end.Y) == DungeonCell.Rock)
-                    throw new InvalidDataException($"{file}: a warp names ({end.X}, {end.Y}), which is solid rock.");
-            }
-        }
-
-        foreach (DungeonCellNotes note in Notes ?? [])
-        {
-            if (note.X < 0 || note.Y < 0 || note.X >= Width || note.Y >= Height)
-                throw new InvalidDataException($"{file}: a note names ({note.X}, {note.Y}), which is off the floor.");
-            if (note.KeyDoor is { } keyDoor)
-                CheckKeyDoor(file, note, keyDoor);
-            if (note.Rotator is not (null or "CW" or "CCW"))
-                throw new InvalidDataException($"{file}: the note at ({note.X}, {note.Y}) has rotator \"{note.Rotator}\"; it must be \"CW\" or \"CCW\".");
-            if (note.Torches is not null && (note.Torches.Any(letter => !"NESW".Contains(letter)) || note.Torches.Distinct().Count() != note.Torches.Length))
-                throw new InvalidDataException($"{file}: the note at ({note.X}, {note.Y}) has torches \"{note.Torches}\"; it may hold each of N, E, S and W once.");
-        }
-
-        foreach (DungeonEdgeMark mark in Hidden ?? [])
-            CheckHidden(file, mark);
-
-        return floor;
-    }
-
-    private void CheckKeyDoor(string file, DungeonCellNotes note, DungeonEdgeMark door)
-    {
-        if (Cells.GetValueOrDefault(Map[2 * note.Y + 1][2 * note.X + 1]) != DungeonCell.Key)
-            throw new InvalidDataException($"{file}: the note at ({note.X}, {note.Y}) has a keyDoor, but the cell is not a key.");
-
-        bool north = door.Side == Facing.North;
-        if (!north && door.Side != Facing.West)
-            throw new InvalidDataException($"{file}: the keyDoor at ({note.X}, {note.Y}) has side {door.Side}; it must be North or West.");
-        if (door.X < 0 || door.Y < 0 || door.X > Width - (north ? 1 : 0) || door.Y > Height - (north ? 0 : 1))
-            throw new InvalidDataException($"{file}: the keyDoor at ({note.X}, {note.Y}) is off the floor.");
-
-        char edge = north ? Map[2 * door.Y][2 * door.X + 1] : Map[2 * door.Y + 1][2 * door.X];
-        if (Edges[edge] is DungeonEdge.Open or DungeonEdge.Wall)
-            throw new InvalidDataException($"{file}: the keyDoor at ({note.X}, {note.Y}) names ({door.X}, {door.Y}), {door.Side} side, which is not a door in \"map\".");
-    }
-
-    private void CheckHidden(string file, DungeonEdgeMark mark)
-    {
-        bool north = mark.Side == Facing.North;
-        if (!north && mark.Side != Facing.West)
-            throw new InvalidDataException($"{file}: a hidden door at ({mark.X}, {mark.Y}) has side {mark.Side}; it must be North or West.");
-        if (mark.X < 0 || mark.Y < 0 || mark.X > Width - (north ? 1 : 0) || mark.Y > Height - (north ? 0 : 1))
-            throw new InvalidDataException($"{file}: a hidden door at ({mark.X}, {mark.Y}) is off the floor.");
-
-        char edge = north ? Map[2 * mark.Y][2 * mark.X + 1] : Map[2 * mark.Y + 1][2 * mark.X];
-        if (Edges[edge] is DungeonEdge.Open or DungeonEdge.Wall)
-            throw new InvalidDataException($"{file}: the hidden door at ({mark.X}, {mark.Y}), {mark.Side} side, is not a door in \"map\".");
-    }
-
-    private void CheckCharacter(string file, int row, int column)
-    {
-        char c = Map[row][column];
-        bool cell = row % 2 == 1 && column % 2 == 1;
-        bool corner = row % 2 == 0 && column % 2 == 0;
-        bool known = corner ? c == Corner : cell ? Cells.ContainsKey(c) : Edges.ContainsKey(c);
-        if (!known)
-        {
-            string kind = corner ? $"a corner, which must be '{Corner}'" : cell ? "a cell" : "an edge";
-            throw new InvalidDataException($"{file}: map row {row}, character {column} holds '{c}', which is not {kind}.");
-        }
-
-        bool outer = row == 0 || column == 0 || row == Map.Length - 1 || column == Map[row].Length - 1;
-        if (outer && !corner && !cell && c == ' ')
-            throw new InvalidDataException($"{file}: map row {row}, character {column} leaves the floor's outer edge open.");
-    }
-
-    private void CheckRock(string file, DungeonFloor floor)
-    {
-        for (int y = 0; y < Height; y++)
-        {
-            for (int x = 0; x < Width; x++)
-            {
-                if (floor.CellAt(x, y) != DungeonCell.Rock)
-                    continue;
-                foreach (Facing side in Enum.GetValues<Facing>())
-                {
-                    if (floor.EdgeToward(x, y, side) != DungeonEdge.Wall)
-                        throw new InvalidDataException($"{file}: the {side} edge of the rock at ({x}, {y}) must be a wall.");
-                }
-            }
-        }
-    }
-}
-
 /// <summary>The cells and edges of a dungeon floor.</summary>
 internal sealed class DungeonFloor
 {
-    private readonly string[] _map;
+    private readonly FloorTile[] _cells;
+    private readonly string?[]? _ceilings;
+    private readonly FloorTile[] _edges;
+    private readonly int _edgeWidth;
     private readonly DungeonWarp[] _warps;
+    private readonly FloorObject[] _objects;
+    private readonly Dictionary<(int X, int Y), List<FloorObject>> _objectsByCell = [];
     private readonly Dictionary<DungeonPoint, HangingExitSign> _exitSigns = [];
-    private readonly Dictionary<(int X, int Y), string> _messages;
-    private readonly Dictionary<(int X, int Y), string> _torches;
-    private readonly Dictionary<(int X, int Y), string> _combats;
+    private readonly Dictionary<(int X, int Y), string> _messages = [];
+    private readonly Dictionary<(int X, int Y), string> _torches = [];
+    private readonly Dictionary<(int X, int Y), string> _combats = [];
     private readonly Dictionary<DungeonEdgeMark, List<DungeonPoint>> _locks = [];
 
-    /// <summary>Reads a floor whose file has been checked.</summary>
+    /// <summary>Reads a floor whose file has been checked: every id in it names a tile of the registry.</summary>
     /// <param name="file">The checked file.</param>
-    internal DungeonFloor(DungeonFloorFile file)
+    /// <param name="registry">The registry that says what the file's ids do.</param>
+    internal DungeonFloor(FloorDocument file, FloorRegistry registry)
     {
-        _map = file.Map;
-        _warps = file.Warps ?? [];
-        _messages = (file.Notes ?? []).Where(note => note.Message is not null)
-            .ToDictionary(note => (note.X, note.Y), note => note.Message!);
-        _torches = (file.Notes ?? []).Where(note => !string.IsNullOrEmpty(note.Torches))
-            .ToDictionary(note => (note.X, note.Y), note => note.Torches!);
-        _combats = (file.Notes ?? []).Where(note => !string.IsNullOrWhiteSpace(note.Combat))
-            .ToDictionary(note => (note.X, note.Y), note => note.Combat!);
-        foreach (DungeonCellNotes note in file.Notes ?? [])
-        {
-            if (note.KeyDoor is { } door)
-            {
-                if (!_locks.TryGetValue(door, out List<DungeonPoint>? keys))
-                    _locks[door] = keys = [];
-                keys.Add(new DungeonPoint(note.X, note.Y));
-            }
-        }
-
         Number = file.Floor;
         Name = file.Name;
         EntryMessage = file.EntryMessage;
         Start = file.Start;
         Width = file.Width;
         Height = file.Height;
+        _edgeWidth = 2 * Width + 1;
+        _cells = [.. file.Layers.Floor.SelectMany(row => row.Select(character => registry.Tile(file.Legend.Floor[character])))];
+        _ceilings = file.Layers.Ceiling?.SelectMany(row => row.Select(character => (string?)file.Legend.Ceiling[character])).ToArray();
+        _edges = [.. file.Layers.Edges.SelectMany((row, y) => row.Select((character, x) =>
+            (x + y) % 2 == 1 ? registry.Tile(file.Legend.Edges[character]) : registry.Tile(FloorRegistry.OpenEdgeId)))];
+        _objects = file.Objects;
+        var warps = new List<DungeonWarp>();
+        var torches = new Dictionary<(int X, int Y), List<char>>();
+        foreach (FloorObject item in _objects)
+        {
+            (int X, int Y) cell = (item.X, item.Y);
+            if (!_objectsByCell.TryGetValue(cell, out List<FloorObject>? here))
+                _objectsByCell[cell] = here = [];
+            here.Add(item);
+            switch (item.Id)
+            {
+                case "message": _messages[cell] = item.Get<string>("text") ?? ""; break;
+                case "combat" when !string.IsNullOrWhiteSpace(item.Get<string>("mob")): _combats[cell] = item.Get<string>("mob")!; break;
+                case "torch" when item.Side is { } side:
+                    if (!torches.TryGetValue(cell, out List<char>? sides))
+                        torches[cell] = sides = [];
+                    sides.Add(FloorOptions.Letter(side));
+                    break;
+                case "warp" when item.Get<DungeonPoint?>("to") is { } to: warps.Add(new DungeonWarp(item.Cell, to)); break;
+                case "key" when item.Get<DungeonEdgeMark?>("opens") is { } door:
+                    if (!_locks.TryGetValue(door, out List<DungeonPoint>? keys))
+                        _locks[door] = keys = [];
+                    keys.Add(item.Cell);
+                    break;
+            }
+        }
+
+        _warps = [.. warps];
+        foreach (((int X, int Y) cell, List<char> sides) in torches)
+            _torches[cell] = new string([.. "NESW".Where(sides.Contains)]);
+
         for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
                 if (CellAt(x, y) == DungeonCell.Exit)
@@ -446,60 +164,64 @@ internal sealed class DungeonFloor
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <returns>The cell, or <see cref="DungeonCell.Rock"/> outside the floor.</returns>
-    public DungeonCell CellAt(int x, int y) => InFloor(x, y)
-        ? DungeonFloorFile.Cells[_map[2 * y + 1][2 * x + 1]] : DungeonCell.Rock;
+    public DungeonCell CellAt(int x, int y) => InFloor(x, y) ? _cells[y * Width + x].Cell : DungeonCell.Rock;
+
+    /// <summary>Gives the id of the registry tile a cell's floor is made of.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The id, such as <c>floor.dirt.a</c>, or <see langword="null"/> outside the floor.</returns>
+    public string? FloorIdAt(int x, int y) => InFloor(x, y) ? _cells[y * Width + x].Id : null;
+
+    /// <summary>Gives the id of the registry tile a cell's ceiling is made of.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The id, such as <c>ceiling.stone</c>, or <see langword="null"/> outside the floor or on a floor with no ceiling layer.</returns>
+    public string? CeilingIdAt(int x, int y) => InFloor(x, y) ? _ceilings?[y * Width + x] : null;
+
+    /// <summary>Lists the objects on a cell and on its sides, in the order the file keeps them.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The objects; none if the cell has none or is outside the floor.</returns>
+    public IReadOnlyList<FloorObject> ObjectsAt(int x, int y) => _objectsByCell.TryGetValue((x, y), out List<FloorObject>? here) ? here : [];
+
+    /// <summary>Every object on the floor, in the order the file keeps them.</summary>
+    public IReadOnlyList<FloorObject> Objects => _objects;
 
     /// <summary>Tells what lies between a cell and its neighbour on one side.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <param name="side">The side of the cell.</param>
     /// <returns>The edge, or <see cref="DungeonEdge.Wall"/> if the cell is outside the floor.</returns>
-    public DungeonEdge EdgeToward(int x, int y, Facing side)
-    {
-        return InFloor(x, y) ? DungeonFloorFile.Edges[EdgeCharacter(x, y, side)] : DungeonEdge.Wall;
-    }
+    public DungeonEdge EdgeToward(int x, int y, Facing side) => InFloor(x, y) ? EdgeTile(x, y, side).Edge : DungeonEdge.Wall;
 
     /// <summary>Gets the texture index of a cell's dirt floor.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <returns>The zero-based index in the dirt texture set, or -1 for a floor drawn in a flat colour.</returns>
-    public int FloorStyleAt(int x, int y) => InFloor(x, y) && DungeonFloorFile.IsDirt(_map[2 * y + 1][2 * x + 1]) ? _map[2 * y + 1][2 * x + 1] - 'a' : -1;
+    public int FloorStyleAt(int x, int y) => InFloor(x, y) && _cells[y * Width + x] is { Cell: DungeonCell.Floor, Style: >= 0 } tile ? tile.Style : -1;
 
     /// <summary>Gets the texture index of a wall edge, with unstyled masonry falling back to A.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <param name="side">The side of the cell.</param>
     /// <returns>The zero-based index in the wall texture set.</returns>
-    public int WallStyleAt(int x, int y, Facing side)
-    {
-        int index = InFloor(x, y) ? EdgeCharacter(x, y, side) - 'A' : -1;
-        return index >= 0 && index < DungeonFloorFile.WallStyleCount ? index : 0;
-    }
+    public int WallStyleAt(int x, int y, Facing side) =>
+        InFloor(x, y) && EdgeTile(x, y, side) is { Edge: DungeonEdge.Wall, Style: >= 0 } tile ? tile.Style : 0;
 
     /// <summary>Gets the appearance of the door on a cell's edge.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <param name="side">The side of the cell.</param>
     /// <returns>The door's style, defaulting to the arch for one-way doors or edges without a style.</returns>
-    public DungeonDoorStyle DoorStyleAt(int x, int y, Facing side) =>
-        InFloor(x, y) ? EdgeCharacter(x, y, side) switch
-        {
-            (char)DungeonDoorStyle.Oak => DungeonDoorStyle.Oak,
-            (char)DungeonDoorStyle.Steel => DungeonDoorStyle.Steel,
-            _ => DungeonDoorStyle.Arched,
-        } : DungeonDoorStyle.Arched;
+    public DungeonDoorStyle DoorStyleAt(int x, int y, Facing side) => InFloor(x, y) ? EdgeTile(x, y, side).Door : DungeonDoorStyle.Arched;
 
-    /// <summary>Reads the character for an edge of a cell on the floor.</summary>
-    /// <param name="x">The column.</param>
-    /// <param name="y">The row.</param>
-    /// <param name="side">The side of the cell.</param>
-    /// <returns>The edge's map character.</returns>
-    private char EdgeCharacter(int x, int y, Facing side) => side switch
+    // The tile of one side of a cell on the floor, in the edges grid.
+    private FloorTile EdgeTile(int x, int y, Facing side) => side switch
     {
-        Facing.North => _map[2 * y][2 * x + 1],
-        Facing.South => _map[2 * y + 2][2 * x + 1],
-        Facing.West => _map[2 * y + 1][2 * x],
-        _ => _map[2 * y + 1][2 * x + 2],
+        Facing.North => _edges[2 * y * _edgeWidth + 2 * x + 1],
+        Facing.South => _edges[(2 * y + 2) * _edgeWidth + 2 * x + 1],
+        Facing.West => _edges[(2 * y + 1) * _edgeWidth + 2 * x],
+        _ => _edges[(2 * y + 1) * _edgeWidth + 2 * x + 2],
     };
 
     /// <summary>Tells what a cell's message says.</summary>

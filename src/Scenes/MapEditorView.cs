@@ -83,7 +83,7 @@ internal readonly record struct MapEditorView(int Total, int Cells, int FirstCol
 
         int total = Total;
         int cells = Math.Clamp(Cells - notches * step, Math.Min(minCells, total), total);
-        int First(int cell, int offset, int length) => Math.Clamp(cell - Math.Min(cells - 1, offset * cells / length), 0, total - cells);
+        int First(int cell, int offset, int length) => Math.Clamp(cell - MapEditorLayout.CellAlong(offset, length, cells), 0, total - cells);
         return new MapEditorView(total, cells, First(under.Column, point.X - grid.X, grid.Width), First(under.Row, point.Y - grid.Y, grid.Height));
     }
 }

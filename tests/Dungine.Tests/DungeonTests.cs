@@ -15,14 +15,14 @@ public class DungeonTests
     private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
 
     // A corridor one cell wide and three long, running north from (0, 2) to (0, 0), walled on both sides and at the far end.
-    private static readonly DungeonFloor Corridor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
+    private static readonly DungeonFloor Corridor = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
         ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+#+"]).Validate("test.json");
 
     /// <summary>A lit exit sign lights its own square and nothing beyond it, open or not.</summary>
     [Fact]
     public void ExitLightStaysInItsSquare()
     {
-        var floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(2, 0, Facing.West), 3, 1,
+        var floor = new LegacyFloorFile(1, "Exit", "", new DungeonStart(2, 0, Facing.West), 3, 1,
             ["+#+#+#+", "#X    #", "+#+#+#+"]).Validate("exit");
         Assert.Equal(1, floor.ExitLightAt(0.5f, 0.5f, 2));
         Assert.True(floor.ExitLightAt(0.99f, 0.01f, 2) > 0);
@@ -34,7 +34,7 @@ public class DungeonTests
     [Fact]
     public void EntranceSettingsAreKeptAndActedOn()
     {
-        DungeonFloorFile plain = FloorLibrary.Blank(1, "Floor 1", 4, 4);
+        FloorDocument plain = FloorLibrary.Blank(1, "Floor 1", 4, 4);
         DungeonFloor without = plain.Validate("plain");
         Assert.Null(without.ExitSignAt(without.Start.X, without.Start.Y));
         Assert.False(without.OffersExit(without.Start.X, without.Start.Y));
@@ -61,7 +61,7 @@ public class DungeonTests
     [InlineData(false)]
     public void ExitSignProjectsMovingReflections(bool lit)
     {
-        DungeonFloor floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(0, 0, Facing.North, ExitSign: true, ExitSignLit: lit, ExitSignSwing: true), 1, 2,
+        DungeonFloor floor = new LegacyFloorFile(1, "Exit", "", new DungeonStart(0, 0, Facing.North, ExitSign: true, ExitSignLit: lit, ExitSignSwing: true), 1, 2,
             ["+#+", "# #", "+ +", "# #", "+#+"]).Validate("exit");
         List<DungeonFace> faces = DungeonViewGeometry.Build(floor, new DungeonPosition(0, 1, Facing.North), new Rectangle(0, 0, 600, 400), 4, 0.6f);
 
@@ -84,7 +84,7 @@ public class DungeonTests
     [Fact]
     public void ExitLetteringTurns()
     {
-        DungeonFloor floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(0, 1, Facing.North), 1, 2,
+        DungeonFloor floor = new LegacyFloorFile(1, "Exit", "", new DungeonStart(0, 1, Facing.North), 1, 2,
             ["+#+", "#X#", "+ +", "# #", "+#+"]).Validate("exit");
         DungeonFace[] Labels(float spin) => [.. DungeonViewGeometry.Build(floor, new DungeonPosition(0, 1, Facing.North),
             new Rectangle(0, 0, 600, 400), 4, 0.6f, exitSpin: spin).Where(face => face.Kind == DungeonFaceKind.ExitCylinder)];
@@ -96,7 +96,7 @@ public class DungeonTests
     [Fact]
     public void ExitSignSwingsBehindNearerWalls()
     {
-        DungeonFloor floor = new DungeonFloorFile(1, "Exit", "", new DungeonStart(0, 1, Facing.North), 1, 2,
+        DungeonFloor floor = new LegacyFloorFile(1, "Exit", "", new DungeonStart(0, 1, Facing.North), 1, 2,
             ["+#+", "#X#", "+#+", "# #", "+#+"]).Validate("exit");
         var position = new DungeonPosition(0, 1, Facing.North);
         var area = new Rectangle(0, 0, 600, 400);
@@ -274,7 +274,7 @@ public class DungeonTests
     public void DoorsAreDrawnAsDoors()
     {
         var view = new Rectangle(0, 0, 800, 500);
-        DungeonFloor doors = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 1, Facing.North), 1, 2,
+        DungeonFloor doors = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 1, Facing.North), 1, 2,
             ["+d+", "# #", "+ +", "# d", "+#+"]).Validate("test.json");
         List<DungeonFace> faces = DungeonViewGeometry.Build(doors, new DungeonPosition(0, 1, Facing.North), view, 4, 0.6f);
 
@@ -299,7 +299,7 @@ public class DungeonTests
     {
         var view = new Rectangle(0, 0, 800, 500);
         // Two columns with nothing between them; the cell ahead of the party has its sign and torch on the outer wall.
-        DungeonFloor hall = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(column, 2, Facing.North), 2, 3,
+        DungeonFloor hall = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(column, 2, Facing.North), 2, 3,
             ["+#+#+", "#   #", "+ + +", "#   #", "+ + +", "#   #", "+#+#+"],
             Notes: [new DungeonCellNotes(column, 1, Message: "Beware the dog", Torches: FloorOptions.Letter(Enum.Parse<Facing>(wall)).ToString())]).Validate("test.json");
         List<DungeonFace> faces = DungeonViewGeometry.Build(hall, new DungeonPosition(column, 2, Facing.North), view, 4, 0.6f);
@@ -313,7 +313,7 @@ public class DungeonTests
     }
 
     // A room three cells across and three down with no walls inside it, a message in its middle cell.
-    private static DungeonFloor Room(params DungeonCellNotes[] notes) => new DungeonFloorFile(
+    private static DungeonFloor Room(params DungeonCellNotes[] notes) => new LegacyFloorFile(
         1, "Test", "In.", new DungeonStart(1, 2, Facing.North), 3, 3,
         ["+#+#+#+", "#     #", "+ + + +", "#     #", "+ + + +", "#     #", "+#+#+#+"], Notes: notes).Validate("test.json");
 
@@ -322,7 +322,7 @@ public class DungeonTests
     public void AMessageOnAWallIsASign()
     {
         var view = new Rectangle(0, 0, 800, 500);
-        DungeonFloor corridor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
+        DungeonFloor corridor = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
             ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+#+"], Notes: [new DungeonCellNotes(0, 0, Message: "Hi")]).Validate("test.json");
 
         Assert.Equal("Hi", corridor.MessageAt(0, 0));
@@ -344,7 +344,7 @@ public class DungeonTests
         // From the other end the sign, on the north wall, is behind the party; from the side it is on a side wall.
         Assert.DoesNotContain(DungeonViewGeometry.Build(corridor, new DungeonPosition(0, 0, Facing.South), view, 4, 0.6f),
             face => face.Kind is DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide);
-        DungeonFloor east = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
+        DungeonFloor east = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
             ["+d+", "# #", "+ +", "# #", "+ +", "# #", "+#+"], Notes: [new DungeonCellNotes(0, 0, Message: "Hi")]).Validate("test.json");
         Assert.Equal(Facing.East, east.MessageWall(0, 0));
         Assert.Contains(DungeonViewGeometry.Build(east, new DungeonPosition(0, 2, Facing.North), view, 4, 0.6f),
@@ -377,7 +377,7 @@ public class DungeonTests
     public void ATorchIsOnTheWallOfItsSide()
     {
         var view = new Rectangle(0, 0, 800, 500);
-        DungeonFloor corridor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
+        DungeonFloor corridor = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
             ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+#+"],
             Notes: [new DungeonCellNotes(0, 0, Torches: "N"), new DungeonCellNotes(0, 1, Torches: "ES")]).Validate("test.json");
 
@@ -401,7 +401,7 @@ public class DungeonTests
     public void TorchesLightWhatIsNearThem()
     {
         var view = new Rectangle(0, 0, 800, 500);
-        DungeonFloor corridor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 5, Facing.North), 1, 6,
+        DungeonFloor corridor = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 5, Facing.North), 1, 6,
             ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+ +", "# #", "+ +", "# #", "+ +", "# #", "+#+"],
             Notes: [new DungeonCellNotes(0, 0, Torches: "N")]).Validate("test.json");
 
@@ -428,7 +428,7 @@ public class DungeonTests
     public void WallsAndDoorsStopTorchlight()
     {
         // Two cells side by side with the torch on the north wall of the left one; the edge between them is varied.
-        DungeonFloor Pair(char between) => new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 2, 1,
+        DungeonFloor Pair(char between) => new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 2, 1,
             ["+#+#+", $"# {between} #", "+#+#+"], Notes: [new DungeonCellNotes(0, 0, Torches: "N")]).Validate("test.json");
 
         float open = Pair(' ').LightAt(1.5f, 0.5f);
@@ -445,7 +445,7 @@ public class DungeonTests
     {
         var view = new Rectangle(0, 0, 800, 500);
         // A corridor of three cells, the middle one a Darkness cell ('~'), a torch on the far wall.
-        DungeonFloor corridor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
+        DungeonFloor corridor = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
             ["+#+", "# #", "+ +", "#~#", "+ +", "# #", "+#+"],
             Notes: [new DungeonCellNotes(0, 0, Torches: "N")]).Validate("test.json");
 
@@ -461,7 +461,7 @@ public class DungeonTests
     {
         var view = new Rectangle(0, 0, 800, 500);
         // An open room with a Darkness cell ahead and to the left of the party.
-        DungeonFloor room = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(1, 2, Facing.North), 3, 3,
+        DungeonFloor room = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(1, 2, Facing.North), 3, 3,
             ["+#+#+#+", "#     #", "+ + + +", "#~    #", "+ + + +", "#     #", "+#+#+#+"]).Validate("test.json");
 
         List<DungeonFace> faces = Build(room, new DungeonPosition(1, 2, Facing.North), view);
@@ -477,7 +477,7 @@ public class DungeonTests
     public void ASignpostInDarknessIsDark()
     {
         var view = new Rectangle(0, 0, 800, 500);
-        DungeonFloor room = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(1, 2, Facing.North), 3, 3,
+        DungeonFloor room = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(1, 2, Facing.North), 3, 3,
             ["+#+#+#+", "#     #", "+ + + +", "#  ~  #", "+ + + +", "#     #", "+#+#+#+"],
             Notes: [new DungeonCellNotes(1, 1, Message: "Hi")]).Validate("test.json");
 
@@ -493,7 +493,7 @@ public class DungeonTests
     [Fact]
     public void ALockedDoorOpensOnlyForItsOwnKey()
     {
-        DungeonFloor floor = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 3, 1,
+        DungeonFloor floor = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 3, 1,
             ["+#+#+#+", "#K Kd #", "+#+#+#+"],
             Notes: [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))]).Validate("Test.json", new DungeonLimits(24, 99));
         var own = new HashSet<DungeonPoint> { new(1, 0) };

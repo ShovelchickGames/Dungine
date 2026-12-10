@@ -76,8 +76,8 @@ public class EditorTileTests
     [Fact]
     public void LookReadsTheFloor()
     {
-        var editor = FloorEditor.From(new DungeonFloorFile(1, "T", "In.", new DungeonStart(0, 0, Facing.North), 3, 2,
-            ["+#+#+#+", "#     #", "+ + + +", "#     #", "+#+#+#+"]));
+        var editor = FloorEditor.From(new LegacyFloorFile(1, "T", "In.", new DungeonStart(0, 0, Facing.North), 3, 2,
+            ["+#+#+#+", "#     #", "+ + + +", "#     #", "+#+#+#+"]).ToDocument());
         editor.Toggle("pit", 1, 0);
         editor.Toggle("combat", 2, 0);
         editor.Toggle("rot:ccw", 0, 1);
@@ -117,11 +117,11 @@ public class EditorTileTests
         Assert.Equal(EditorTile.MessagePost, (Plain with { Message = true }).Layers().Tile);
 
         // A row of cells walled on every side, and an open room: the sign is on the first wall, the north one.
-        var enclosed = FloorEditor.From(new DungeonFloorFile(
-            1, "T", "In.", new DungeonStart(0, 0, Facing.North), 3, 1, ["+#+#+#+", "# # # #", "+#+#+#+"]));
-        var open = FloorEditor.From(new DungeonFloorFile(
+        var enclosed = FloorEditor.From(new LegacyFloorFile(
+            1, "T", "In.", new DungeonStart(0, 0, Facing.North), 3, 1, ["+#+#+#+", "# # # #", "+#+#+#+"]).ToDocument());
+        var open = FloorEditor.From(new LegacyFloorFile(
             1, "T", "In.", new DungeonStart(0, 0, Facing.North), 3, 3,
-            ["+#+#+#+", "#     #", "+ + + +", "#     #", "+ + + +", "#     #", "+#+#+#+"]));
+            ["+#+#+#+", "#     #", "+ + + +", "#     #", "+ + + +", "#     #", "+#+#+#+"]).ToDocument());
         enclosed.Toggle("message", 0, 0);
         enclosed.Toggle("message", 1, 0);
         open.Toggle("message", 1, 1);

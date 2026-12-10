@@ -15,9 +15,9 @@ namespace Dungine.Tests;
 public class FloorEditorTests
 {
     // Three cells across and two down, every edge between them open, the party starting at the top left.
-    private static FloorEditor Open() => FloorEditor.From(new DungeonFloorFile(
+    private static FloorEditor Open() => FloorEditor.From(new LegacyFloorFile(
         1, "Test", "In.", new DungeonStart(0, 0, Facing.North), 3, 2,
-        ["+#+#+#+", "#     #", "+ + + +", "#     #", "+#+#+#+"]));
+        ["+#+#+#+", "#     #", "+ + + +", "#     #", "+#+#+#+"]).ToDocument());
 
     /// <summary>Door art is stored on the shared edge and reaches the first-person view after a JSON round trip.</summary>
     [Theory]
@@ -33,13 +33,11 @@ public class FloorEditorTests
         Assert.True(editor.LinkKey(1, 0, 0, 0, Facing.South));
 
         editor.SetDoorStyle(0, 1, Facing.North, DungeonDoorStyle.Arched);
-        Assert.Equal('d', editor.ToFile().Map[2][1]);
+        Assert.Equal("door.arched", editor.ToFile().EdgeTileId(2, 1));
         editor.SetDoorStyle(0, 0, Facing.South, style);
-        Assert.Equal(character, editor.ToFile().Map[2][1]);
+        Assert.Equal(character == 'o' ? "door.oak" : "door.steel", editor.ToFile().EdgeTileId(2, 1));
 
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        options.Converters.Add(new JsonStringEnumConverter());
-        DungeonFloor floor = JsonSerializer.Deserialize<DungeonFloorFile>(editor.ToFile().ToJson(), options)!.Validate("test.json");
+        DungeonFloor floor = FloorDocument.Parse(editor.ToFile().ToJson(), "test.json", FloorRegistry.Default).Validate("test.json");
         Assert.Equal(DungeonEdge.Door, floor.EdgeToward(0, 0, Facing.South));
         Assert.Equal(style, floor.DoorStyleAt(0, 1, Facing.North));
         Assert.False(floor.CanStep(0, 0, Facing.South));
@@ -52,17 +50,17 @@ public class FloorEditorTests
             face => face.Kind == DungeonFaceKind.SideDoor && face.DoorStyle == style);
     }
 
-    /// <summary>A chest is placed and removed with a click, is written as a C cell and loads back.</summary>
+    /// <summary>A chest is placed and removed with a click, is written as a chest tile and loads back.</summary>
     [Fact]
-    public void AChestIsToggledAndSavedAsACCell()
+    public void AChestIsToggledAndSavedAsAChestTile()
     {
         FloorEditor editor = Open();
 
         Assert.True(editor.Toggle(FloorOptions.Chest, 1, 0));
         Assert.True(editor.IsOn(FloorOptions.Chest, 1, 0));
         Assert.Equal(DungeonCell.Chest, editor.CellAt(1, 0));
-        DungeonFloorFile file = editor.ToFile();
-        Assert.Equal('C', file.Map[1][3]);
+        FloorDocument file = editor.ToFile();
+        Assert.Equal("floor.chest", file.CellTileId(1, 0));
         Assert.Equal(DungeonCell.Chest, FloorEditor.From(file).CellAt(1, 0));
 
         Assert.True(editor.Toggle(FloorOptions.Chest, 1, 0));
@@ -93,16 +91,16 @@ public class FloorEditorTests
 
         Assert.True(editor.Toggle("hdoor:S", 1, 0));
         Assert.True(editor.IsHidden(1, 1, Facing.North));
-        Assert.Equal(new DungeonEdgeMark(1, 1, Facing.North), Assert.Single(editor.ToFile().Hidden!));
+        Assert.Equal(FloorObject.Of("hiddenDoor", 1, 1, Facing.North), Assert.Single(editor.ToFile().Objects));
         editor.ToFile().Validate("test.json");
 
         Assert.True(editor.Toggle("door:N", 1, 1));
         Assert.False(editor.IsHidden(1, 0, Facing.South));
-        Assert.Null(editor.ToFile().Hidden);
+        Assert.Empty(editor.ToFile().Objects);
         Assert.True(editor.Toggle("hdoor:E", 0, 1));
         Assert.True(editor.Toggle("honeway:E", 0, 1));
         Assert.Equal(DungeonEdge.OneWayEast, editor.EdgeAt(0, 1, Facing.East));
-        Assert.Single(editor.ToFile().Hidden!);
+        Assert.Single(editor.ToFile().Objects);
     }
 
     /// <summary>A one-way door opens the way of the side it was set on, and the other cell does not show it as its own.</summary>
@@ -115,7 +113,7 @@ public class FloorEditorTests
         Assert.Equal(DungeonEdge.OneWayNorth, editor.EdgeAt(1, 1, Facing.North));
         Assert.Equal(DungeonEdge.OneWayNorth, editor.EdgeAt(1, 0, Facing.South));
         Assert.False(editor.IsOn("oneway:S", 1, 0));
-        Assert.True(new DungeonFloor(editor.ToFile()).CanStep(1, 1, Facing.North));
+        Assert.True(editor.ToFile().Validate("test.json").CanStep(1, 1, Facing.North));
     }
 
     /// <summary>Rock gets four walls and loses its notes; nothing joins it with a door, and the party's start cannot become rock.</summary>
@@ -155,16 +153,16 @@ public class FloorEditorTests
         Assert.True(editor.IsOn("rot:cw", 1, 1));
         Assert.True(editor.Toggle("rot:ccw", 1, 1));
         Assert.False(editor.IsOn("rot:cw", 1, 1));
-        Assert.Equal(new DungeonCellNotes(1, 1, Rotator: "CCW"), Assert.Single(editor.ToFile().Notes!));
+        Assert.Equal(FloorObject.Of("rotator", 1, 1, null, ("direction", "CCW")), Assert.Single(editor.ToFile().Objects));
         Assert.True(editor.Toggle("rot:ccw", 1, 1));
         Assert.Equal(DungeonCell.Floor, editor.CellAt(1, 1));
-        Assert.Null(editor.ToFile().Notes);
+        Assert.Empty(editor.ToFile().Objects);
 
         Assert.True(editor.Toggle("key", 2, 1));
         Assert.Equal(DungeonCell.Key, editor.CellAt(2, 1));
-        Assert.Null(editor.ToFile().Notes);
+        Assert.Empty(editor.ToFile().Objects);
         Assert.True(editor.Toggle("pit", 2, 1));
-        Assert.Null(editor.ToFile().Notes);
+        Assert.Empty(editor.ToFile().Objects);
     }
 
     /// <summary>Light-source sides can be ticked together, are saved as letters in the order N, E, S, W and read back.</summary>
@@ -179,16 +177,15 @@ public class FloorEditorTests
         Assert.True(editor.IsOn("light:W", 1, 0));
         Assert.False(editor.IsOn("light:E", 1, 0));
         Assert.False(editor.IsOn("light:N", 0, 0));
-        DungeonCellNotes note = Assert.Single(editor.ToFile().Notes!);
-        Assert.Equal(new DungeonCellNotes(1, 0, Torches: "NW"), note);
-        Assert.Contains("\"torches\": \"NW\"", editor.ToFile().ToJson());
+        Assert.Equal([FloorObject.Of("torch", 1, 0, Facing.North), FloorObject.Of("torch", 1, 0, Facing.West)], editor.ToFile().Objects);
+        Assert.Contains("{ \"id\": \"torch\", \"x\": 1, \"y\": 0, \"side\": \"N\" }", editor.ToFile().ToJson());
 
         FloorEditor again = FloorEditor.From(editor.ToFile());
         Assert.True(again.IsOn("light:N", 1, 0) && again.IsOn("light:W", 1, 0));
 
         Assert.True(editor.Toggle("light:N", 1, 0));
         Assert.True(editor.Toggle("light:W", 1, 0));
-        Assert.Null(editor.ToFile().Notes);
+        Assert.Empty(editor.ToFile().Objects);
         Assert.Equal(Facing.South, FloorOptions.TorchSide("light:S"));
         Assert.Null(FloorOptions.TorchSide("light:X"));
         Assert.Null(FloorOptions.TorchSide("door:N"));
@@ -208,14 +205,18 @@ public class FloorEditorTests
         editor.SetText("combat", 1, 0, "Rats");
         Assert.True(editor.Toggle("comment", 1, 0));
         Assert.True(editor.Toggle("event", 1, 0));
-        Assert.Equal(new DungeonCellNotes(1, 0, Message: "A cold draught.", Comment: "", Combat: "Rats", SpecialEvent: true),
-            Assert.Single(editor.ToFile().Notes!));
+        Assert.Equal(
+            [
+                FloorObject.Of("message", 1, 0, null, ("text", "A cold draught.")), FloorObject.Of("comment", 1, 0, null, ("text", "")),
+                FloorObject.Of("combat", 1, 0, null, ("mob", "Rats")), FloorObject.Of("specialEvent", 1, 0),
+            ],
+            editor.ToFile().Objects);
 
         Assert.True(editor.Toggle("message", 1, 0));
         Assert.True(editor.Toggle("combat", 1, 0));
         Assert.True(editor.Toggle("comment", 1, 0));
         Assert.True(editor.Toggle("event", 1, 0));
-        Assert.Null(editor.ToFile().Notes);
+        Assert.Empty(editor.ToFile().Objects);
     }
 
     /// <summary>A combat starts on Random, can be changed to a mob, and is written with what was picked.</summary>
@@ -228,9 +229,9 @@ public class FloorEditorTests
         Assert.Equal("", editor.TextOf("combat", 1, 0));
         Assert.True(editor.Toggle("combat", 1, 0));
         Assert.Equal(FloorOptions.RandomMob, editor.TextOf("combat", 1, 0));
-        Assert.Equal(FloorOptions.RandomMob, Assert.Single(editor.ToFile().Notes!).Combat);
+        Assert.Equal(FloorOptions.RandomMob, Assert.Single(editor.ToFile().Objects).Get<string>("mob"));
         editor.SetText("combat", 1, 0, "Bats");
-        Assert.Equal("Bats", Assert.Single(editor.ToFile().Notes!).Combat);
+        Assert.Equal("Bats", Assert.Single(editor.ToFile().Objects).Get<string>("mob"));
         Assert.True(editor.Toggle("combat", 1, 0));
         Assert.True(editor.Toggle("combat", 1, 0));
         Assert.Equal(FloorOptions.RandomMob, editor.TextOf("combat", 1, 0));
@@ -246,13 +247,13 @@ public class FloorEditorTests
         Assert.Equal((0, 1), editor.TeleporterPartner(2, 1));
         Assert.Equal((2, 1), editor.TeleporterPartner(0, 1));
         Assert.True(editor.IsOn(FloorOptions.Teleporter, 0, 1));
-        Assert.Equal([new DungeonWarp(new(0, 1), new(2, 1))], editor.ToFile().Warps!);
+        Assert.Equal([FloorObject.Of("warp", 0, 1, null, ("to", new DungeonPoint(2, 1)))], editor.ToFile().Objects);
 
         // Joining a cell that already has a teleporter cuts the old one.
         Assert.True(editor.Pair(0, 1, 1, 0));
         Assert.Null(editor.TeleporterPartner(2, 1));
         Assert.Null(editor.MarksAt(2, 1));
-        Assert.Equal([new DungeonWarp(new(1, 0), new(0, 1))], editor.ToFile().Warps!);
+        Assert.Equal([FloorObject.Of("warp", 1, 0, null, ("to", new DungeonPoint(0, 1)))], editor.ToFile().Objects);
 
         // A cell cannot be joined to itself, to a cell off the floor or to rock.
         Assert.False(editor.Pair(0, 0, 0, 0));
@@ -263,7 +264,7 @@ public class FloorEditorTests
 
         // Turning the teleporter off cuts both ends; it cannot be turned on without a partner.
         Assert.True(editor.Toggle(FloorOptions.Teleporter, 1, 0));
-        Assert.Null(editor.ToFile().Warps);
+        Assert.Empty(editor.ToFile().Objects);
         Assert.Null(editor.MarksAt(0, 1));
         Assert.False(editor.Toggle(FloorOptions.Teleporter, 1, 0));
     }
@@ -279,16 +280,20 @@ public class FloorEditorTests
         Assert.Equal((0, 1), FloorEditor.From(editor.ToFile()).TeleporterPartner(2, 1));
         Assert.True(editor.Toggle(FloorOptions.Inaccessible, 2, 1));
         Assert.Null(editor.TeleporterPartner(0, 1));
-        Assert.Null(editor.ToFile().Warps);
+        Assert.Empty(editor.ToFile().Objects);
     }
 
     /// <summary>A floor that has an old one-way warp, or warps that share a cell, opens with each cell in one teleporter.</summary>
     [Fact]
     public void OldWarpsOpenAsTwoWayTeleporters()
     {
-        DungeonFloorFile file = Open().ToFile() with
+        FloorDocument file = Open().ToFile() with
         {
-            Warps = [new(new(0, 1), new(2, 1)), new(new(1, 0), new(2, 1)), new(new(0, 0), new(0, 0))],
+            Objects =
+            [
+                FloorObject.Of("warp", 0, 1, null, ("to", new DungeonPoint(2, 1))), FloorObject.Of("warp", 1, 0, null, ("to", new DungeonPoint(2, 1))),
+                FloorObject.Of("warp", 0, 0, null, ("to", new DungeonPoint(0, 0))),
+            ],
         };
         FloorEditor editor = FloorEditor.From(file);
 
@@ -296,7 +301,7 @@ public class FloorEditorTests
         Assert.Equal((0, 1), editor.TeleporterPartner(2, 1));
         Assert.Null(editor.TeleporterPartner(1, 0));
         Assert.Null(editor.TeleporterPartner(0, 0));
-        Assert.Single(editor.ToFile().Warps!);
+        Assert.Single(editor.ToFile().Objects);
     }
 
     /// <summary>A floor with every kind of edit is written, loads again and is the same floor.</summary>
@@ -314,16 +319,16 @@ public class FloorEditorTests
         string json = editor.ToFile().ToJson();
 
         string folder = Path.Combine(Path.GetTempPath(), "TvhdEdit-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
+        RegistryFiles.Into(Directory.CreateDirectory(folder).FullName);
         try
         {
             using var data = new GameData(folder);
             data.WriteText("Floor.json", json);
-            DungeonFloorFile loaded = data.Load<DungeonFloorFile>("Floor.json");
+            FloorDocument loaded = data.LoadFloor("Floor.json");
             loaded.Validate("Floor.json");
 
             Assert.Equal(json, FloorEditor.From(loaded).ToFile().ToJson());
-            Assert.Equal("He said \"hello\" + <left>.", loaded.Notes!.Single(note => note.Message is not null).Message);
+            Assert.Equal("He said \"hello\" + <left>.", loaded.Objects.Single(item => item.Id == "message").Get<string>("text"));
         }
         finally
         {
@@ -331,22 +336,57 @@ public class FloorEditorTests
         }
     }
 
-    /// <summary>A floor file's hidden doors and notes are checked: they must name a door on the floor and a turn direction that exists.</summary>
+    /// <summary>A floor file's objects are checked against the registry: a hidden door must be a door on the floor, a rotator a turn direction that exists.</summary>
     [Fact]
-    public void BadHiddenDoorsAndNotesAreRefused()
+    public void BadObjectsAreRefused()
     {
-        DungeonFloorFile floor = Open().ToFile();
+        FloorDocument floor = Open().ToFile();
+        string Refused(FloorObject item) => Assert.Throws<InvalidDataException>(() => (floor with { Objects = [item] }).Validate("f.json")).Message;
 
-        Assert.Contains("not a door", Assert.Throws<InvalidDataException>(
-            () => (floor with { Hidden = [new DungeonEdgeMark(1, 1, Facing.North)] }).Validate("f.json")).Message);
-        Assert.Contains("off the floor", Assert.Throws<InvalidDataException>(
-            () => (floor with { Hidden = [new DungeonEdgeMark(9, 1, Facing.West)] }).Validate("f.json")).Message);
-        Assert.Contains("North or West", Assert.Throws<InvalidDataException>(
-            () => (floor with { Hidden = [new DungeonEdgeMark(1, 1, Facing.East)] }).Validate("f.json")).Message);
-        Assert.Contains("off the floor", Assert.Throws<InvalidDataException>(
-            () => (floor with { Notes = [new DungeonCellNotes(3, 0, MagicSeal: true)] }).Validate("f.json")).Message);
-        Assert.Contains("CW", Assert.Throws<InvalidDataException>(
-            () => (floor with { Notes = [new DungeonCellNotes(0, 0, Rotator: "left")] }).Validate("f.json")).Message);
+        Assert.Contains("not a door", Refused(FloorObject.Of("hiddenDoor", 1, 1, Facing.North)));
+        Assert.Contains("off the floor", Refused(FloorObject.Of("hiddenDoor", 9, 1, Facing.West)));
+        Assert.Contains("off the floor", Refused(FloorObject.Of("magicSeal", 3, 0)));
+        Assert.Contains("CW, CCW", Refused(FloorObject.Of("rotator", 0, 0, null, ("direction", "left"))));
+        Assert.Contains("not in the registry", Refused(FloorObject.Of("dragon", 0, 0)));
+        Assert.Contains("needs \"text\"", Refused(FloorObject.Of("sign", 0, 0, Facing.North)));
+        Assert.Contains("needs a side", Refused(FloorObject.Of("torch", 0, 0)));
+        Assert.Contains("must not have a side", Refused(FloorObject.Of("magicSeal", 0, 0, Facing.North)));
+        Assert.Contains("which a torch does not have", Refused(FloorObject.Of("torch", 0, 0, Facing.North, ("glow", true))));
+        Assert.Contains("must be string", Refused(FloorObject.Of("message", 0, 0, null, ("text", 5))));
+    }
+
+    /// <summary>A cell holds one object of a unique type on each side, but any number of objects of different types.</summary>
+    [Fact]
+    public void ACellHoldsManyObjectsButOneOfAUniqueKindPerSide()
+    {
+        FloorDocument floor = Open().ToFile();
+        FloorObject[] many =
+        [
+            FloorObject.Of("torch", 0, 0, Facing.North), FloorObject.Of("torch", 0, 0, Facing.East), FloorObject.Of("sign", 0, 0, Facing.North, ("text", "Beware")),
+            FloorObject.Of("message", 0, 0, null, ("text", "Hi")), FloorObject.Of("combat", 0, 0, null, ("mob", "Rats")), FloorObject.Of("magicSeal", 0, 0),
+        ];
+
+        DungeonFloor built = (floor with { Objects = many }).Validate("f.json");
+        Assert.Equal(6, built.ObjectsAt(0, 0).Count);
+        Assert.Empty(built.ObjectsAt(1, 0));
+        Assert.Contains("there twice", Assert.Throws<InvalidDataException>(
+            () => (floor with { Objects = [.. many, FloorObject.Of("torch", 0, 0, Facing.North)] }).Validate("f.json")).Message);
+    }
+
+    /// <summary>An object the editor has no option for is kept through editing and saving, and goes with its cell when the cell is cleared.</summary>
+    [Fact]
+    public void ObjectsWithoutAnOptionSurviveEditing()
+    {
+        FloorDocument floor = Open().ToFile() with { Objects = [FloorObject.Of("sign", 1, 0, Facing.South, ("text", "Danger")), FloorObject.Of("sign", 2, 0, Facing.South, ("text", "Safe"))] };
+        FloorEditor editor = FloorEditor.From(floor);
+
+        Assert.True(editor.Toggle("seal", 1, 0));
+        Assert.Equal(3, editor.ToFile().Objects.Length);
+        Assert.Contains(FloorObject.Of("sign", 1, 0, Facing.South, ("text", "Danger")), editor.ToFile().Objects);
+        Assert.False(editor.IsBlank(1, 0));
+
+        editor.Clear(1, 0);
+        Assert.Equal([FloorObject.Of("sign", 2, 0, Facing.South, ("text", "Safe"))], editor.ToFile().Objects);
     }
 
     /// <summary>A key links to a door only, replaces its link, and loses it when the door, the key or the cell goes.</summary>
@@ -364,13 +404,13 @@ public class FloorEditorTests
         Assert.Equal(new DungeonEdgeMark(2, 0, Facing.West), editor.KeyDoorOf(0, 0));
         Assert.True(editor.LinkKey(0, 0, 2, 1, Facing.North));
         Assert.Equal(new DungeonEdgeMark(2, 1, Facing.North), editor.KeyDoorOf(0, 0));
-        Assert.Equal(new DungeonEdgeMark(2, 1, Facing.North), Assert.Single(editor.ToFile().Notes!).KeyDoor);
+        Assert.Equal(new DungeonEdgeMark(2, 1, Facing.North), Assert.Single(editor.ToFile().Objects).Get<DungeonEdgeMark>("opens"));
 
         Assert.True(editor.Toggle("door:S", 2, 0));
         Assert.Null(editor.KeyDoorOf(0, 0));
         Assert.True(editor.LinkKey(0, 0, 1, 0, Facing.East));
         Assert.True(editor.Toggle("key", 0, 0));
-        Assert.Null(editor.ToFile().Notes);
+        Assert.Empty(editor.ToFile().Objects);
         Assert.Null(editor.KeyDoorOf(0, 0));
     }
 
@@ -379,15 +419,16 @@ public class FloorEditorTests
     public void KeyLinksSurviveSavingAndBadOnesAreDropped()
     {
         string[] map = ["+#+#+#+", "#  Kd #", "+#+#+#+"];
-        var good = new DungeonFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 3, 1, map,
-            Notes: [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))]);
-        Assert.Equal(good.Notes, FloorEditor.From(good).ToFile().Notes);
-        Assert.Contains("\"keyDoor\": { \"x\": 2, \"y\": 0, \"side\": \"West\" }", good.ToJson());
+        var good = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 0, Facing.East), 3, 1, map,
+            Notes: [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))]).ToDocument();
+        FloorObject key = FloorObject.Of("key", 1, 0, null, ("opens", new DungeonEdgeMark(2, 0, Facing.West)));
+        Assert.Equal([key], FloorEditor.From(good).ToFile().Objects);
+        Assert.Contains("\"opens\": { \"x\": 2, \"y\": 0, \"side\": \"W\" }", good.ToJson());
 
-        var bad = good with { Notes = [new DungeonCellNotes(1, 0, KeyDoor: new DungeonEdgeMark(1, 0, Facing.North))] };
-        Assert.Null(FloorEditor.From(bad).ToFile().Notes);
+        FloorDocument bad = good with { Objects = [FloorObject.Of("key", 1, 0, null, ("opens", new DungeonEdgeMark(1, 0, Facing.North)))] };
+        Assert.Empty(FloorEditor.From(bad).ToFile().Objects);
         Assert.Throws<InvalidDataException>(() => bad.Validate("Test.json", new DungeonLimits(24, 99)));
-        Assert.Throws<InvalidDataException>(() => (good with { Notes = [new DungeonCellNotes(0, 0, KeyDoor: new DungeonEdgeMark(2, 0, Facing.West))] }).Validate("Test.json", new DungeonLimits(24, 99)));
+        Assert.Throws<InvalidDataException>(() => (good with { Objects = [FloorObject.Of("key", 0, 0, null, ("opens", new DungeonEdgeMark(2, 0, Facing.West)))] }).Validate("Test.json", new DungeonLimits(24, 99)));
         good.Validate("Test.json", new DungeonLimits(24, 99));
     }
 }

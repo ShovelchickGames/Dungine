@@ -15,7 +15,7 @@ public class FloorLibraryTests
     // A temporary AppData with two blank floors.
     private static (string Root, GameData Data) TwoFloors()
     {
-        string root = Directory.CreateTempSubdirectory().FullName;
+        string root = RegistryFiles.Into(Directory.CreateTempSubdirectory().FullName);
         string folder = Directory.CreateDirectory(Path.Combine(root, Folder)).FullName;
         foreach (int number in new[] { 1, 2 })
             File.WriteAllText(Path.Combine(folder, FloorLibrary.FileName(number)), FloorLibrary.Blank(number, FloorLibrary.DefaultName(number), 20, 20).ToJson());
@@ -27,16 +27,16 @@ public class FloorLibraryTests
     [Fact]
     public void BlankFloorIsValidAndRoundTrips()
     {
-        DungeonFloorFile blank = FloorLibrary.Blank(3, "Floor 3", 20, 20);
+        FloorDocument blank = FloorLibrary.Blank(3, "Floor 3", 20, 20);
         blank.Validate("blank");
         FloorEditor floor = FloorEditor.From(blank);
-        string root = Directory.CreateTempSubdirectory().FullName;
+        string root = RegistryFiles.Into(Directory.CreateTempSubdirectory().FullName);
         try
         {
             File.WriteAllText(Path.Combine(root, "b.json"), blank.ToJson());
             using var data = new GameData(root);
 
-            Assert.Equal(blank.ToJson(), data.Load<DungeonFloorFile>("b.json").ToJson());
+            Assert.Equal(blank.ToJson(), data.LoadFloor("b.json").ToJson());
             Assert.Equal(blank.ToJson(), FloorEditor.From(blank).ToFile().ToJson());
             Assert.Equal((20, 20), (blank.Width, blank.Height));
             Assert.Equal(DungeonCell.Floor, floor.CellAt(0, 0));
@@ -54,7 +54,7 @@ public class FloorLibraryTests
     [Fact]
     public void AMissingFirstFloorIsMadeAndAnExistingOneIsKept()
     {
-        string root = Directory.CreateTempSubdirectory().FullName;
+        string root = RegistryFiles.Into(Directory.CreateTempSubdirectory().FullName);
         try
         {
             using var data = new GameData(root);
@@ -64,7 +64,7 @@ public class FloorLibraryTests
             Assert.False(Directory.Exists(Path.Combine(root, Folder)));
 
             FloorLibrary.EnsureFirst(data, "Floors/Floor01.json", blank);
-            DungeonFloorFile made = data.Load<DungeonFloorFile>("Floors/Floor01.json");
+            FloorDocument made = data.LoadFloor("Floors/Floor01.json");
             DungeonFloor floor = made.Validate("Floor01.json");
             Assert.Equal((1, "Floor 1", 24, 24), (floor.Number, floor.Name, floor.Width, floor.Height));
             for (int y = 0; y < floor.Height; y++)
@@ -79,7 +79,7 @@ public class FloorLibraryTests
             }
 
             FloorLibrary.EnsureFirst(data, "Floors/Floor01.json", new BlankFloorSettings("Other", 4, 4));
-            Assert.Equal(made.ToJson(), data.Load<DungeonFloorFile>("Floors/Floor01.json").ToJson());
+            Assert.Equal(made.ToJson(), data.LoadFloor("Floors/Floor01.json").ToJson());
         }
         finally
         {
@@ -125,14 +125,11 @@ public class FloorLibraryTests
 
                 Assert.Equal(2, added.Number);
                 Assert.Equal(first, File.ReadAllText(Path.Combine(root, Folder, "Floor01.json")));
-                DungeonFloorFile inserted = data.Load<DungeonFloorFile>("Floors/Floor02.json");
-                Assert.DoesNotContain(inserted.Map, row => row.Contains('#'));
+                FloorDocument inserted = data.LoadFloor("Floors/Floor02.json");
+                Assert.DoesNotContain(FloorDocument.EdgeCharacters(inserted.Layers.Edges), edge => inserted.Legend.Edges[edge] == "wall.plain");
                 Assert.Equal(inserted.ToJson(), inserted.WithWallStyles().ToJson());
-                string[] unstyled = [.. inserted.Map.Select(row => new string(row
-                    .Select(cell => cell is >= 'A' and <= 'D' ? '#' : cell is >= 'a' and <= 'd' ? ' ' : cell).ToArray()))];
-                Assert.Equal(FloorLibrary.Blank(2, "Floor 2", 32, 32).Map.Select(row => new string(row
-                    .Select(cell => cell is >= 'a' and <= 'd' ? ' ' : cell).ToArray())), unstyled);
-                DungeonFloorFile moved = data.Load<DungeonFloorFile>("Floors/Floor03.json");
+                Assert.Equal(Unstyled(FloorLibrary.Blank(2, "Floor 2", 32, 32)), Unstyled(inserted));
+                FloorDocument moved = data.LoadFloor("Floors/Floor03.json");
                 Assert.Equal((3, "Floor 3"), (moved.Floor, moved.Name));
                 Assert.Equal(second.Replace("\"floor\": 2", "\"floor\": 3").Replace("Floor 2", "Floor 3"), File.ReadAllText(Path.Combine(root, Folder, "Floor03.json")));
                 Assert.Equal(3, FloorLibrary.List(data, Folder).Count);
@@ -185,7 +182,7 @@ public class FloorLibraryTests
                 FloorEntry added = FloorLibrary.Insert(data, Folder, 0, 12, 5, limits);
 
                 Assert.Equal(1, added.Number);
-                DungeonFloorFile floor = data.Load<DungeonFloorFile>(added.File);
+                FloorDocument floor = data.LoadFloor(added.File);
                 Assert.Equal((12, 5), (floor.Width, floor.Height));
                 floor.Validate(added.File, limits);
                 Assert.Equal([1, 2, 3], FloorLibrary.List(data, Folder).Select(entry => entry.Number));
@@ -241,4 +238,12 @@ public class FloorLibraryTests
         Assert.Null(FloorLibrary.AfterRemove(2, 2));
         Assert.Equal(2, FloorLibrary.AfterRemove(3, 2));
     }
+
+    // A floor's cells and edges by id, with every dirt floor as plain floor and every styled wall as plain wall.
+    private static string[] Unstyled(FloorDocument floor) =>
+    [
+        .. Enumerable.Range(0, floor.Height).Select(y => string.Join(' ', Enumerable.Range(0, floor.Width).Select(x => floor.CellTileId(x, y).StartsWith("floor.dirt.") ? FloorRegistry.PlainFloorId : floor.CellTileId(x, y)))),
+        .. Enumerable.Range(0, floor.Layers.Edges.Length).Select(row => string.Join(' ', Enumerable.Range(0, floor.Layers.Edges[row].Length)
+            .Where(column => (row + column) % 2 == 1).Select(column => floor.EdgeTileId(row, column).StartsWith("wall.stone.") ? FloorRegistry.PlainWallId : floor.EdgeTileId(row, column)))),
+    ];
 }

@@ -13,7 +13,7 @@ public sealed class GatesAndSaveAllTests : IDisposable
 {
     private const string First = "Floors/Floor01.json";
     private const string Second = "Floors/Floor02.json";
-    private readonly string _root = Directory.CreateTempSubdirectory("dungine-gates").FullName;
+    private readonly string _root = RegistryFiles.Into(Directory.CreateTempSubdirectory("dungine-gates").FullName);
 
     /// <inheritdoc/>
     public void Dispose() => Directory.Delete(_root, true);
@@ -28,7 +28,7 @@ public sealed class GatesAndSaveAllTests : IDisposable
         Assert.True(editor.Toggle(FloorOptions.Entrance, 2, 1));
 
         Assert.False(editor.IsOn(FloorOptions.Entrance, 0, 3));
-        DungeonFloorFile file = editor.ToFile();
+        FloorDocument file = editor.ToFile();
         Assert.Equal(new DungeonStart(2, 1, Facing.North), file.Start);
         Assert.Equal(EditorTile.Entrance, CellLook.Of(editor, 2, 1).Layers().Tile);
     }
@@ -68,8 +68,8 @@ public sealed class GatesAndSaveAllTests : IDisposable
             edits.Save(data, file);
 
         Assert.Empty(edits.Changed());
-        Assert.Equal(DungeonCell.Exit, data.Load<DungeonFloorFile>(First).Validate(First).CellAt(2, 2));
-        Assert.Equal(DungeonCell.Pit, data.Load<DungeonFloorFile>(Second).Validate(Second).CellAt(1, 1));
+        Assert.Equal(DungeonCell.Exit, data.LoadFloor(First).Validate(First).CellAt(2, 2));
+        Assert.Equal(DungeonCell.Pit, data.LoadFloor(Second).Validate(Second).CellAt(1, 1));
     }
 
     /// <summary>Discarded changes are gone: the floor opens as its file is.</summary>
@@ -99,30 +99,31 @@ public sealed class GatesAndSaveAllTests : IDisposable
         edits.Save(data, file);
         Assert.Empty(edits.Changed());
 
-        DungeonFloorFile first = data.Load<DungeonFloorFile>(file);
-        char wall = first.Map[3][4];
-        Assert.InRange(wall, 'A', 'D');
+        FloorDocument first = data.LoadFloor(file);
+        string wall = first.EdgeTileId(3, 4);
+        Assert.StartsWith("wall.stone.", wall);
+        int style = wall[^1] - 'a';
         DungeonFloor floor = first.Validate(file);
         Assert.Equal(DungeonEdge.Wall, floor.EdgeToward(2, 1, Facing.West));
-        Assert.Equal(wall - 'A', floor.WallStyleAt(1, 1, Facing.East));
-        Assert.Equal(wall - 'A', floor.WallStyleAt(2, 1, Facing.West));
+        Assert.Equal(style, floor.WallStyleAt(1, 1, Facing.East));
+        Assert.Equal(style, floor.WallStyleAt(2, 1, Facing.West));
         var view = new Microsoft.Xna.Framework.Rectangle(0, 0, 600, 400);
         Assert.Contains(DungeonViewGeometry.Build(floor, new DungeonPosition(2, 1, Facing.West), view, 4, 0.6f),
-            face => face.Kind == DungeonFaceKind.Front && face.WallStyle == wall - 'A');
+            face => face.Kind == DungeonFaceKind.Front && face.WallStyle == style);
 
         edits.Clear();
         editor = edits.Open(data, file, limits);
         Assert.True(editor.Toggle(FloorOptions.Inaccessible, 2, 1));
         edits.Save(data, file);
-        Assert.Equal(wall, data.Load<DungeonFloorFile>(file).Map[3][4]);
+        Assert.Equal(wall, data.LoadFloor(file).EdgeTileId(3, 4));
 
         editor.Clear(2, 1);
         editor.Clear(1, 1);
-        Assert.Equal(' ', editor.ToFile().Map[3][4]);
+        Assert.Equal("edge.open", editor.ToFile().EdgeTileId(3, 4));
         Assert.True(editor.Toggle(FloorOptions.Inaccessible, 1, 1));
-        Assert.Equal('#', editor.ToFile().Map[3][4]);
+        Assert.Equal("wall.plain", editor.ToFile().EdgeTileId(3, 4));
         edits.Save(data, file);
-        Assert.InRange(data.Load<DungeonFloorFile>(file).Map[3][4], 'A', 'D');
+        Assert.StartsWith("wall.stone.", data.LoadFloor(file).EdgeTileId(3, 4));
     }
 
     private GameData TwoFloors()

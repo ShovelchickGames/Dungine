@@ -17,7 +17,7 @@ public class DungeonCombatTests
     [Fact]
     public void AFloorTellsItsCombatSquares()
     {
-        DungeonFloor floor = new DungeonFloorFile(1, "Small", "In.", new DungeonStart(0, 0, Facing.North), 2, 1,
+        DungeonFloor floor = new LegacyFloorFile(1, "Small", "In.", new DungeonStart(0, 0, Facing.North), 2, 1,
             ["+#+#+", "#   #", "+#+#+"], Notes: [new DungeonCellNotes(1, 0, Combat: "Rats")]).Validate("test");
 
         Assert.Equal("Rats", floor.CombatAt(1, 0));

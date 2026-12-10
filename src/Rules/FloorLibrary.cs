@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261210_code
+// 261210_documentation
 
 using Dungine.Data;
 
@@ -45,7 +45,7 @@ internal static class FloorLibrary
             string file = $"{folder}/{name}";
             try
             {
-                DungeonFloorFile floor = data.Load<DungeonFloorFile>(file);
+                FloorDocument floor = data.LoadFloor(file);
                 entries.Add(new FloorEntry(file, floor.Floor, floor.Name));
             }
             catch (InvalidDataException)
@@ -63,26 +63,33 @@ internal static class FloorLibrary
     /// <param name="name">The floor's name.</param>
     /// <param name="width">The number of cells across.</param>
     /// <param name="height">The number of cells down.</param>
-    /// <returns>The floor.</returns>
-    public static DungeonFloorFile Blank(int number, string name, int width, int height)
+    /// <param name="registry">The registry that says what the floor's ids do; the one beside the game if none is given.</param>
+    /// <returns>The floor, with no ceiling layer.</returns>
+    public static FloorDocument Blank(int number, string name, int width, int height, FloorRegistry? registry = null)
     {
-        string[] map = new string[2 * height + 1];
-        for (int row = 0; row < map.Length; row++)
+        registry ??= FloorRegistry.Default;
+        var legend = new FloorLegend();
+        char plain = legend.CharFor(registry.Tile(FloorRegistry.PlainFloorId));
+        char wall = legend.CharFor(registry.Tile(FloorRegistry.PlainWallId)), open = legend.CharFor(registry.Tile(FloorRegistry.OpenEdgeId));
+        string[] cells = [.. Enumerable.Repeat(new string(plain, width), height)];
+        string[] edges = new string[2 * height + 1];
+        for (int row = 0; row < edges.Length; row++)
         {
             var line = new char[2 * width + 1];
             for (int column = 0; column < line.Length; column++)
             {
                 bool edgeRow = row % 2 == 0, edgeColumn = column % 2 == 0;
-                line[column] = edgeRow && edgeColumn ? DungeonFloorFile.Corner
-                    : edgeRow ? (row == 0 || row == map.Length - 1 ? '#' : ' ')
-                    : edgeColumn ? (column == 0 || column == line.Length - 1 ? '#' : ' ')
-                    : ' ';
+                line[column] = edgeRow && edgeColumn ? FloorDocument.Corner
+                    : edgeRow ? (row == 0 || row == edges.Length - 1 ? wall : open)
+                    : edgeColumn ? (column == 0 || column == line.Length - 1 ? wall : open)
+                    : FloorDocument.CellPlace;
             }
 
-            map[row] = new string(line);
+            edges[row] = new string(line);
         }
 
-        return new DungeonFloorFile(number, name, "", new DungeonStart(0, height - 1, Facing.North), width, height, map).WithDirtFloor();
+        return new FloorDocument(number, name, "", new DungeonStart(0, height - 1, Facing.North), width, height, legend,
+            new FloorLayers(cells, null, edges), []).WithDirtFloor(registry);
     }
 
     /// <summary>
@@ -99,7 +106,7 @@ internal static class FloorLibrary
         if (Path.GetFileName(path) != FileName(1) || File.Exists(path))
             return;
 
-        data.WriteText(file, Blank(1, blank.Name, blank.Width, blank.Height).WithWallStyles().ToJson());
+        data.WriteText(file, Blank(1, blank.Name, blank.Width, blank.Height, data.FloorRegistry).WithWallStyles(data.FloorRegistry).ToJson());
     }
 
     /// <summary>
@@ -128,12 +135,12 @@ internal static class FloorLibrary
             Move(data, folder, entry, entry.Number + 1);
 
         int number = after + 1;
-        DungeonFloorFile blank = Blank(number, DefaultName(number), width, height);
+        FloorDocument blank = Blank(number, DefaultName(number), width, height, data.FloorRegistry);
         string file = $"{folder}/{FileName(number)}";
         if (File.Exists(data.AssetPath(file)))
             throw new IOException($"{file} is already there.");
 
-        data.WriteText(file, blank.WithWallStyles().ToJson());
+        data.WriteText(file, blank.WithWallStyles(data.FloorRegistry).ToJson());
         return new FloorEntry(file, number, blank.Name);
     }
 
@@ -175,7 +182,7 @@ internal static class FloorLibrary
     // Writes a floor under its new number and deletes the old file. A name that was the default for its old number follows it.
     private static void Move(GameData data, string folder, FloorEntry entry, int number)
     {
-        DungeonFloorFile floor = data.Load<DungeonFloorFile>(entry.File);
+        FloorDocument floor = data.LoadFloor(entry.File);
         string name = floor.Name == DefaultName(floor.Floor) ? DefaultName(number) : floor.Name;
         string target = $"{folder}/{FileName(number)}";
         bool same = string.Equals(Path.GetFullPath(data.AssetPath(target)), Path.GetFullPath(data.AssetPath(entry.File)), StringComparison.Ordinal);

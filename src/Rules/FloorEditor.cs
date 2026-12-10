@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261210_code
+// 261210_documentation
 
 namespace Dungine.Rules;
 
@@ -21,22 +21,6 @@ internal readonly record struct DungeonEdgeMark(int X, int Y, Facing Side)
         _ => new DungeonEdgeMark(x, y, side),
     };
 }
-
-/// <summary>What a designer has noted about one cell of a dungeon floor, besides its kind: only the things that are set are written.</summary>
-/// <param name="X">The column, counted from 0 at the left.</param>
-/// <param name="Y">The row, counted from 0 at the top.</param>
-/// <param name="MagicSeal">Whether the cell has a magic seal.</param>
-/// <param name="Message">The words shown when the party arrives, or <see langword="null"/> for none.</param>
-/// <param name="Comment">A note for the designer, never shown to the player, or <see langword="null"/>.</param>
-/// <param name="Key">The name an older editor gave a key. It is only read so older floors still load; it is ignored and never written.</param>
-/// <param name="Rotator">Which way a turn table spins, <c>CW</c> or <c>CCW</c>, or <see langword="null"/>.</param>
-/// <param name="Combat">The mob the party meets here, a mob's folder name or <c>Random</c>, or <see langword="null"/> for no combat.</param>
-/// <param name="SpecialEvent">Whether a special event happens here.</param>
-/// <param name="Torches">The sides of the cell that have a torch on the wall, as letters in the order <c>NESW</c> (such as <c>NE</c>), or <see langword="null"/> for none.</param>
-/// <param name="KeyDoor">For a key cell, the door the key opens, or <see langword="null"/> for a key that opens nothing.</param>
-internal sealed record DungeonCellNotes(
-    int X, int Y, bool MagicSeal = false, string? Message = null, string? Comment = null, string? Key = null,
-    string? Rotator = null, string? Combat = null, bool SpecialEvent = false, string? Torches = null, DungeonEdgeMark? KeyDoor = null);
 
 /// <summary>What a designer has set on one cell, kept while the floor is edited.</summary>
 internal sealed class CellMarks
@@ -165,37 +149,49 @@ internal static class FloorOptions
 }
 
 /// <summary>
-/// A dungeon floor being edited: its map, hidden doors and the things noted on its cells, which can be changed one
-/// option at a time and written back as a floor file. It needs nothing but the data, so it is tested without a screen.
+/// A dungeon floor being edited: its grids, hidden doors and the objects on its cells, which can be changed one option at
+/// a time and written back as a floor file. It needs nothing but the data, so it is tested without a screen. Objects the
+/// options do not cover (a sign, say) are kept as they are.
 /// </summary>
 internal sealed class FloorEditor
 {
-    private const char WallEdge = '#';
-    private const char OpenEdge = ' ';
-
-    private readonly char[][] _map;
-    private readonly HashSet<DungeonEdgeMark> _hidden;
+    private readonly FloorRegistry _registry;
+    private readonly char[][] _floor;
+    private readonly char[][]? _ceiling;
+    private readonly char[][] _edges;
+    private readonly HashSet<DungeonEdgeMark> _hidden = [];
     private readonly Dictionary<(int X, int Y), CellMarks> _marks = [];
-    private readonly DungeonFloorFile _source;
+    private readonly List<FloorObject> _kept = [];
+    private readonly FloorDocument _source;
+    private FloorLegend _legend;
     private DungeonStart _start;
 
-    private FloorEditor(DungeonFloorFile source)
+    private FloorEditor(FloorDocument source, FloorRegistry registry)
     {
         _source = source;
+        _registry = registry;
         _start = source.Start;
-        _map = [.. source.Map.Select(row => row.ToCharArray())];
-        _hidden = [.. source.Hidden ?? []];
-        foreach (DungeonCellNotes note in source.Notes ?? [])
+        _legend = source.Legend.Copy();
+        _floor = [.. source.Layers.Floor.Select(row => row.ToCharArray())];
+        _ceiling = source.Layers.Ceiling?.Select(row => row.ToCharArray()).ToArray();
+        _edges = [.. source.Layers.Edges.Select(row => row.ToCharArray())];
+        var warps = new List<(DungeonPoint From, DungeonPoint To)>();
+        foreach (FloorObject item in source.Objects)
         {
-            CellMarks marks = MarksFor(note.X, note.Y);
-            marks.MagicSeal = note.MagicSeal;
-            marks.Message = note.Message;
-            marks.Comment = note.Comment;
-            marks.KeyDoor = note.KeyDoor;
-            marks.Rotator = note.Rotator;
-            marks.Combat = note.Combat;
-            marks.SpecialEvent = note.SpecialEvent;
-            marks.Torches = new([.. "NESW".Where(letter => note.Torches?.Contains(letter) == true)]);
+            switch (item.Id)
+            {
+                case "magicSeal": MarksFor(item.X, item.Y).MagicSeal = true; break;
+                case "message": MarksFor(item.X, item.Y).Message = item.Get<string>("text"); break;
+                case "comment": MarksFor(item.X, item.Y).Comment = item.Get<string>("text"); break;
+                case "key": MarksFor(item.X, item.Y).KeyDoor = item.Get<DungeonEdgeMark>("opens"); break;
+                case "rotator": MarksFor(item.X, item.Y).Rotator = item.Get<string>("direction"); break;
+                case "combat": MarksFor(item.X, item.Y).Combat = item.Get<string>("mob"); break;
+                case "specialEvent": MarksFor(item.X, item.Y).SpecialEvent = true; break;
+                case "torch": MarksFor(item.X, item.Y).Torches = AddTorch(MarksFor(item.X, item.Y).Torches, item.Side!.Value); break;
+                case "hiddenDoor": _hidden.Add(Mark(item.X, item.Y, item.Side!.Value)); break;
+                case "warp": warps.Add((item.Cell, item.Get<DungeonPoint>("to"))); break;
+                default: _kept.Add(item); break;
+            }
         }
 
         // A link that does not run from a key to a door is dropped.
@@ -209,20 +205,21 @@ internal sealed class FloorEditor
         }
 
         // Each warp joins two cells, in both directions. A cell has one partner: a warp that reuses a joined cell is left out.
-        foreach (DungeonWarp warp in source.Warps ?? [])
+        foreach ((DungeonPoint from, DungeonPoint to) in warps)
         {
-            if (warp.From != warp.To && MarksAt(warp.From.X, warp.From.Y)?.Partner is null && MarksAt(warp.To.X, warp.To.Y)?.Partner is null)
+            if (from != to && MarksAt(from.X, from.Y)?.Partner is null && MarksAt(to.X, to.Y)?.Partner is null)
             {
-                MarksFor(warp.From.X, warp.From.Y).Partner = warp.To;
-                MarksFor(warp.To.X, warp.To.Y).Partner = warp.From;
+                MarksFor(from.X, from.Y).Partner = to;
+                MarksFor(to.X, to.Y).Partner = from;
             }
         }
     }
 
     /// <summary>Makes an editor for a floor file that has been checked.</summary>
     /// <param name="file">The floor.</param>
+    /// <param name="registry">The registry that says what the floor's ids do; the one beside the game if none is given.</param>
     /// <returns>The editor, holding a copy; the file is not changed.</returns>
-    public static FloorEditor From(DungeonFloorFile file) => new(file);
+    public static FloorEditor From(FloorDocument file, FloorRegistry? registry = null) => new(file, registry ?? FloorRegistry.Default);
 
     /// <summary>The number of cells across.</summary>
     public int Width => _source.Width;
@@ -274,14 +271,29 @@ internal sealed class FloorEditor
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <returns>The kind of cell, or <see cref="DungeonCell.Rock"/> off the floor.</returns>
-    public DungeonCell CellAt(int x, int y) => InFloor(x, y) ? DungeonFloorFile.Cells[_map[2 * y + 1][2 * x + 1]] : DungeonCell.Rock;
+    public DungeonCell CellAt(int x, int y) => InFloor(x, y) ? TileAt(x, y).Cell : DungeonCell.Rock;
+
+    /// <summary>Gives the tile a cell's floor is made of.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The tile of the floor layer.</returns>
+    public FloorTile TileAt(int x, int y) => _registry.Tile(_legend.Floor[_floor[y][x]]);
 
     /// <summary>Tells what lies on one side of a cell.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <param name="side">The side.</param>
     /// <returns>The kind of edge, ignoring whether it is hidden.</returns>
-    public DungeonEdge EdgeAt(int x, int y, Facing side) => DungeonFloorFile.Edges[_map[EdgeRow(y, side)][EdgeColumn(x, side)]];
+    public DungeonEdge EdgeAt(int x, int y, Facing side) => EdgeTileAt(x, y, side).Edge;
+
+    // The tile on one side of a cell, in the edges grid.
+    private FloorTile EdgeTileAt(int x, int y, Facing side) => _registry.Tile(_legend.Edges[_edges[EdgeRow(y, side)][EdgeColumn(x, side)]]);
+
+    // The character of a tile in the edges grid, which the legend gains if it has none yet.
+    private char EdgeCharacter(FloorTile tile) => _legend.CharFor(tile);
+
+    // Puts a tile on one side of a cell.
+    private void SetEdge(int x, int y, Facing side, FloorTile tile) => _edges[EdgeRow(y, side)][EdgeColumn(x, side)] = EdgeCharacter(tile);
 
     /// <summary>Says whether the door on one side of a cell is hidden.</summary>
     /// <param name="x">The column.</param>
@@ -431,7 +443,7 @@ internal sealed class FloorEditor
     public void SetDoorStyle(int x, int y, Facing side, DungeonDoorStyle style)
     {
         if (InFloor(x, y) && EdgeAt(x, y, side) == DungeonEdge.Door && !IsHidden(x, y, side))
-            _map[EdgeRow(y, side)][EdgeColumn(x, side)] = (char)style;
+            SetEdge(x, y, side, _registry.DoorTile(style));
     }
 
     /// <summary>Turns an option on or off for a cell. Turning on a kind of cell replaces the kind it had.</summary>
@@ -505,8 +517,8 @@ internal sealed class FloorEditor
     /// <param name="y">The row.</param>
     /// <returns><see langword="true"/> if <see cref="Clear"/> would change nothing.</returns>
     public bool IsBlank(int x, int y) => !InFloor(x, y)
-        || CellAt(x, y) == DungeonCell.Floor && (MarksAt(x, y)?.IsEmpty ?? true)
-        && Enum.GetValues<Facing>().All(side => EdgeAt(x, y, side) == DungeonFloorFile.Edges[BlankEdge(x, y, side)] && !IsHidden(x, y, side));
+        || CellAt(x, y) == DungeonCell.Floor && (MarksAt(x, y)?.IsEmpty ?? true) && !_kept.Any(item => item.X == x && item.Y == y)
+        && Enum.GetValues<Facing>().All(side => EdgeAt(x, y, side) == BlankEdge(x, y, side) && !IsHidden(x, y, side));
 
     /// <summary>
     /// Removes everything from a square: what it is, its marks and teleporter, and the doors and walls on its sides, which
@@ -521,63 +533,79 @@ internal sealed class FloorEditor
 
         Unpair(x, y);
         _marks.Remove((x, y));
+        _kept.RemoveAll(item => item.X == x && item.Y == y);
         SetCell(x, y, DungeonCell.Floor);
         foreach (Facing side in Enum.GetValues<Facing>())
         {
-            char blank = BlankEdge(x, y, side);
-            if (EdgeAt(x, y, side) == DungeonFloorFile.Edges[blank] && !IsHidden(x, y, side))
+            DungeonEdge blank = BlankEdge(x, y, side);
+            if (EdgeAt(x, y, side) == blank && !IsHidden(x, y, side))
                 continue;
 
-            _map[EdgeRow(y, side)][EdgeColumn(x, side)] = blank;
+            SetEdge(x, y, side, _registry.EdgeTile(blank));
             _hidden.Remove(Mark(x, y, side));
             UnlinkDoor(Mark(x, y, side));
         }
     }
 
     // What a side of a square is on a blank floor, once the square itself is open.
-    private char BlankEdge(int x, int y, Facing side)
+    private DungeonEdge BlankEdge(int x, int y, Facing side)
     {
         (int nextX, int nextY) = new DungeonPosition(x, y, side).Relative(1, 0);
-        return !InFloor(nextX, nextY) || CellAt(nextX, nextY) == DungeonCell.Rock ? WallEdge : OpenEdge;
+        return !InFloor(nextX, nextY) || CellAt(nextX, nextY) == DungeonCell.Rock ? DungeonEdge.Wall : DungeonEdge.Open;
     }
 
     /// <summary>Keeps the wall styles assigned when the floor was written successfully.</summary>
-    /// <param name="saved">The saved floor, whose map now includes wall style characters.</param>
-    internal void AcceptSavedMap(DungeonFloorFile saved)
+    /// <param name="saved">The saved floor, whose edges now include wall style characters.</param>
+    internal void AcceptSavedMap(FloorDocument saved)
     {
-        for (int row = 0; row < _map.Length; row++)
-            saved.Map[row].CopyTo(0, _map[row], 0, _map[row].Length);
+        _legend = saved.Legend.Copy();
+        for (int row = 0; row < _edges.Length; row++)
+            saved.Layers.Edges[row].CopyTo(0, _edges[row], 0, _edges[row].Length);
     }
 
     /// <summary>Writes the floor, with its edits, as a floor file.</summary>
     /// <returns>
-    /// The file. Its warps are the teleporters: one for each pair of joined cells, the cell that comes first (row, then
-    /// column) as <c>from</c>.
+    /// The file. Its objects are those the cells' options make, plus those the editor keeps as they were; each teleporter
+    /// is one <c>warp</c>, on the cell that comes first (row, then column).
     /// </returns>
-    public DungeonFloorFile ToFile()
+    public FloorDocument ToFile()
     {
-        DungeonWarp[] warps = [.. _marks
-            .Where(entry => entry.Value.Partner is { } partner && (entry.Key.Y, entry.Key.X).CompareTo((partner.Y, partner.X)) < 0)
-            .OrderBy(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
-            .Select(entry => new DungeonWarp(new DungeonPoint(entry.Key.X, entry.Key.Y), entry.Value.Partner!.Value))];
-        DungeonCellNotes[] notes = [.. _marks
-            .Where(entry => entry.Value.MagicSeal || entry.Value.Message is not null || entry.Value.Comment is not null
-                || entry.Value.KeyDoor is not null || entry.Value.Rotator is not null || entry.Value.Combat is not null
-                || entry.Value.SpecialEvent || entry.Value.Torches.Length > 0)
-            .OrderBy(entry => entry.Key.Y).ThenBy(entry => entry.Key.X)
-            .Select(entry => new DungeonCellNotes(entry.Key.X, entry.Key.Y, entry.Value.MagicSeal, entry.Value.Message,
-                entry.Value.Comment, null, entry.Value.Rotator,
-                entry.Value.Combat, entry.Value.SpecialEvent, entry.Value.Torches.Length == 0 ? null : entry.Value.Torches, entry.Value.KeyDoor))];
-        DungeonEdgeMark[] hidden = [.. _hidden.OrderBy(mark => mark.Y).ThenBy(mark => mark.X).ThenBy(mark => mark.Side)];
+        var objects = new List<FloorObject>(_kept);
+        foreach (((int x, int y), CellMarks marks) in _marks)
+        {
+            if (marks.MagicSeal)
+                objects.Add(FloorObject.Of("magicSeal", x, y));
+            if (marks.Message is not null)
+                objects.Add(FloorObject.Of("message", x, y, null, ("text", marks.Message)));
+            if (marks.Comment is not null)
+                objects.Add(FloorObject.Of("comment", x, y, null, ("text", marks.Comment)));
+            if (marks.KeyDoor is { } door)
+                objects.Add(FloorObject.Of("key", x, y, null, ("opens", door)));
+            if (marks.Rotator is not null)
+                objects.Add(FloorObject.Of("rotator", x, y, null, ("direction", marks.Rotator)));
+            if (marks.Combat is not null)
+                objects.Add(FloorObject.Of("combat", x, y, null, ("mob", marks.Combat)));
+            if (marks.SpecialEvent)
+                objects.Add(FloorObject.Of("specialEvent", x, y));
+            objects.AddRange(marks.Torches.Select(letter => FloorObject.Of("torch", x, y, (Facing)"NESW".IndexOf(letter))));
+            if (marks.Partner is { } partner && (y, x).CompareTo((partner.Y, partner.X)) < 0)
+                objects.Add(FloorObject.Of("warp", x, y, null, ("to", partner)));
+        }
+
+        objects.AddRange(_hidden.Select(mark => FloorObject.Of("hiddenDoor", mark.X, mark.Y, mark.Side)));
+        FloorLegend legend = _legend.Copy();
         return _source with
         {
             Start = _start,
-            Map = [.. _map.Select(row => new string(row))],
-            Warps = warps.Length == 0 ? null : warps,
-            Notes = notes.Length == 0 ? null : notes,
-            Hidden = hidden.Length == 0 ? null : hidden,
+            Legend = legend,
+            Layers = new FloorLayers([.. _floor.Select(row => new string(row))], _ceiling?.Select(row => new string(row)).ToArray(), [.. _edges.Select(row => new string(row))]),
+            Objects = FloorDocument.Sorted(objects, _registry),
         };
     }
+
+    // A torch on a side, in the order NESW.
+    private static string AddTorch(string torches, Facing side) =>
+        new([.. "NESW".Where(letter => torches.Contains(letter) || letter == FloorOptions.Letter(side))]);
 
     private static int EdgeRow(int y, Facing side) => side switch
     {
@@ -596,14 +624,13 @@ internal sealed class FloorEditor
     // An edge is named by the cell it is north or west of, so a cell's south edge is the next cell's north edge.
     private static DungeonEdgeMark Mark(int x, int y, Facing side) => DungeonEdgeMark.Of(x, y, side);
 
-    private static char OneWayCharacter(Facing side) => DungeonFloorFile.Edges.First(
-        edge => edge.Value == side switch
-        {
-            Facing.North => DungeonEdge.OneWayNorth,
-            Facing.East => DungeonEdge.OneWayEast,
-            Facing.South => DungeonEdge.OneWaySouth,
-            _ => DungeonEdge.OneWayWest,
-        }).Key;
+    private FloorTile OneWayTile(Facing side) => _registry.EdgeTile(side switch
+    {
+        Facing.North => DungeonEdge.OneWayNorth,
+        Facing.East => DungeonEdge.OneWayEast,
+        Facing.South => DungeonEdge.OneWaySouth,
+        _ => DungeonEdge.OneWayWest,
+    });
 
     private CellMarks MarksFor(int x, int y)
     {
@@ -671,7 +698,7 @@ internal sealed class FloorEditor
         DungeonEdgeMark mark = Mark(x, y, side);
         if (on)
         {
-            _map[EdgeRow(y, side)][EdgeColumn(x, side)] = WallEdge;
+            SetEdge(x, y, side, _registry.EdgeTile(DungeonEdge.Wall));
             _hidden.Remove(mark);
             UnlinkDoor(mark);
             return true;
@@ -682,8 +709,7 @@ internal sealed class FloorEditor
             return false;
 
         bool oneWay = kind is FloorOptions.VisibleOneWay or FloorOptions.HiddenOneWay;
-        _map[EdgeRow(y, side)][EdgeColumn(x, side)] = oneWay ? OneWayCharacter(side)
-            : (char)(kind == FloorOptions.VisibleDoor ? style : DungeonDoorStyle.Arched);
+        SetEdge(x, y, side, oneWay ? OneWayTile(side) : _registry.DoorTile(kind == FloorOptions.VisibleDoor ? style : DungeonDoorStyle.Arched));
         if (kind is FloorOptions.HiddenDoor or FloorOptions.HiddenOneWay)
             _hidden.Add(mark);
         else
@@ -704,13 +730,14 @@ internal sealed class FloorEditor
             foreach (Facing side in Enum.GetValues<Facing>())
             {
                 if (EdgeAt(x, y, side) != DungeonEdge.Wall)
-                    _map[EdgeRow(y, side)][EdgeColumn(x, side)] = WallEdge;
+                    SetEdge(x, y, side, _registry.EdgeTile(DungeonEdge.Wall));
                 _hidden.Remove(Mark(x, y, side));
                 UnlinkDoor(Mark(x, y, side));
             }
 
             Unpair(x, y);
             _marks.Remove((x, y));
+            _kept.RemoveAll(item => item.X == x && item.Y == y);
             return true;
         }
 
@@ -730,10 +757,12 @@ internal sealed class FloorEditor
     }
 
     // A floor that has dirt in it gets dirt in the cells that become open floor, so it stays of a piece.
-    private void SetCell(int x, int y, DungeonCell kind) =>
-        _map[2 * y + 1][2 * x + 1] = kind == DungeonCell.Floor && _map.Any(row => row.Any(DungeonFloorFile.IsDirt))
-            ? DungeonFloorFile.RandomDirt()
-            : DungeonFloorFile.Cells.First(cell => cell.Value == kind).Key;
+    private void SetCell(int x, int y, DungeonCell kind)
+    {
+        IReadOnlyList<FloorTile> dirt = _registry.DirtTiles;
+        bool hasDirt = kind == DungeonCell.Floor && _floor.Any(row => row.Any(character => dirt.Any(tile => tile.Id == _legend.Floor[character])));
+        _floor[y][x] = _legend.CharFor(hasDirt ? dirt[Random.Shared.Next(dirt.Count)] : _registry.CellTile(kind));
+    }
 
     // A door that goes away takes its keys' links with it.
     private void UnlinkDoor(DungeonEdgeMark door)

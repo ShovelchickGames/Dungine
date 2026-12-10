@@ -96,6 +96,36 @@ internal sealed class GameData(string root) : IDisposable
         return null;
     }
 
+    private FloorRegistry? _floorRegistry;
+
+    /// <summary>The tiles and object types a floor can use, from <c>DungeonCrawler/Registry</c>, read when first needed and kept.</summary>
+    /// <exception cref="InvalidDataException">The registry is wrong.</exception>
+    public FloorRegistry FloorRegistry => _floorRegistry ??= FloorRegistry.Load(this);
+
+    /// <summary>Reads a dungeon floor file of either version; the first version is converted.</summary>
+    /// <param name="file">The path inside AppData.</param>
+    /// <returns>The floor, as the current version, not yet checked beyond its shape.</returns>
+    /// <exception cref="InvalidDataException">The file is not a floor.</exception>
+    public FloorDocument LoadFloor(string file)
+    {
+        string path = AssetPath(file);
+        try
+        {
+            return FloorDocument.Parse(File.ReadAllText(path), file, FloorRegistry);
+        }
+        catch (FileNotFoundException)
+        {
+            throw new InvalidDataException($"{file} is missing.");
+        }
+    }
+
+    /// <summary>Reads a dungeon floor file and checks it.</summary>
+    /// <param name="file">The path inside AppData.</param>
+    /// <param name="limits">The most cells across or down and the highest floor number.</param>
+    /// <returns>The floor.</returns>
+    /// <exception cref="InvalidDataException">The file is not a valid floor.</exception>
+    public DungeonFloor LoadDungeonFloor(string file, DungeonLimits? limits = null) => LoadFloor(file).Validate(file, limits, FloorRegistry);
+
     /// <summary>Writes a text file in AppData, replacing it if it is there, so a failed write leaves the old file whole.</summary>
     /// <param name="file">The path inside AppData.</param>
     /// <param name="text">The file's text.</param>

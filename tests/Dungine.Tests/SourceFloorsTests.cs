@@ -31,6 +31,7 @@ public sealed class SourceFloorsTests : IDisposable
         Directory.CreateDirectory(source);
         Directory.CreateDirectory(Path.Combine(built, Folder));
         File.WriteAllText(Path.Combine(project, "Dungine.csproj"), "<Project />");
+        RegistryFiles.Into(built);
         return (source, built);
     }
 
@@ -47,7 +48,7 @@ public sealed class SourceFloorsTests : IDisposable
 
         // The source has no floors folder yet, as in a fresh clone, so the blank floor makes it.
         FloorLibrary.EnsureFirst(data, First, BlankFloor);
-        Assert.Equal(24, data.Load<DungeonFloorFile>(First).Width);
+        Assert.Equal(24, data.LoadFloor(First).Width);
         Assert.True(File.Exists(Path.Combine(source, First)));
         FloorLibrary.Insert(data, Folder, 1, 24, 24, new DungeonLimits(24, 99));
         Assert.Equal(2, FloorLibrary.List(data, Folder).Count);
@@ -80,6 +81,7 @@ public sealed class SourceFloorsTests : IDisposable
     {
         string built = Path.Combine(_tree, "game", "AppData");
         Directory.CreateDirectory(built);
+        RegistryFiles.Into(built);
         using var data = new GameData(built);
         data.KeepInSource(Folder);
 

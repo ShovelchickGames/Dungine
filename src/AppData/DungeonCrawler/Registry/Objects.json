@@ -1,0 +1,15 @@
+{
+  "objects": [
+    { "id": "torch", "placement": "side", "unique": true },
+    { "id": "sign", "placement": "side", "unique": true, "props": { "text": { "type": "string", "required": true } } },
+    { "id": "hiddenDoor", "placement": "side", "unique": true },
+    { "id": "magicSeal", "placement": "cell", "unique": true },
+    { "id": "message", "placement": "cell", "unique": true, "props": { "text": { "type": "string", "required": true } } },
+    { "id": "comment", "placement": "cell", "unique": true, "props": { "text": { "type": "string", "required": true } } },
+    { "id": "key", "placement": "cell", "unique": true, "props": { "opens": { "type": "edge", "required": true } } },
+    { "id": "rotator", "placement": "cell", "unique": true, "props": { "direction": { "type": "enum", "required": true, "values": ["CW", "CCW"] } } },
+    { "id": "combat", "placement": "cell", "unique": true, "props": { "mob": { "type": "string", "required": true } } },
+    { "id": "specialEvent", "placement": "cell", "unique": true },
+    { "id": "warp", "placement": "cell", "unique": true, "props": { "to": { "type": "point", "required": true } } }
+  ]
+}

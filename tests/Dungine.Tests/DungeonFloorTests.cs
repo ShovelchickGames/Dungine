@@ -11,7 +11,7 @@ namespace Dungine.Tests;
 public class DungeonFloorTests
 {
     // A floor two cells wide and one high, with a door between the cells unless the rows say otherwise.
-    private static DungeonFloorFile Small(params string[] map) =>
+    private static LegacyFloorFile Small(params string[] map) =>
         new(1, "Small", "In.", new DungeonStart(0, 0, Facing.North), 2, 1, map.Length == 0 ? ["+#+#+", "# d #", "+#+#+"] : map);
 
     /// <summary>A floor over the largest size, either way, is refused, naming the file; one at that size is not.</summary>
@@ -21,7 +21,7 @@ public class DungeonFloorTests
     [InlineData(32, 33, false)]
     public void FloorsOverTheLargestSizeAreRefused(int width, int height, bool allowed)
     {
-        DungeonFloorFile floor = FloorLibrary.Blank(1, "Big", width, height);
+        FloorDocument floor = FloorLibrary.Blank(1, "Big", width, height);
 
         if (allowed)
             floor.Validate("Floor.json", new DungeonLimits(32, 99));
@@ -64,7 +64,7 @@ public class DungeonFloorTests
         Assert.Contains("rock", Assert.Throws<InvalidDataException>(() =>
             (Small("+#+#+", "### #", "+#+#+") with { Warps = [new(new(1, 0), new(0, 0))] })
                 .Validate("Floor.json")).Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("off the floor", Assert.Throws<InvalidDataException>(() =>
+        Assert.Contains("a cell on the floor", Assert.Throws<InvalidDataException>(() =>
             (Small() with { Warps = [new(new(0, 0), new(5, 0))] }).Validate("Floor.json")).Message);
     }
 
@@ -103,7 +103,7 @@ public class DungeonFloorTests
     [Fact]
     public void ABlankFloorIsFilledWithDirt()
     {
-        DungeonFloorFile blank = FloorLibrary.Blank(1, "Dirt", 16, 16);
+        FloorDocument blank = FloorLibrary.Blank(1, "Dirt", 16, 16);
         DungeonFloor floor = blank.Validate("test");
         var styles = new HashSet<int>();
 
@@ -112,7 +112,7 @@ public class DungeonFloorTests
             for (int x = 0; x < 16; x++)
             {
                 Assert.Equal(DungeonCell.Floor, floor.CellAt(x, y));
-                Assert.InRange(floor.FloorStyleAt(x, y), 0, DungeonFloorFile.DirtStyleCount - 1);
+                Assert.InRange(floor.FloorStyleAt(x, y), 0, FloorDocument.DirtStyleCount - 1);
                 styles.Add(floor.FloorStyleAt(x, y));
             }
         }
@@ -125,9 +125,9 @@ public class DungeonFloorTests
     public void PlainFloorHasNoDirtStyle()
     {
         Assert.Equal(-1, Small("+#+#+", "#   #", "+#+#+").Validate("test").FloorStyleAt(0, 0));
-        DungeonFloorFile dirt = FloorLibrary.Blank(1, "Dirt", 3, 3);
-        var options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
-        options.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
-        Assert.Equal(dirt.Map, System.Text.Json.JsonSerializer.Deserialize<DungeonFloorFile>(dirt.ToJson(), options)!.Map);
+        FloorDocument dirt = FloorLibrary.Blank(1, "Dirt", 3, 3);
+        FloorDocument again = FloorDocument.Parse(dirt.ToJson(), "dirt.json", FloorRegistry.Default);
+        Assert.Equal(dirt.Layers.Floor, again.Layers.Floor);
+        Assert.Equal(dirt.ToJson(), again.ToJson());
     }
 }

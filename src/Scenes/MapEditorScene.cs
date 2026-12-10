@@ -162,6 +162,11 @@ internal sealed class MapEditorScene : IScene
     private (Rectangle Plus, Rectangle Box, Rectangle Minus, Rectangle Save) FloorBar =>
         MapEditorLayout.FloorBar(WindowWidth, WindowHeight, _settings.FloorRowFraction);
 
+    // The "+" and "-" are small, so a click a few pixels off still counts: their hit areas reach into the gaps beside them.
+    private Rectangle PlusHit => new Rectangle(FloorBar.Plus.X - 2, FloorBar.Plus.Y - 3, FloorBar.Plus.Width + 4, FloorBar.Plus.Height + 6);
+
+    private Rectangle MinusHit => new Rectangle(FloorBar.Minus.X - 2, FloorBar.Minus.Y - 3, FloorBar.Minus.Width + 4, FloorBar.Minus.Height + 6);
+
     /// <summary>The floor on the grid, which the "+" and "-" buttons work on, if it is one of the numbered floors.</summary>
     private FloorEntry? ChosenFloor => _floors.FirstOrDefault(floor => floor.File == _loadedFile && floor.Number > 0);
 
@@ -270,6 +275,10 @@ internal sealed class MapEditorScene : IScene
             ClickDropdown();
             return;
         }
+
+        // A click on "+" or "-" while the list is open closes the list and presses the button, not just closes the list.
+        if (_floorsOpen && !(FloorList.Area.Contains(_pointer) || FloorList.Track.Contains(_pointer)) && (PlusHit.Contains(_pointer) || MinusHit.Contains(_pointer)))
+            _floorsOpen = false;
 
         if (_floorsOpen)
         {
@@ -822,25 +831,26 @@ internal sealed class MapEditorScene : IScene
     /// <returns><see langword="true"/> if the click was on the bar.</returns>
     private bool ClickFloorBar()
     {
-        (Rectangle plus, Rectangle box, Rectangle minus, _) = FloorBar;
+        (_, Rectangle box, _, _) = FloorBar;
         MapEditorPromptText words = _settings.Text.Prompt;
-        if (_floors.Count == 0 || !(plus.Contains(_pointer) || box.Contains(_pointer) || minus.Contains(_pointer)))
+        bool onPlus = PlusHit.Contains(_pointer), onMinus = MinusHit.Contains(_pointer);
+        if (_floors.Count == 0 || !(onPlus || onMinus || box.Contains(_pointer)))
             return false;
 
-        if (box.Contains(_pointer))
+        if (!onPlus && !onMinus)
         {
             _floorsOpen = true;
             _floorScrollLine = FloorList.FirstLineShowing(Math.Max(0, LoadedFloorIndex));
         }
-        else if (plus.Contains(_pointer) && !FloorLibrary.HasRoom(_floors, _limits.MaxFloorNumber))
+        else if (onPlus && !FloorLibrary.HasRoom(_floors, _limits.MaxFloorNumber))
         {
             _label = _settings.Text.FloorLimit.Replace("{0}", _limits.MaxFloorNumber.ToString());
         }
-        else if (plus.Contains(_pointer) && ChosenFloor is { } current)
+        else if (onPlus && ChosenFloor is { } current)
         {
             _insert = new InsertQuestion(current, false, _limits.MaxFloorSize, _limits.MaxFloorSize);
         }
-        else if (minus.Contains(_pointer) && CanRemoveFloor && ChosenFloor is { } doomed)
+        else if (onMinus && CanRemoveFloor && ChosenFloor is { } doomed)
         {
             _prompt = new Prompt(words.Remove.Replace("{0}", FloorTitle(doomed)),
                 [(words.Yes, () => GuardUnsaved(() => Remove(doomed))), (words.No, () => { })]);
@@ -2321,27 +2331,36 @@ internal static class MapEditorLayout
     /// <returns>The cell's area.</returns>
     public static Rectangle Cell(Rectangle grid, int cells, int column, int row)
     {
-        int left = grid.X + (int)MathF.Round(column * (float)grid.Width / cells);
-        int right = grid.X + (int)MathF.Round((column + 1) * (float)grid.Width / cells);
-        int top = grid.Y + (int)MathF.Round(row * (float)grid.Height / cells);
-        int bottom = grid.Y + (int)MathF.Round((row + 1) * (float)grid.Height / cells);
+        int left = grid.X + Edge(column, grid.Width, cells);
+        int right = grid.X + Edge(column + 1, grid.Width, cells);
+        int top = grid.Y + Edge(row, grid.Height, cells);
+        int bottom = grid.Y + Edge(row + 1, grid.Height, cells);
         return new Rectangle(left, top, right - left, bottom - top);
     }
 
-    /// <summary>Finds the grid cell under a point.</summary>
+    // Where the line before cell number "index" lies, in pixels from the grid's edge. Cell and CellAt both go by this, so a click lands in the cell it is drawn in.
+    private static int Edge(int index, int length, int cells) => (int)MathF.Round(index * (float)length / cells);
+
+    // The cell along one axis that holds an offset in pixels from the grid's edge, found against the same edges the cells are drawn from.
+    internal static int CellAlong(int offset, int length, int cells)
+    {
+        int index = Math.Clamp(offset * cells / length, 0, cells - 1);
+        while (index > 0 && offset < Edge(index, length, cells))
+            index--;
+
+        while (index < cells - 1 && offset >= Edge(index + 1, length, cells))
+            index++;
+
+        return index;
+    }
+
+    /// <summary>Finds the grid cell under a point: the cell that <see cref="Cell"/> draws there, to the pixel.</summary>
     /// <param name="grid">The grid's area.</param>
     /// <param name="cells">The number of cells across and down.</param>
     /// <param name="point">The point in the window.</param>
     /// <returns>The cell's column and row, or <see langword="null"/> if the point is outside the grid.</returns>
-    public static (int Column, int Row)? CellAt(Rectangle grid, int cells, Point point)
-    {
-        if (!grid.Contains(point))
-            return null;
-
-        int column = Math.Min(cells - 1, (point.X - grid.X) * cells / grid.Width);
-        int row = Math.Min(cells - 1, (point.Y - grid.Y) * cells / grid.Height);
-        return (column, row);
-    }
+    public static (int Column, int Row)? CellAt(Rectangle grid, int cells, Point point) =>
+        grid.Contains(point) ? (CellAlong(point.X - grid.X, grid.Width, cells), CellAlong(point.Y - grid.Y, grid.Height, cells)) : null;
 
     /// <summary>Finds the grid cell for a floor's cell, with the floor in the middle of the grid (a floor of an odd size is half a cell nearer the top left).</summary>
     /// <param name="cells">The number of cells across and down the grid.</param>

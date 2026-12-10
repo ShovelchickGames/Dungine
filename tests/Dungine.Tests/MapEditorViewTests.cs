@@ -84,4 +84,24 @@ public class MapEditorViewTests
         Assert.Equal(new MapEditorView(32, 8, 0, 24), view.Dragged(grid, new Point(0, 0), new Point(5000, -5000)));
         Assert.Equal(view, view.Dragged(grid, new Point(5, 5), new Point(40, 40)));
     }
+
+    /// <summary>Every pixel of the grid, at any zoom, counts as the cell that is drawn there, including each cell's first and last pixel.</summary>
+    [Theory]
+    [InlineData(876, 32)]
+    [InlineData(1000, 30)]
+    [InlineData(877, 28)]
+    [InlineData(500, 12)]
+    public void EveryPixelIsTheCellDrawnThere(int side, int cells)
+    {
+        var grid = new Rectangle(101, 23, side, side);
+        MapEditorView view = new(32, cells, 32 - cells, 1);
+        for (int x = grid.X; x < grid.Right; x++)
+        {
+            for (int y = grid.Y; y < grid.Bottom; y += 7)
+            {
+                (int column, int row) = view.CellAt(grid, new Point(x, y))!.Value;
+                Assert.True(view.Cell(grid, column, row).Contains(x, y), $"({x}, {y}) is not inside the cell drawn at {column}, {row}");
+            }
+        }
+    }
 }

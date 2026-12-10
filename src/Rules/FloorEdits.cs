@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261210_code
+// 261210_documentation
 
 using Dungine.Data;
 
@@ -25,9 +25,9 @@ internal sealed class FloorEdits
             return _floors[file].Editor;
 
         _floors.Remove(file);
-        DungeonFloorFile floor = data.Load<DungeonFloorFile>(file);
-        floor.Validate(file, limits);
-        var editor = FloorEditor.From(floor);
+        FloorDocument floor = data.LoadFloor(file);
+        floor.Validate(file, limits, data.FloorRegistry);
+        var editor = FloorEditor.From(floor, data.FloorRegistry);
         _floors[file] = (editor, editor.ToFile().ToJson());
         return editor;
     }
@@ -56,8 +56,8 @@ internal sealed class FloorEdits
     public void Save(GameData data, string file)
     {
         FloorEditor editor = _floors[file].Editor;
-        DungeonFloorFile floor = editor.ToFile().WithWallStyles();
-        floor.Validate(file);
+        FloorDocument floor = editor.ToFile().WithWallStyles(data.FloorRegistry);
+        floor.Validate(file, null, data.FloorRegistry);
         string json = floor.ToJson();
         data.WriteText(file, json);
         editor.AcceptSavedMap(floor);

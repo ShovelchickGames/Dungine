@@ -1,0 +1,37 @@
+{
+  "tiles": [
+    { "id": "floor.plain", "layer": "floor", "glyph": " ", "behaviour": "Floor" },
+    { "id": "floor.dirt.a", "layer": "floor", "glyph": "a", "behaviour": "Floor", "texture": "DirtFloor_A", "style": 0 },
+    { "id": "floor.dirt.b", "layer": "floor", "glyph": "b", "behaviour": "Floor", "texture": "DirtFloor_B", "style": 1 },
+    { "id": "floor.dirt.c", "layer": "floor", "glyph": "c", "behaviour": "Floor", "texture": "DirtFloor_C", "style": 2 },
+    { "id": "floor.dirt.d", "layer": "floor", "glyph": "d", "behaviour": "Floor", "texture": "DirtFloor_D", "style": 3 },
+    { "id": "floor.rock", "layer": "floor", "glyph": "#", "behaviour": "Rock" },
+    { "id": "floor.dark", "layer": "floor", "glyph": "~", "behaviour": "DarkFloor" },
+    { "id": "floor.stairs.down", "layer": "floor", "glyph": "D", "behaviour": "DownStairs" },
+    { "id": "floor.stairs.up", "layer": "floor", "glyph": "U", "behaviour": "UpStairs" },
+    { "id": "floor.key", "layer": "floor", "glyph": "K", "behaviour": "Key" },
+    { "id": "floor.pit", "layer": "floor", "glyph": "P", "behaviour": "Pit" },
+    { "id": "floor.turntable", "layer": "floor", "glyph": "T", "behaviour": "TurnTable" },
+    { "id": "floor.shoot", "layer": "floor", "glyph": "S", "behaviour": "Shoot" },
+    { "id": "floor.chest", "layer": "floor", "glyph": "C", "behaviour": "Chest" },
+    { "id": "floor.exit", "layer": "floor", "glyph": "X", "behaviour": "Exit" },
+
+    { "id": "ceiling.none", "layer": "ceiling", "glyph": "." },
+    { "id": "ceiling.stone", "layer": "ceiling", "glyph": "s", "texture": "StoneWall" },
+
+    { "id": "edge.open", "layer": "wall", "glyph": " ", "behaviour": "Open" },
+    { "id": "wall.plain", "layer": "wall", "glyph": "#", "behaviour": "Wall" },
+    { "id": "wall.stone.a", "layer": "wall", "glyph": "A", "behaviour": "Wall", "texture": "StoneWall_A", "style": 0 },
+    { "id": "wall.stone.b", "layer": "wall", "glyph": "B", "behaviour": "Wall", "texture": "StoneWall_B", "style": 1 },
+    { "id": "wall.stone.c", "layer": "wall", "glyph": "C", "behaviour": "Wall", "texture": "StoneWall_C", "style": 2 },
+    { "id": "wall.stone.d", "layer": "wall", "glyph": "D", "behaviour": "Wall", "texture": "StoneWall_D", "style": 3 },
+
+    { "id": "door.arched", "layer": "door", "glyph": "d", "behaviour": "Door", "door": "Arched" },
+    { "id": "door.oak", "layer": "door", "glyph": "o", "behaviour": "Door", "door": "Oak", "texture": "OakDoor" },
+    { "id": "door.steel", "layer": "door", "glyph": "s", "behaviour": "Door", "door": "Steel", "texture": "SteelDoor" },
+    { "id": "door.oneway.north", "layer": "door", "glyph": "^", "behaviour": "OneWayNorth" },
+    { "id": "door.oneway.east", "layer": "door", "glyph": ">", "behaviour": "OneWayEast" },
+    { "id": "door.oneway.south", "layer": "door", "glyph": "v", "behaviour": "OneWaySouth" },
+    { "id": "door.oneway.west", "layer": "door", "glyph": "<", "behaviour": "OneWayWest" }
+  ]
+}

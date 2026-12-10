@@ -287,7 +287,7 @@ public class MapEditorTests
         using var data = new GameData(AppData);
         MapEditorText text = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Text;
         MapEditorInfoText words = text.Info;
-        DungeonFloorFile file = FloorLibrary.Blank(1, "Floor 1", 20, 20) with { Warps = [new(new(2, 3), new(7, 8))] };
+        FloorDocument file = FloorLibrary.Blank(1, "Floor 1", 20, 20) with { Objects = [FloorObject.Of("warp", 2, 3, null, ("to", new DungeonPoint(7, 8)))] };
         var editor = FloorEditor.From(file);
         int offset = (24 - editor.Height) / 2, across = (24 - editor.Width) / 2;
 
@@ -297,7 +297,7 @@ public class MapEditorTests
         Assert.Contains(start, line => line.StartsWith(words.North));
         Assert.Contains(start, line => line.StartsWith(words.South));
 
-        DungeonWarp warp = file.Warps![0];
+        var warp = new DungeonWarp(new DungeonPoint(2, 3), new DungeonPoint(7, 8));
         List<string> warps = MapEditorInfo.Describe(text, editor, 24, across + warp.From.X, offset + warp.From.Y);
         Assert.Contains($"{words.Teleporter} {warp.To.X}, {warp.To.Y}", warps);
         Assert.Contains($"{words.Teleporter} {warp.From.X}, {warp.From.Y}",
@@ -407,20 +407,21 @@ public class MapEditorTests
     public void SavedFloorsLoadBackTheSame()
     {
         const string name = "DungeonCrawler/DungeonMap/Floor01.json";
-        DungeonFloorFile floor = FloorLibrary.Blank(1, "Floor 1", 20, 20) with { Warps = [new(new(2, 3), new(7, 8))] };
+        FloorDocument floor = FloorLibrary.Blank(1, "Floor 1", 20, 20) with { Objects = [FloorObject.Of("warp", 2, 3, null, ("to", new DungeonPoint(7, 8)))] };
         string json = floor.ToJson();
 
         // Opening the floor in the editor and writing it back changes nothing, teleporters included.
         Assert.Equal(json, FloorEditor.From(floor).ToFile().ToJson());
         string folder = Path.Combine(Path.GetTempPath(), "TvhdSave-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(folder, "DungeonCrawler", "DungeonMap"));
+        RegistryFiles.Into(folder);
         try
         {
             using var temporary = new GameData(folder);
             temporary.WriteText(name, json);
             temporary.WriteText(name, json);
 
-            Assert.Equal(json, temporary.Load<DungeonFloorFile>(name).ToJson());
+            Assert.Equal(json, temporary.LoadFloor(name).ToJson());
             Assert.Empty(Directory.GetFiles(Path.Combine(folder, "DungeonCrawler", "DungeonMap"), "*.saving"));
         }
         finally
