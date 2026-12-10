@@ -64,10 +64,11 @@ internal sealed class DungeonScene : IScene
     private bool _inputSeen;
     // The card game being played over the dungeon, and what a loss goes back to.
     private GameBoardScene? _fight;
-    private readonly Texture2D? _zombieHand;
+    private readonly Texture2D? _zombieHandOverride;
     private SideSettings? _emergingOpponent;
     private float _emergenceTime;
     private EmergingHand[] _emergingHands = [];
+    private Texture2D[] _generatedHands = [];
     private const float EmergenceSeconds = 1.9f;
 
     private readonly record struct EmergingHand(float Across, float Depth, float Delay, float Height, bool Mirrored);
@@ -145,7 +146,7 @@ internal sealed class DungeonScene : IScene
             && _floor.CellAt(spot.Position.X, spot.Position.Y) != DungeonCell.Rock)
             _position = spot.Position;
         if (_settings.Combat.ZombieHandTexture is { } handFile)
-            _zombieHand = data.LoadTexture(device, handFile);
+            _zombieHandOverride = data.LoadTexture(device, handFile);
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
         _font = new UiFont(device, data, _settings.Font);
@@ -318,6 +319,7 @@ internal sealed class DungeonScene : IScene
                 OpenFight(opponent);
                 _emergingOpponent = null;
                 _emergingHands = [];
+                DisposeGeneratedHands();
             }
             return this;
         }
@@ -397,10 +399,20 @@ internal sealed class DungeonScene : IScene
         DungeonCombatSettings settings = _settings.Combat;
         SideSettings opponent = DungeonCombat.Opponent(_data, settings.MobsFolder, combat, Random.Shared);
         _fightStart = (floorBefore, before);
-        if (_zombieHand is not null && opponent.Character == $"{settings.MobsFolder}/Zombies/Zombies.json")
+        if (opponent.Character == $"{settings.MobsFolder}/Zombies/Zombies.json")
         {
             _emergenceTime = 0;
             _emergingHands = GenerateEmergingHands(Random.Shared);
+            if (_zombieHandOverride is null)
+            {
+                _generatedHands = new Texture2D[_emergingHands.Length];
+                for (int index = 0; index < _generatedHands.Length; index++)
+                {
+                    var texture = new Texture2D(_device, ZombieHandArt.Width, ZombieHandArt.Height);
+                    _generatedHands[index] = texture;
+                    texture.SetData(ZombieHandArt.Paint(Random.Shared.Next()));
+                }
+            }
             _emergingOpponent = opponent;
             return;
         }
@@ -509,8 +521,8 @@ internal sealed class DungeonScene : IScene
         // Shift the horizon up so the ground in the party's own cell comes into view.
         float lookDown = _emergingOpponent is null ? 0 : area.Height * 0.29f * SmoothStep(_emergenceTime / 0.32f);
         DrawView(area, lookDown);
-        if (_emergingOpponent is not null && _zombieHand is { } hand)
-            DrawZombieEmergence(area, hand, lookDown);
+        if (_emergingOpponent is not null)
+            DrawZombieEmergence(area, lookDown);
 
         _font.SetTransform(transform);
         _rounded.SetTransform(transform);
@@ -609,7 +621,7 @@ internal sealed class DungeonScene : IScene
         return hands;
     }
 
-    private void DrawZombieEmergence(Rectangle area, Texture2D hand, float lookDown)
+    private void DrawZombieEmergence(Rectangle area, float lookDown)
     {
         Rectangle clip = Rectangle.Intersect(area, _device.Viewport.Bounds);
         if (clip.Width <= 0 || clip.Height <= 0)
@@ -621,11 +633,11 @@ internal sealed class DungeonScene : IScene
 
         float light = _floor.LightAt(_position.X + 0.5f, _position.Y + 0.5f);
         Color handColor = Lit(new Color(188, 179, 159), light);
-        foreach (EmergingHand rising in _emergingHands)
-            DrawRisingHand(rising);
+        for (int index = 0; index < _emergingHands.Length; index++)
+            DrawRisingHand(_emergingHands[index], _zombieHandOverride ?? _generatedHands[index]);
         _sprites.End();
 
-        void DrawRisingHand(EmergingHand rising)
+        void DrawRisingHand(EmergingHand rising, Texture2D hand)
         {
             float time = _emergenceTime - rising.Delay;
             if (time <= 0)
@@ -893,10 +905,18 @@ internal sealed class DungeonScene : IScene
         _rounded.Fill(_sprites, area, 0, color);
     }
 
+    private void DisposeGeneratedHands()
+    {
+        foreach (Texture2D texture in _generatedHands)
+            texture?.Dispose();
+        _generatedHands = [];
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
         _fight?.Dispose();
+        DisposeGeneratedHands();
         foreach (RenderTarget2D sign in _signs.Values)
             sign.Dispose();
         foreach (Texture2D frame in _torchFrames)

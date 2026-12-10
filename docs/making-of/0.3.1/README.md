@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 026.
+Numbering starts at 001 for each version. The next free number is 027.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -46,3 +46,4 @@ Numbering starts at 001 for each version. The next free number is 026.
 | 023 | 2026-12-09 | [Zombies emerge from the dirt](023-zombies-emerge.md) | Two hands rise from the ground before the card battle. |
 | 024 | 2026-12-09 | [Smooth rock overhead](024-smooth-rock-ceilings.md) | New floors save and draw one of four seamless ceiling textures per cell. |
 | 025 | 2026-12-09 | [Zombies push through the dirt](025-procedural-zombie-emergence.md) | Three to five staggered hands push soil into banks as they emerge. |
+| 026 | 2026-12-09 | [Hand shapes made in code](026-procedural-zombie-hands.md) | Each rising zombie hand gets its own generated silhouette and shading. |
