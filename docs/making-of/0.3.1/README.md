@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 023.
+Numbering starts at 001 for each version. The next free number is 025.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -43,3 +43,5 @@ Numbering starts at 001 for each version. The next free number is 023.
 | 020 | 2026-12-10 | [The dungeon view moves to the right](020-dungeon-view-on-the-right.md) | The view stays full height but sits against the right edge, leaving the left for controls. |
 | 021 | 2026-12-10 | [New floors are filled with dirt](021-new-floors-are-dirt.md) | A new blank floor gets the four dirt floor images in random order, drawn in the first-person view. |
 | 022 | 2026-12-10 | [Floors in a format that can grow](022-floors-in-a-format-that-can-grow.md) | Floors become version 2: a registry of tiles and objects, per-cell floors, ceilings and walls, and any number of objects; old files are converted. |
+| 023 | 2026-12-09 | [Zombies emerge from the dirt](023-zombies-emerge.md) | Two hands rise from the ground before the card battle. |
+| 024 | 2026-12-09 | [Smooth rock overhead](024-smooth-rock-ceilings.md) | New floors save and draw one of four seamless ceiling textures per cell. |
