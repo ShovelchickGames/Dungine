@@ -294,8 +294,6 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: \"blankFloor\" needs a \"name\" and a \"width\" and \"height\" above 0.");
         if (Combat is null || string.IsNullOrWhiteSpace(Combat.MobsFolder) || string.IsNullOrWhiteSpace(Combat.LeaveButton))
             throw new InvalidDataException($"{file}: \"combat\" needs a \"mobsFolder\" and a \"leaveButton\".");
-        if (Combat.ZombieHandTexture is { } hand && string.IsNullOrWhiteSpace(hand))
-            throw new InvalidDataException($"{file}: zombieHandTexture must name the hand image when set.");
         return this;
     }
 }
@@ -303,7 +301,7 @@ internal sealed record DungeonSettings(
 /// <summary>The fights of combat squares: "combat" in DungeonCrawlerUI.json.</summary>
 /// <param name="MobsFolder">The folder inside AppData that holds one folder for each mob.</param>
 /// <param name="LeaveButton">The button that ends a finished fight and returns to the dungeon.</param>
-/// <param name="ZombieHandTexture">An optional sprite override for procedurally painted zombie hands.</param>
+/// <param name="ZombieHandTexture">A legacy sprite setting accepted when loading older UI configurations.</param>
 internal sealed record DungeonCombatSettings(string MobsFolder, string LeaveButton, string? ZombieHandTexture = null);
 
 /// <summary>AppData/DungeonCrawler/Dungeon.json: the limits of a dungeon, which the crawler and the map editor share.</summary>
