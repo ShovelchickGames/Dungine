@@ -64,13 +64,6 @@ internal sealed class DungeonScene : IScene
     private bool _inputSeen;
     // The card game being played over the dungeon, and what a loss goes back to.
     private GameBoardScene? _fight;
-    private readonly BasicEffect _skeletonEffect;
-    private readonly SkeletonEmergenceMesh _skeletonMesh = new();
-    private SkeletonEmergenceRig? _skeletonRig;
-    private SideSettings? _emergingOpponent;
-    private float _emergenceTime;
-    private const float EmergenceSeconds = 2.85f;
-
     private (int Floor, DungeonPosition From) _fightStart;
     // The combat squares won on each floor, which do not fight again while the party stays in the dungeon.
     private readonly Dictionary<int, HashSet<DungeonPoint>> _beaten = [];
@@ -144,7 +137,6 @@ internal sealed class DungeonScene : IScene
         if (resume is { } spot && spot.Position.X < _floor.Width && spot.Position.Y < _floor.Height
             && _floor.CellAt(spot.Position.X, spot.Position.Y) != DungeonCell.Rock)
             _position = spot.Position;
-        _skeletonEffect = new BasicEffect(device) { VertexColorEnabled = true };
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
         _font = new UiFont(device, data, _settings.Font);
@@ -309,16 +301,6 @@ internal sealed class DungeonScene : IScene
         }
 
         _time += elapsed.TotalSeconds;
-        if (_emergingOpponent is { } opponent)
-        {
-            _emergenceTime += (float)elapsed.TotalSeconds;
-            if (_emergenceTime >= EmergenceSeconds)
-            {
-                OpenFight(opponent);
-                _emergingOpponent = null;
-            }
-            return this;
-        }
 
         if (_openEditor is not null && input.Clicked)
         {
@@ -343,7 +325,7 @@ internal sealed class DungeonScene : IScene
             if (binding.IsDown(keyboard, gamePad) && !binding.IsDown(_keyboardBefore, _gamePadBefore))
                 Move(move);
             // A combat square stops movement as soon as its encounter begins.
-            if (_fight is not null || _emergingOpponent is not null)
+            if (_fight is not null)
                 break;
         }
 
@@ -395,26 +377,8 @@ internal sealed class DungeonScene : IScene
         DungeonCombatSettings settings = _settings.Combat;
         SideSettings opponent = DungeonCombat.Opponent(_data, settings.MobsFolder, combat, Random.Shared);
         _fightStart = (floorBefore, before);
-        if (opponent.Character == $"{settings.MobsFolder}/Skeletons/Skeletons.json"
-            || opponent.Character == $"{settings.MobsFolder}/SkeletonWarriors/SkeletonWarriors.json")
-        {
-            if (_skeletonRig is null)
-            {
-                Texture2D reference = _data.LoadTexture(_device, $"{settings.MobsFolder}/Skeletons/Skeletons-Emergence.png");
-                var pixels = new Color[reference.Width * reference.Height];
-                reference.GetData(pixels);
-                _skeletonRig = new SkeletonEmergenceRig(pixels);
-            }
-            _emergenceTime = 0;
-            _emergingOpponent = opponent;
-            return;
-        }
-
-        OpenFight(opponent);
+        _fight = new GameBoardScene(_device, _data, encounter: new BoardEncounter(opponent, settings.LeaveButton));
     }
-
-    private void OpenFight(SideSettings opponent) =>
-        _fight = new GameBoardScene(_device, _data, encounter: new BoardEncounter(opponent, _settings.Combat.LeaveButton));
 
     /// <summary>
     /// Plays the fight, and when it is left returns to the dungeon. A won square stays quiet; after a loss the party is
@@ -511,11 +475,7 @@ internal sealed class DungeonScene : IScene
         Matrix transform = DesignToScreen;
         _device.Clear(_settings.BackgroundColor);
         Rectangle area = ViewArea;
-        // Shift the horizon up so the ground in the party's own cell comes into view.
-        float lookDown = _emergingOpponent is null ? 0 : area.Height * 0.29f * SmoothStep(_emergenceTime / 0.32f);
-        DrawView(area, lookDown);
-        if (_emergingOpponent is not null)
-            DrawSkeletonEmergence(area, lookDown);
+        DrawView(area);
 
         _font.SetTransform(transform);
         _rounded.SetTransform(transform);
@@ -533,8 +493,7 @@ internal sealed class DungeonScene : IScene
 
     /// <summary>Draws the first-person view, clipped to its area, with its walls fading into the distance.</summary>
     /// <param name="viewArea">The view's area in the window.</param>
-    /// <param name="lookDown">How far the horizon shifts up in screen pixels.</param>
-    private void DrawView(Rectangle viewArea, float lookDown)
+    private void DrawView(Rectangle viewArea)
     {
         DungeonViewSettings settings = _settings.View;
         Rectangle area = Rectangle.Intersect(viewArea, _device.Viewport.Bounds);
@@ -561,7 +520,7 @@ internal sealed class DungeonScene : IScene
         _effect.Projection = new Matrix(
             2f / view.Width, 0, 0, 0,
             0, -2f / view.Height, 0, 0,
-            1, -1 - 2f * lookDown / view.Height, 0, -1,
+            1, -1, 0, -1,
             0, 0, 0, 0);
         _device.RasterizerState = _clipped;
         _device.ScissorRectangle = area;
@@ -582,81 +541,6 @@ internal sealed class DungeonScene : IScene
                 pass.Apply();
                 _device.DrawUserPrimitives(PrimitiveType.TriangleList, _viewTriangles, start, count / 3);
             }
-        }
-    }
-
-    // A cubic easing curve for the camera and the emerging skeleton.
-    private static float SmoothStep(float progress)
-    {
-        float t = Math.Clamp(progress, 0, 1);
-        return t * t * (3 - 2 * t);
-    }
-
-    private void DrawSkeletonEmergence(Rectangle area, float lookDown)
-    {
-        Rectangle clip = Rectangle.Intersect(area, _device.Viewport.Bounds);
-        if (clip.Width <= 0 || clip.Height <= 0)
-            return;
-
-        Viewport viewport = _device.Viewport;
-        _skeletonEffect.Projection = Matrix.CreateOrthographicOffCenter(0, viewport.Width, viewport.Height, 0, 0, 1);
-        _device.RasterizerState = _clipped;
-        _device.DepthStencilState = DepthStencilState.None;
-
-        float light = _floor.LightAt(_position.X + 0.5f, _position.Y + 0.5f);
-        Color boneLight = Lit(new Color(222, 214, 200), light);
-        float time = _emergenceTime;
-        float size = area.Height * 0.72f;
-        // The opening is just inside the far edge of the party's cell.
-        var contact = new Vector2(area.Center.X, area.Center.Y + area.Height * 0.53f - lookDown);
-        float rise = 0.57f * SmoothStep((time - 0.16f) / 0.88f)
-            + 0.43f * SmoothStep((time - 0.93f) / 1.23f);
-        float loosen = SmoothStep(time / 0.70f);
-        _skeletonMesh.Soil(contact, size * 0.43f * loosen, size * 0.105f * loosen,
-            new Color(25, 18, 13) * (0.92f * loosen));
-        Flush(clip, BlendState.AlphaBlend);
-
-        int visibleHeight = Math.Clamp((int)MathF.Ceiling(contact.Y) - clip.Top, 0, clip.Height);
-        if (visibleHeight > 0)
-        {
-            _device.ScissorRectangle = new Rectangle(clip.X, clip.Y, clip.Width, visibleHeight);
-            _device.BlendState = BlendState.AlphaBlend;
-            foreach (EffectPass pass in _skeletonEffect.CurrentTechnique.Passes)
-            {
-                pass.Apply();
-                _skeletonRig!.Draw(_device, contact, size, rise, time, boneLight);
-            }
-        }
-
-        // Dirt breaks outward in two waves as the shoulders and then the legs clear the opening.
-        for (int clod = 0; clod < 18; clod++)
-        {
-            float delay = clod < 10 ? 0.22f + clod * 0.032f : 1.00f + (clod - 10) * 0.033f;
-            float age = Math.Clamp((time - delay) / 0.58f, 0, 1);
-            if (age <= 0)
-                continue;
-
-            int side = clod % 2 == 0 ? -1 : 1;
-            float spread = (0.12f + (clod * 7 % 11) * 0.016f) * SmoothStep(age);
-            float lift = (0.075f + clod % 3 * 0.014f) * 4 * age * (1 - age);
-            float bank = 0.016f + clod % 4 * 0.014f;
-            float width = size * (0.025f + clod % 5 * 0.008f);
-            Vector2 place = contact + new Vector2(side * spread, bank - lift) * size;
-            Color soil = Lit(Color.Lerp(new Color(61, 42, 30), new Color(117, 82, 56), clod % 5 / 4f), light);
-            _skeletonMesh.Soil(place, width, width * MathHelper.Lerp(0.67f, 0.33f, age), soil * Math.Min(1, age * 9));
-        }
-        Flush(clip, BlendState.AlphaBlend);
-
-        void Flush(Rectangle scissor, BlendState blend)
-        {
-            _device.ScissorRectangle = scissor;
-            _device.BlendState = blend;
-            foreach (EffectPass pass in _skeletonEffect.CurrentTechnique.Passes)
-            {
-                pass.Apply();
-                _skeletonMesh.Draw(_device);
-            }
-            _skeletonMesh.Clear();
         }
     }
 
@@ -878,7 +762,6 @@ internal sealed class DungeonScene : IScene
     public void Dispose()
     {
         _fight?.Dispose();
-        _skeletonEffect.Dispose();
         foreach (RenderTarget2D sign in _signs.Values)
             sign.Dispose();
         foreach (Texture2D frame in _torchFrames)
