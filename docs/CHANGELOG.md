@@ -1,5 +1,5 @@
-<!-- 261206_code -->
-<!-- 261208_documentation -->
+<!-- 261210_code -->
+<!-- 261210_documentation -->
 
 # Dungine: Changelog
 
@@ -7,8 +7,13 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ## Version 0.3.1.0 (opened 2026-12-08)
 
+### Added
+
+- A registry of tiles and objects in `DungeonCrawler/Registry`, so a new wall, floor, ceiling or item is a line of data ([0.3.1 chapter 022](making-of/0.3.1/022-floors-in-a-format-that-can-grow.md)).
+
 ### Changed
 
+- Dungeon floor files are version 2: each cell can have its own floor and ceiling, each edge its own wall or door, and a cell holds any number of objects such as torches, signs and combats. Floors in the first format are converted when read, and `Floor01.json` was converted ([0.3.1 chapter 022](making-of/0.3.1/022-floors-in-a-format-that-can-grow.md)).
 - The version is 0.3.1.0; the title screen reads "Dungine v0.3.1" and the title bar "Dungine 0.3.1" ([0.3.1 chapter 001](making-of/0.3.1/001-opening-0-3-1.md)).
 
 ## Version 0.3.0.0 (closed 2026-12-08)

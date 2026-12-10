@@ -1,5 +1,5 @@
-<!-- 261208_code -->
-<!-- 261208_documentation -->
+<!-- 261210_code -->
+<!-- 261210_documentation -->
 
 # The Making of Dungine 0.3.1
 
@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 018.
+Numbering starts at 001 for each version. The next free number is 023.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -42,3 +42,4 @@ Numbering starts at 001 for each version. The next free number is 018.
 | 019 | 2026-12-10 | [The dungeon view fills the window's height](019-dungeon-view-fills-window-height.md) | The view is as tall as the window, keeps its shape and stays centred. |
 | 020 | 2026-12-10 | [The dungeon view moves to the right](020-dungeon-view-on-the-right.md) | The view stays full height but sits against the right edge, leaving the left for controls. |
 | 021 | 2026-12-10 | [New floors are filled with dirt](021-new-floors-are-dirt.md) | A new blank floor gets the four dirt floor images in random order, drawn in the first-person view. |
+| 022 | 2026-12-10 | [Floors in a format that can grow](022-floors-in-a-format-that-can-grow.md) | Floors become version 2: a registry of tiles and objects, per-cell floors, ceilings and walls, and any number of objects; old files are converted. |
