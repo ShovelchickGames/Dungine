@@ -38,3 +38,4 @@ Numbering starts at 001 for each version. The next free number is 018.
 | 015 | 2026-12-08 | [The well mist reaches the town screen](015-dudeburg-town-well-mist.md) | Rolling violet fog and green wisps match the intro painting. |
 | 016 | 2026-12-08 | [Lower fog and a clearer vignette](016-dudeburg-fog-vignette-narration.md) | The mist stays closer to the ground, and the narrator uses rhotic pronunciations. |
 | 017 | 2026-12-08 | [A plainer narrator and a slight vignette](017-plainer-narrator-slight-vignette.md) | The voice drops the documentary tuning, two-part vowels become one syllable and the vignette is lighter. |
+| 018 | 2026-12-10 | [A simpler Dungeon Crawler screen](018-simpler-dungeon-crawler-screen.md) | Only the view remains, centred; the map is kept but hidden. |

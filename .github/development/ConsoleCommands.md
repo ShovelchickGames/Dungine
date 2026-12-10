@@ -8,6 +8,8 @@ cls && echo "CLEANING..." && dotnet clean && cls && echo "BUILDING..." && dotnet
 
 ## MacOS
 
+Execute this from `src/`
+
 ```text
 clear && 
 rm -rf bin/Release/net11.0/osx-arm64/publish/ &&

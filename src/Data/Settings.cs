@@ -251,20 +251,14 @@ internal sealed record PlaceholderSettings(
 /// <param name="BackgroundColor">The screen behind the panels.</param>
 /// <param name="PanelColor">The fill of the panels.</param>
 /// <param name="PanelBorderColor">The panels' outline.</param>
-/// <param name="TextColor">The words.</param>
-/// <param name="DimTextColor">Older messages and headings.</param>
 /// <param name="View">The first-person view.</param>
-/// <param name="Log">The message log.</param>
-/// <param name="Party">The party's portraits.</param>
-/// <param name="Compass">The box that says which way the party faces.</param>
-/// <param name="DebugMap">The top-down map of the level, drawn only in debug mode.</param>
-/// <param name="Text">The words on the screen.</param>
+/// <param name="ShowMap">Whether the top-down map of the level is drawn; it is kept for later and is off for now.</param>
+/// <param name="Map">The top-down map of the level.</param>
 /// <param name="Keys">The keys and gamepad buttons that move the party.</param>
 internal sealed record DungeonSettings(
     string Floor, BlankFloorSettings BlankFloor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
-    Color PanelColor, Color PanelBorderColor, Color TextColor, Color DimTextColor, DungeonViewSettings View,
-    DungeonLogSettings Log, DungeonPartySettings Party, DungeonCompassSettings Compass, DungeonDebugMapSettings DebugMap,
-    DungeonText Text, DungeonKeys Keys, string EntranceQuestion, DungeonCombatSettings Combat)
+    Color PanelColor, Color PanelBorderColor, DungeonViewSettings View,
+    bool ShowMap, DungeonMapSettings Map, DungeonKeys Keys, string EntranceQuestion, DungeonCombatSettings Combat)
 {
     /// <summary>Checks the sizes and counts that the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -296,11 +290,8 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: \"editorCorner\" must be above 0.");
         if (string.IsNullOrWhiteSpace(BlankFloor.Name) || BlankFloor.Width < 1 || BlankFloor.Height < 1)
             throw new InvalidDataException($"{file}: \"blankFloor\" needs a \"name\" and a \"width\" and \"height\" above 0.");
-        if (Log.Lines < 1 || Party.Members.Length == 0)
-            throw new InvalidDataException($"{file}: the log needs at least one line and the party at least one member.");
-        if (Combat is null || string.IsNullOrWhiteSpace(Combat.MobsFolder) || string.IsNullOrWhiteSpace(Combat.LeaveButton)
-            || string.IsNullOrWhiteSpace(Combat.Won) || string.IsNullOrWhiteSpace(Combat.Lost))
-            throw new InvalidDataException($"{file}: \"combat\" needs a \"mobsFolder\", a \"leaveButton\", and \"won\" and \"lost\" lines.");
+        if (Combat is null || string.IsNullOrWhiteSpace(Combat.MobsFolder) || string.IsNullOrWhiteSpace(Combat.LeaveButton))
+            throw new InvalidDataException($"{file}: \"combat\" needs a \"mobsFolder\" and a \"leaveButton\".");
         return this;
     }
 }
@@ -308,9 +299,7 @@ internal sealed record DungeonSettings(
 /// <summary>The fights of combat squares: "combat" in DungeonCrawlerUI.json.</summary>
 /// <param name="MobsFolder">The folder inside AppData that holds one folder for each mob.</param>
 /// <param name="LeaveButton">The button that ends a finished fight and returns to the dungeon.</param>
-/// <param name="Won">The log line after a win; <c>{mob}</c> is the opponent's name.</param>
-/// <param name="Lost">The log line after a loss; <c>{mob}</c> is the opponent's name.</param>
-internal sealed record DungeonCombatSettings(string MobsFolder, string LeaveButton, string Won, string Lost);
+internal sealed record DungeonCombatSettings(string MobsFolder, string LeaveButton);
 
 /// <summary>AppData/DungeonCrawler/Dungeon.json: the limits of a dungeon, which the crawler and the map editor share.</summary>
 /// <param name="MaxFloorSize">The most cells a floor can be across or down; the editor's square grid is this size.</param>
@@ -400,49 +389,8 @@ internal sealed record DungeonExitSignSettings(
         new("EXIT", new Color(228, 21, 32), Color.White, new Color(255, 30, 36), 2, 5, 3.4f);
 }
 
-/// <summary>The message log under the view.</summary>
-/// <param name="X">The left edge.</param>
-/// <param name="Y">The top edge.</param>
-/// <param name="Width">The width.</param>
-/// <param name="Height">The height.</param>
-/// <param name="TextSize">The size of the words.</param>
-/// <param name="Lines">How many messages show, the newest at the bottom.</param>
-internal sealed record DungeonLogSettings(int X, int Y, int Width, int Height, int TextSize, int Lines)
-{
-    /// <summary>The log's area.</summary>
-    public Rectangle Bounds => new(X, Y, Width, Height);
-}
-
-/// <summary>The party's portraits, one box each from the top down.</summary>
-/// <param name="X">The left edge.</param>
-/// <param name="Y">The top edge of the first box.</param>
-/// <param name="Width">The width of a box.</param>
-/// <param name="MemberHeight">The height of a box.</param>
-/// <param name="Gap">The space between boxes.</param>
-/// <param name="NameSize">The size of the names.</param>
-/// <param name="Members">The party, in order.</param>
-internal sealed record DungeonPartySettings(
-    int X, int Y, int Width, int MemberHeight, int Gap, int NameSize, DungeonPartyMember[] Members);
-
-/// <summary>One member of the party.</summary>
-/// <param name="Character">The character's data file, which gives the name.</param>
-/// <param name="Portrait">The portrait image.</param>
-internal sealed record DungeonPartyMember(string Character, string Portrait);
-
-/// <summary>The box that says which way the party faces.</summary>
-/// <param name="X">The left edge.</param>
-/// <param name="Y">The top edge.</param>
-/// <param name="Width">The width.</param>
-/// <param name="Height">The height.</param>
-/// <param name="TextSize">The size of the words.</param>
-internal sealed record DungeonCompassSettings(int X, int Y, int Width, int Height, int TextSize)
-{
-    /// <summary>The box's area.</summary>
-    public Rectangle Bounds => new(X, Y, Width, Height);
-}
-
 /// <summary>
-/// The top-down map of the current level, drawn in debug mode where the movement buttons used to be. Each cell of the
+/// The top-down map of the current level, drawn when the settings turn it on. Each cell of the
 /// map is a square, as large as will fit inside the area, and the map sits in the middle of it.
 /// </summary>
 /// <param name="X">The left edge.</param>
@@ -456,38 +404,12 @@ internal sealed record DungeonCompassSettings(int X, int Y, int Width, int Heigh
 /// <param name="OneWayColor">A one-way door between cells.</param>
 /// <param name="PartyColor">The cell the party stands in.</param>
 /// <param name="FacingColor">The mark on the side of the party's cell that it faces.</param>
-internal sealed record DungeonDebugMapSettings(
+internal sealed record DungeonMapSettings(
     int X, int Y, int Width, int Height, int Padding, Color FloorColor, Color WallColor, Color DoorColor, Color OneWayColor,
     Color PartyColor, Color FacingColor)
 {
     /// <summary>The area's bounds.</summary>
     public Rectangle Bounds => new(X, Y, Width, Height);
-}
-
-/// <summary>The words on the dungeon screen.</summary>
-/// <param name="North">The name of north.</param>
-/// <param name="East">The name of east.</param>
-/// <param name="South">The name of south.</param>
-/// <param name="West">The name of west.</param>
-/// <param name="Facing">The word before the direction.</param>
-/// <param name="Bump">The message when a step runs into a wall.</param>
-/// <param name="Ascend">The message on climbing to the floor above; <c>{0}</c> is its name.</param>
-/// <param name="SealedDown">The message when a down stair leads to a floor that is not there.</param>
-/// <param name="Locked">The message when a step runs into a locked door.</param>
-/// <param name="KeyTaken">The message when the party picks up a key.</param>
-internal sealed record DungeonText(
-    string North, string East, string South, string West, string Facing, string Bump, string Ascend, string SealedDown, string Locked, string KeyTaken)
-{
-    /// <summary>The name of a direction.</summary>
-    /// <param name="facing">The direction.</param>
-    /// <returns>Its name.</returns>
-    public string NameOf(Rules.Facing facing) => facing switch
-    {
-        Rules.Facing.North => North,
-        Rules.Facing.East => East,
-        Rules.Facing.South => South,
-        _ => West,
-    };
 }
 
 /// <summary>The keys and gamepad buttons for each move in the dungeon.</summary>

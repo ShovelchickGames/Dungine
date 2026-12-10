@@ -128,45 +128,38 @@ public class DungeonTests
         Assert.All(stones, stone => Assert.True(File.Exists(Path.Combine(AppData, stone))));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.OakDoorTexture)));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.SteelDoorTexture)));
-        Assert.All(settings.Party.Members, member =>
-        {
-            Assert.True(File.Exists(Path.Combine(AppData, member.Portrait)));
-            Assert.False(string.IsNullOrWhiteSpace(data.Load<CharacterData>(member.Character).Name));
-        });
         Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Dialog.json").Dialogs.Keys);
         Assert.Equal(DialogAction.ReturnToTitle, data.Load<DialogSettings>("Game/Dialog.json").Dialogs[settings.Question].OnConfirm);
     }
 
-    /// <summary>The panels and buttons sit inside the design area and do not overlap one another.</summary>
+    /// <summary>The view is centred across the design area, and the view and the map sit inside the design area and do not overlap one another.</summary>
     [Fact]
     public void ScreenPartsFitTheDesignAreaWithoutOverlapping()
     {
         using var data = new GameData(AppData);
         DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json");
         var design = new Rectangle(0, 0, settings.DesignWidth, settings.DesignHeight);
-        DungeonPartySettings party = settings.Party;
-        var partyArea = new Rectangle(party.X, party.Y, party.Width,
-            party.Members.Length * party.MemberHeight + (party.Members.Length - 1) * party.Gap);
-        Rectangle[] parts = [settings.View.Bounds, settings.Log.Bounds, partyArea, settings.Compass.Bounds, settings.DebugMap.Bounds];
+        Rectangle[] parts = [settings.View.Bounds, settings.Map.Bounds];
 
+        Assert.Equal(design.Center.X, settings.View.Bounds.Center.X);
         Assert.All(parts, part => Assert.True(design.Contains(part), $"{part} is outside the design area"));
         for (int i = 0; i < parts.Length; i++)
             for (int j = i + 1; j < parts.Length; j++)
                 Assert.False(parts[i].Intersects(parts[j]), $"{parts[i]} overlaps {parts[j]}");
     }
 
-    /// <summary>A blank floor fits inside the debug map's area, and the party's marker and facing mark sit on its cell.</summary>
+    /// <summary>A blank floor fits inside the map's area, and the party's marker and facing mark sit on its cell.</summary>
     [Fact]
-    public void DebugMapFitsItsAreaAndMarksThePartyAndItsFacing()
+    public void MapFitsItsAreaAndMarksThePartyAndItsFacing()
     {
         using var data = new GameData(AppData);
         DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json");
         DungeonFloor floor = FloorLibrary.Blank(1, "Floor 1", settings.BlankFloor.Width, settings.BlankFloor.Height).Validate("blank");
 
-        (Point origin, int cell) = DungeonLayout.MapCells(settings.DebugMap, floor.Width, floor.Height);
+        (Point origin, int cell) = DungeonLayout.MapCells(settings.Map, floor.Width, floor.Height);
         var drawn = new Rectangle(origin.X, origin.Y, cell * floor.Width, cell * floor.Height);
         Assert.True(cell > 1);
-        Assert.True(settings.DebugMap.Bounds.Contains(drawn));
+        Assert.True(settings.Map.Bounds.Contains(drawn));
 
         var position = new DungeonPosition(3, 2, Facing.East);
         var cellArea = new Rectangle(origin.X + 3 * cell, origin.Y + 2 * cell, cell, cell);

@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261210_code
+// 261210_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -10,8 +10,8 @@ using Microsoft.Xna.Framework.Input;
 namespace Dungine.Scenes;
 
 /// <summary>
-/// The dungeon crawler: a first-person view of a grid dungeon that the party walks one cell at a time, with the
-/// party's portraits, the way it faces and a message log beside it, and in debug mode a top-down map of the level. A combat
+/// The dungeon crawler: a first-person view of a grid dungeon that the party walks one cell at a time, centred across
+/// the window, and a top-down map of the level that stays hidden until the settings turn it on. A combat
 /// square opens the card board over this screen until the fight is over. Everything it shows is set in
 /// AppData/DungeonCrawler/UI/DungeonCrawlerUI.json and the floor it names.
 /// </summary>
@@ -33,14 +33,11 @@ internal sealed class DungeonScene : IScene
     private readonly Func<IScene>? _openEditor;
     private DungeonFloor _floor;
     private int _floorNumber;
-    private readonly (string Name, Texture2D Portrait)[] _party;
     private readonly SpriteBatch _sprites;
     private readonly RoundedShapes _rounded;
     private readonly UiFont _font;
     private readonly BasicEffect _effect;
     private readonly RasterizerState _clipped = new() { CullMode = CullMode.None, ScissorTestEnable = true };
-    private readonly List<string> _log = [];
-    private readonly bool _debugMode;
     private DungeonPosition _position;
     private DungeonPosition _drawnPosition;
     private Rectangle _drawnArea;
@@ -103,7 +100,7 @@ internal sealed class DungeonScene : IScene
 
     /// <summary>Loads the dungeon screen and puts the party at the floor's start.</summary>
     /// <param name="device">The graphics device to draw with.</param>
-    /// <param name="data">The loader for the AppData files; its debug mode decides whether the map shows.</param>
+    /// <param name="data">The loader for the AppData files.</param>
     /// <param name="leave">Makes the screen the up stair of the top floor leads back to, the town.</param>
     /// <param name="openEditor">Makes the map editor, which a click in the view's upper-left corner opens; null where there is no Design Mode.</param>
     /// <param name="resume">The floor number and place to start at instead of the floor file's start, as when the editor closes.</param>
@@ -115,7 +112,6 @@ internal sealed class DungeonScene : IScene
         _leave = leave;
         _openEditor = openEditor;
         _data = data;
-        _debugMode = data.DebugMode;
         _settings = data.Load<DungeonSettings>(SettingsFile).Validate(SettingsFile);
         _limits = DungeonLimits.Load(data);
         // The floors are the source's own where there is a source, as in the editor.
@@ -139,8 +135,6 @@ internal sealed class DungeonScene : IScene
         if (resume is { } spot && spot.Position.X < _floor.Width && spot.Position.Y < _floor.Height
             && _floor.CellAt(spot.Position.X, spot.Position.Y) != DungeonCell.Rock)
             _position = spot.Position;
-        _party = [.. _settings.Party.Members.Select(member =>
-            (data.Load<CharacterData>(member.Character).Name, data.LoadTexture(device, member.Portrait)))];
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
         _font = new UiFont(device, data, _settings.Font);
@@ -184,7 +178,6 @@ internal sealed class DungeonScene : IScene
         };
         _exitSign = view.ExitSign ?? DungeonExitSignSettings.Default;
         _exitLettering = PrepareExitLettering();
-        _log.Add(_floor.EntryMessage);
         PrepareSigns();
     }
 
@@ -334,7 +327,7 @@ internal sealed class DungeonScene : IScene
         return _leaving ? _leave() : this;
     }
 
-    /// <summary>Moves or turns the party, notes in the log when a wall is in the way, teleports it if it steps onto a teleporter, takes a stair or exit it steps onto, reads a message in the cell it steps into, and starts the fight of a combat square.</summary>
+    /// <summary>Moves or turns the party, teleports it if it steps onto a teleporter, takes a stair or exit it steps onto, and starts the fight of a combat square.</summary>
     /// <param name="move">The move.</param>
     private void Move(DungeonMove move)
     {
@@ -342,9 +335,7 @@ internal sealed class DungeonScene : IScene
         int floorBefore = _floorNumber;
         (DungeonPosition next, bool blocked) = _position.Apply(_floor, move, TakenKeys);
         _position = next;
-        if (blocked)
-            Say(WouldOpenWithoutKey(before, move) ? _settings.Text.Locked : _settings.Text.Bump);
-        else if (next.X != before.X || next.Y != before.Y)
+        if (!blocked && (next.X != before.X || next.Y != before.Y))
         {
             if (_floor.WarpFrom(_position.X, _position.Y) is { } arrival)
                 _position = _position with { X = arrival.X, Y = arrival.Y };
@@ -352,10 +343,8 @@ internal sealed class DungeonScene : IScene
                 _leaving = true;
             else
                 TakeStairs();
-            if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Key && TakenKeysOf(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y)))
-                Say(_settings.Text.KeyTaken);
-            if (_floor.MessageAt(_position.X, _position.Y) is { Length: > 0 } message)
-                Say(message);
+            if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Key)
+                TakenKeysOf(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y));
             if (!_leaving && _floor.CombatAt(_position.X, _position.Y) is { } combat
                 && !BeatenOn(_floorNumber).Contains(new DungeonPoint(_position.X, _position.Y)))
                 StartFight(combat, floorBefore, before);
@@ -398,7 +387,6 @@ internal sealed class DungeonScene : IScene
             return;
 
         bool won = winner == Side.Player;
-        Say(Template.Fill(won ? _settings.Combat.Won : _settings.Combat.Lost, ("mob", fight.OpponentName)));
         if (won)
             BeatenOn(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y));
         else if (_floorNumber == _fightStart.Floor)
@@ -425,13 +413,6 @@ internal sealed class DungeonScene : IScene
     /// <summary>The keys the party holds from the floor it is on.</summary>
     private HashSet<DungeonPoint> TakenKeys => TakenKeysOf(_floorNumber);
 
-    // Tells whether a blocked step would have gone through if the party held every key.
-    private bool WouldOpenWithoutKey(DungeonPosition before, DungeonMove move)
-    {
-        HashSet<DungeonPoint> all = [.. _floor.KeyLinks.Select(link => link.Key)];
-        return before.Apply(_floor, move, all) is { Blocked: false };
-    }
-
     /// <summary>
     /// Takes the stair the party has just stepped onto, if it is on one, to the floor below or above. The up stair of the
     /// top floor leaves the dungeon.
@@ -448,9 +429,7 @@ internal sealed class DungeonScene : IScene
         if (!File.Exists(_data.AssetPath(file)))
         {
             // No floor above is the way out; no floor below is a dead end.
-            if (down)
-                Say(_settings.Text.SealedDown);
-            else
+            if (!down)
                 _leaving = true;
             return;
         }
@@ -460,16 +439,6 @@ internal sealed class DungeonScene : IScene
         _floorNumber = _floor.Number;
         _position = _floor.Arrive(down ? DungeonCell.UpStairs : DungeonCell.DownStairs);
         _drawnArea = Rectangle.Empty;
-        Say(down ? _floor.EntryMessage : string.Format(_settings.Text.Ascend, _floor.Name));
-    }
-
-    /// <summary>Adds a line to the bottom of the message log.</summary>
-    /// <param name="message">The line.</param>
-    private void Say(string message)
-    {
-        _log.Add(message);
-        if (_log.Count > _settings.Log.Lines)
-            _log.RemoveAt(0);
     }
 
     /// <summary>The scale and offset that fit the design area in the middle of the window.</summary>
@@ -502,11 +471,8 @@ internal sealed class DungeonScene : IScene
         _rounded.SetTransform(transform);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: transform);
         Panel(_settings.View.Bounds, filled: false);
-        DrawParty();
-        DrawCompass();
-        if (_debugMode)
-            DrawDebugMap();
-        DrawLog();
+        if (_settings.ShowMap)
+            DrawMap();
         _sprites.End();
     }
 
@@ -705,39 +671,10 @@ internal sealed class DungeonScene : IScene
         _rounded.Outline(_sprites, area, 6, 2, _settings.PanelBorderColor);
     }
 
-    /// <summary>Draws each member of the party: portrait on the left, name beside it.</summary>
-    private void DrawParty()
-    {
-        DungeonPartySettings party = _settings.Party;
-        for (int i = 0; i < _party.Length; i++)
-        {
-            var box = new Rectangle(party.X, party.Y + i * (party.MemberHeight + party.Gap), party.Width, party.MemberHeight);
-            Panel(box);
-            int inset = 10;
-            int side = box.Height - 2 * inset;
-            var portrait = new Rectangle(box.X + inset, box.Y + inset, side, side);
-            _sprites.Draw(_party[i].Portrait, portrait, Color.White);
-            _rounded.Outline(_sprites, portrait, 4, 2, _settings.PanelBorderColor);
-            float textLeft = portrait.Right + inset * 1.5f;
-            _font.DrawLeft(_sprites, _party[i].Name.ToUpperInvariant(),
-                new Vector2(textLeft, box.Center.Y - _font.LineHeightFraction * party.NameSize / 2), party.NameSize,
-                _settings.TextColor, box.Right - inset - textLeft);
-        }
-    }
-
-    /// <summary>Draws the box that names the way the party faces.</summary>
-    private void DrawCompass()
-    {
-        DungeonCompassSettings compass = _settings.Compass;
-        Panel(compass.Bounds);
-        _font.DrawMiddle(_sprites, $"{_settings.Text.Facing} {_settings.Text.NameOf(_position.Facing)}",
-            compass.Bounds.Center.ToVector2(), compass.TextSize, _settings.TextColor, compass.Width - 20);
-    }
-
     /// <summary>Draws the level from above: walls and floors, the party's cell and a mark on the side it faces.</summary>
-    private void DrawDebugMap()
+    private void DrawMap()
     {
-        DungeonDebugMapSettings settings = _settings.DebugMap;
+        DungeonMapSettings settings = _settings.Map;
         Panel(settings.Bounds);
         (Point origin, int cell) = DungeonLayout.MapCells(settings, _floor.Width, _floor.Height);
         int line = Math.Max(1, cell / 6);
@@ -771,11 +708,11 @@ internal sealed class DungeonScene : IScene
         _rounded.Fill(_sprites, DungeonLayout.FacingMark(origin, cell, _position), 0, settings.FacingColor);
     }
 
-    /// <summary>Draws one edge of the debug map in the colour of its kind; an open edge is not drawn.</summary>
-    /// <param name="settings">The debug map's colours.</param>
+    /// <summary>Draws one edge of the map in the colour of its kind; an open edge is not drawn.</summary>
+    /// <param name="settings">The map's colours.</param>
     /// <param name="edge">What the edge is.</param>
     /// <param name="area">Where to draw it.</param>
-    private void DrawEdge(DungeonDebugMapSettings settings, DungeonEdge edge, Rectangle area)
+    private void DrawEdge(DungeonMapSettings settings, DungeonEdge edge, Rectangle area)
     {
         if (edge == DungeonEdge.Open)
             return;
@@ -787,24 +724,6 @@ internal sealed class DungeonScene : IScene
             _ => settings.OneWayColor,
         };
         _rounded.Fill(_sprites, area, 0, color);
-    }
-
-    /// <summary>Draws the floor's name and the latest messages, the newest at the bottom and brightest.</summary>
-    private void DrawLog()
-    {
-        DungeonLogSettings log = _settings.Log;
-        Panel(log.Bounds);
-        float lineHeight = log.Height / (float)(log.Lines + 1);
-        float left = log.X + 14, width = log.Width - 28;
-        _font.DrawLeft(_sprites, _floor.Name, new Vector2(left, log.Y + (lineHeight - _font.LineHeightFraction * log.TextSize) / 2),
-            log.TextSize, _settings.DimTextColor, width);
-        int first = _settings.Log.Lines - _log.Count;
-        for (int i = 0; i < _log.Count; i++)
-        {
-            float top = log.Y + lineHeight * (first + i + 1) + (lineHeight - _font.LineHeightFraction * log.TextSize) / 2;
-            Color color = i == _log.Count - 1 ? _settings.TextColor : _settings.DimTextColor;
-            _font.DrawLeft(_sprites, _log[i], new Vector2(left, top), log.TextSize, color, width);
-        }
     }
 
     /// <inheritdoc/>
@@ -831,12 +750,12 @@ internal sealed class DungeonScene : IScene
 /// <summary>Layout arithmetic for the dungeon screen that needs nothing but numbers.</summary>
 internal static class DungeonLayout
 {
-    /// <summary>Fits a map into the debug map's area: square cells as large as will fit, the map in the middle.</summary>
-    /// <param name="settings">The debug map's settings.</param>
+    /// <summary>Fits a map into the map's area: square cells as large as will fit, the map in the middle.</summary>
+    /// <param name="settings">The map's settings.</param>
     /// <param name="columns">The map's width in cells.</param>
     /// <param name="rows">The map's height in cells.</param>
     /// <returns>The top-left corner of the map's first cell, and the width of a cell, in design pixels.</returns>
-    public static (Point Origin, int Cell) MapCells(DungeonDebugMapSettings settings, int columns, int rows)
+    public static (Point Origin, int Cell) MapCells(DungeonMapSettings settings, int columns, int rows)
     {
         int cell = Math.Max(1, Math.Min(
             (settings.Width - 2 * settings.Padding) / columns, (settings.Height - 2 * settings.Padding) / rows));
