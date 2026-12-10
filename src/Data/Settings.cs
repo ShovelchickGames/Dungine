@@ -329,10 +329,8 @@ internal sealed record DungeonLimits(int MaxFloorSize, int MaxFloorNumber)
 internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 
 /// <summary>The first-person view of the dungeon.</summary>
-/// <param name="X">The left edge.</param>
-/// <param name="Y">The top edge.</param>
-/// <param name="Width">The width.</param>
-/// <param name="Height">The height.</param>
+/// <param name="Width">The width of the view's shape; only its ratio to <paramref name="Height"/> matters, as the view fills the window's height and sits in the middle.</param>
+/// <param name="Height">The height of the view's shape.</param>
 /// <param name="Depth">How many cells ahead are drawn.</param>
 /// <param name="NearDistance">How far from the party a cell fills the view's height, as a part of a cell: smaller shows more of the walls beside the party.</param>
 /// <param name="CeilingColor">The ceiling, near the party.</param>
@@ -351,20 +349,21 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="SideShadeFraction">How bright the sides of walls are, as a part of <paramref name="WallColor"/>.</param>
 /// <param name="FogColor">The colour everything fades to with distance.</param>
 /// <param name="StoneTexture">The wall texture path inside AppData.</param>
-/// <param name="EditorCorner">The side, in design pixels, of the square in the view's upper-left corner that opens the map editor in Design Mode.</param>
+/// <param name="EditorCorner">The side, in pixels of the view's design height, of the square in the view's upper-left corner that opens the map editor in Design Mode.</param>
 /// <param name="OakDoorTexture">The rectangular oak door sprite path inside AppData.</param>
 /// <param name="SteelDoorTexture">The steel plate door sprite path inside AppData.</param>
 /// <param name="ExitSign">The appearance and animation of the illuminated exit marker.</param>
 /// <param name="StoneVariants">Additional wall texture paths in B, C, D order.</param>
 internal sealed record DungeonViewSettings(
-    int X, int Y, int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
+    int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
     string OakDoorTexture = "DungeonCrawler/Asset/OakDoor.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor.png",
     DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null)
 {
-    /// <summary>The view's area.</summary>
-    public Rectangle Bounds => new(X, Y, Width, Height);
+    /// <summary>The view's area in a window: as tall as the window and centred, or as wide as the window if it is too narrow.</summary>
+    /// <param name="window">The window's size in pixels.</param>
+    public Rectangle AreaIn(Point window) => Scenes.DungeonLayout.ViewArea(window, Width, Height);
 }
 
 /// <summary>The illuminated exit marker in the first-person view.</summary>

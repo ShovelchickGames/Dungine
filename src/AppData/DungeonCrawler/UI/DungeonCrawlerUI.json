@@ -10,7 +10,7 @@
   "panelColor": "#2A211C",
   "panelBorderColor": "#8C7A5B",
   "view": {
-    "x": 224, "y": 24, "width": 832, "height": 520,
+    "width": 832, "height": 520,
     "depth": 4,
     "nearDistance": 0.6,
     "ceilingColor": "#2B2622",

@@ -283,7 +283,7 @@ internal sealed class DungeonScene : IScene
     /// <summary>The floor the party is on and where, so a new screen can pick up from here.</summary>
     public (int Floor, DungeonPosition Position) Where => (_floorNumber, _position);
 
-    /// <summary>The square in the view's upper-left corner, in design pixels, that opens the map editor in Design Mode.</summary>
+    /// <summary>The square in the view's upper-left corner that opens the map editor in Design Mode.</summary>
     internal static Rectangle EditorCorner(Rectangle view, int side) => new(view.X, view.Y, side, side);
 
     /// <inheritdoc/>
@@ -298,8 +298,9 @@ internal sealed class DungeonScene : IScene
         _time += elapsed.TotalSeconds;
         if (_openEditor is not null && input.Clicked)
         {
-            Vector2 inDesign = Vector2.Transform(input.Pointer.ToVector2(), Matrix.Invert(DesignToScreen));
-            if (EditorCorner(_settings.View.Bounds, _settings.View.EditorCorner).Contains(inDesign.ToPoint()))
+            Rectangle area = ViewArea;
+            int side = (int)MathF.Round(_settings.View.EditorCorner * area.Height / (float)_settings.View.Height);
+            if (EditorCorner(area, side).Contains(input.Pointer))
                 return _openEditor();
         }
 
@@ -441,7 +442,10 @@ internal sealed class DungeonScene : IScene
         _drawnArea = Rectangle.Empty;
     }
 
-    /// <summary>The scale and offset that fit the design area in the middle of the window.</summary>
+    /// <summary>The first-person view's area in the window, in pixels.</summary>
+    private Rectangle ViewArea => _settings.View.AreaIn(new Point(_device.Viewport.Width, _device.Viewport.Height));
+
+    /// <summary>The scale and offset that fit the design area against the window's top-right corner, where the map sits.</summary>
     private Matrix DesignToScreen
     {
         get
@@ -449,8 +453,7 @@ internal sealed class DungeonScene : IScene
             Viewport view = _device.Viewport;
             float scale = Math.Min((float)view.Width / _settings.DesignWidth, (float)view.Height / _settings.DesignHeight);
             return Matrix.CreateScale(scale, scale, 1) * Matrix.CreateTranslation(
-                MathF.Round((view.Width - _settings.DesignWidth * scale) / 2),
-                MathF.Round((view.Height - _settings.DesignHeight * scale) / 2), 0);
+                MathF.Round(view.Width - _settings.DesignWidth * scale), 0, 0);
         }
     }
 
@@ -465,26 +468,29 @@ internal sealed class DungeonScene : IScene
 
         Matrix transform = DesignToScreen;
         _device.Clear(_settings.BackgroundColor);
-        DrawView(transform);
+        Rectangle area = ViewArea;
+        DrawView(area);
 
         _font.SetTransform(transform);
         _rounded.SetTransform(transform);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: transform);
-        Panel(_settings.View.Bounds, filled: false);
         if (_settings.ShowMap)
             DrawMap();
+        _sprites.End();
+
+        // The view's frame is in window pixels, not design pixels.
+        _rounded.SetTransform(Matrix.Identity);
+        _sprites.Begin(samplerState: SamplerState.LinearClamp);
+        Panel(area, filled: false);
         _sprites.End();
     }
 
     /// <summary>Draws the first-person view, clipped to its area, with its walls fading into the distance.</summary>
-    /// <param name="transform">The design-to-screen transform.</param>
-    private void DrawView(Matrix transform)
+    /// <param name="viewArea">The view's area in the window.</param>
+    private void DrawView(Rectangle viewArea)
     {
         DungeonViewSettings settings = _settings.View;
-        Vector2 topLeft = Vector2.Transform(new Vector2(settings.X, settings.Y), transform);
-        Vector2 bottomRight = Vector2.Transform(new Vector2(settings.X + settings.Width, settings.Y + settings.Height), transform);
-        var area = new Rectangle((int)topLeft.X, (int)topLeft.Y, (int)(bottomRight.X - topLeft.X), (int)(bottomRight.Y - topLeft.Y));
-        area = Rectangle.Intersect(area, _device.Viewport.Bounds);
+        Rectangle area = Rectangle.Intersect(viewArea, _device.Viewport.Bounds);
         if (area.Width <= 0 || area.Height <= 0)
             return;
 
@@ -750,6 +756,27 @@ internal sealed class DungeonScene : IScene
 /// <summary>Layout arithmetic for the dungeon screen that needs nothing but numbers.</summary>
 internal static class DungeonLayout
 {
+    /// <summary>Fits the first-person view into a window: as tall as the window and centred, keeping its shape, or as wide as the window if that is narrower.</summary>
+    /// <param name="window">The window's size in pixels.</param>
+    /// <param name="width">The width of the view's shape.</param>
+    /// <param name="height">The height of the view's shape.</param>
+    /// <returns>The view's area in window pixels.</returns>
+    public static Rectangle ViewArea(Point window, int width, int height)
+    {
+        if (window.X <= 0 || window.Y <= 0)
+            return Rectangle.Empty;
+        // Full height unless the window is too narrow for the shape's width, then full width.
+        int viewWidth = (int)MathF.Round(window.Y * (float)width / height);
+        int viewHeight = window.Y;
+        if (viewWidth > window.X)
+        {
+            viewWidth = window.X;
+            viewHeight = (int)MathF.Round(window.X * (float)height / width);
+        }
+
+        return new Rectangle((window.X - viewWidth) / 2, (window.Y - viewHeight) / 2, viewWidth, viewHeight);
+    }
+
     /// <summary>Fits a map into the map's area: square cells as large as will fit, the map in the middle.</summary>
     /// <param name="settings">The map's settings.</param>
     /// <param name="columns">The map's width in cells.</param>

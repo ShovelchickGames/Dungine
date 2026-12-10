@@ -134,19 +134,46 @@ public class DungeonTests
 
     /// <summary>The view is centred across the design area, and the view and the map sit inside the design area and do not overlap one another.</summary>
     [Fact]
-    public void ScreenPartsFitTheDesignAreaWithoutOverlapping()
+    public void TheMapFitsTheDesignArea()
     {
         using var data = new GameData(AppData);
         DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json");
         var design = new Rectangle(0, 0, settings.DesignWidth, settings.DesignHeight);
-        Rectangle[] parts = [settings.View.Bounds, settings.Map.Bounds];
 
-        Assert.Equal(design.Center.X, settings.View.Bounds.Center.X);
-        Assert.All(parts, part => Assert.True(design.Contains(part), $"{part} is outside the design area"));
-        for (int i = 0; i < parts.Length; i++)
-            for (int j = i + 1; j < parts.Length; j++)
-                Assert.False(parts[i].Intersects(parts[j]), $"{parts[i]} overlaps {parts[j]}");
+        Assert.True(design.Contains(settings.Map.Bounds), $"{settings.Map.Bounds} is outside the design area");
     }
+
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    [InlineData(1500, 500)]
+    public void TheViewFillsTheWindowsHeightAndIsCentred(int width, int height)
+    {
+        using var data = new GameData(AppData);
+        DungeonViewSettings view = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").View;
+
+        Rectangle area = view.AreaIn(new Point(width, height));
+
+        Assert.Equal(0, area.Y);
+        Assert.Equal(height, area.Height);
+        Assert.Equal(1.6, (double)area.Width / area.Height, 2);
+        Assert.Equal(width / 2.0, area.Center.X, 1);
+    }
+
+    [Fact]
+    public void ATooNarrowWindowLimitsTheViewByWidthAndKeepsItsShape()
+    {
+        Rectangle area = DungeonLayout.ViewArea(new Point(400, 900), 832, 520);
+
+        Assert.Equal(400, area.Width);
+        Assert.Equal(0, area.X);
+        Assert.Equal(250, area.Height);
+        Assert.Equal((900 - 250) / 2, area.Y);
+    }
+
+    [Fact]
+    public void AWindowWithNoSizeLeavesNoView() =>
+        Assert.Equal(Rectangle.Empty, DungeonLayout.ViewArea(new Point(0, 600), 832, 520));
 
     /// <summary>A blank floor fits inside the map's area, and the party's marker and facing mark sit on its cell.</summary>
     [Fact]
