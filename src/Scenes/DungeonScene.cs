@@ -68,10 +68,10 @@ internal sealed class DungeonScene : IScene
     private readonly ZombieEmergenceMesh _zombieMesh = new();
     private SideSettings? _emergingOpponent;
     private float _emergenceTime;
-    private EmergingZombie[] _emergingZombies = [];
+    private EmergingArm[] _emergingArms = [];
     private const float EmergenceSeconds = 2.65f;
 
-    private readonly record struct EmergingZombie(float Across, float Depth, float Delay, float Height, float Variation, bool LeadRight);
+    private readonly record struct EmergingArm(float Across, float Depth, float Delay, float Height, float Variation, bool LeftHand, bool RakeGround);
     private (int Floor, DungeonPosition From) _fightStart;
     // The combat squares won on each floor, which do not fight again while the party stays in the dungeon.
     private readonly Dictionary<int, HashSet<DungeonPoint>> _beaten = [];
@@ -317,7 +317,7 @@ internal sealed class DungeonScene : IScene
             {
                 OpenFight(opponent);
                 _emergingOpponent = null;
-                _emergingZombies = [];
+                _emergingArms = [];
             }
             return this;
         }
@@ -400,7 +400,7 @@ internal sealed class DungeonScene : IScene
         if (opponent.Character == $"{settings.MobsFolder}/Zombies/Zombies.json")
         {
             _emergenceTime = 0;
-            _emergingZombies = GenerateEmergingZombies(Random.Shared);
+            _emergingArms = GenerateEmergingArms(Random.Shared);
             _emergingOpponent = opponent;
             return;
         }
@@ -580,33 +580,33 @@ internal sealed class DungeonScene : IScene
         }
     }
 
-    // A cubic easing curve for the camera and the zombies.
+    // A cubic easing curve for the camera and the emerging arms.
     private static float SmoothStep(float progress)
     {
         float t = Math.Clamp(progress, 0, 1);
         return t * t * (3 - 2 * t);
     }
 
-    private static EmergingZombie[] GenerateEmergingZombies(Random random)
+    private static EmergingArm[] GenerateEmergingArms(Random random)
     {
-        var zombies = new EmergingZombie[random.Next(3, 5)];
-        int[] order = Enumerable.Range(0, zombies.Length).ToArray();
+        var arms = new EmergingArm[random.Next(4, 6)];
+        int[] order = Enumerable.Range(0, arms.Length).ToArray();
         random.Shuffle(order);
-        for (int index = 0; index < zombies.Length; index++)
+        for (int index = 0; index < arms.Length; index++)
         {
-            // Give every zombie its own horizontal space, then stagger the order in which they break through.
-            float across = MathHelper.Lerp(-0.31f, 0.31f, index / (float)(zombies.Length - 1));
-            zombies[index] = new EmergingZombie(
+            // Give every arm its own horizontal space, then stagger the order in which they break through.
+            float across = MathHelper.Lerp(-0.31f, 0.31f, index / (float)(arms.Length - 1));
+            arms[index] = new EmergingArm(
                 across + (random.NextSingle() - 0.5f) * 0.045f,
                 0.84f + random.NextSingle() * 0.15f,
                 0.29f + order[index] * 0.15f + random.NextSingle() * 0.045f,
-                0.31f + random.NextSingle() * 0.075f,
-                random.NextSingle(), random.Next(2) == 0);
+                0.28f + random.NextSingle() * 0.07f,
+                random.NextSingle(), random.Next(2) == 0, order[index] % 2 == 1);
         }
 
-        // Nearer zombies and dirt overlap farther ones.
-        Array.Sort(zombies, (first, second) => second.Depth.CompareTo(first.Depth));
-        return zombies;
+        // Nearer arms and dirt overlap farther ones.
+        Array.Sort(arms, (first, second) => second.Depth.CompareTo(first.Depth));
+        return arms;
     }
 
     private void DrawZombieEmergence(Rectangle area, float lookDown)
@@ -622,10 +622,10 @@ internal sealed class DungeonScene : IScene
 
         float light = _floor.LightAt(_position.X + 0.5f, _position.Y + 0.5f);
         Color zombieLight = Lit(new Color(201, 192, 177), light);
-        foreach (EmergingZombie rising in _emergingZombies)
-            DrawRisingZombie(rising);
+        foreach (EmergingArm rising in _emergingArms)
+            DrawRisingArm(rising);
 
-        void DrawRisingZombie(EmergingZombie rising)
+        void DrawRisingArm(EmergingArm rising)
         {
             float time = _emergenceTime - rising.Delay;
             if (time <= 0)
@@ -638,17 +638,41 @@ internal sealed class DungeonScene : IScene
             float pixelHeight = rising.Height * pixelsPerCell;
             float progress = 0.65f * SmoothStep(time / 0.62f)
                 + 0.35f * SmoothStep((time - 0.52f) / 0.52f);
-            // The body rises through the ground plane. Only the mesh above the contact line is visible.
+            // The ground hides the buried arm until it breaks through.
             float loosen = SmoothStep(time / 0.17f);
-            float opening = (0.12f * loosen + 0.47f * progress) * pixelHeight;
+            float opening = (0.08f * loosen + 0.31f * progress) * pixelHeight;
             _zombieMesh.Soil(contact, opening, opening * 0.27f, new Color(32, 22, 15) * (0.9f * loosen));
+            float rake = rising.RakeGround ? SmoothStep((time - 0.56f) / 0.42f) : 0;
+            if (rake > 0)
+            {
+                float side = rising.LeftHand ? -1 : 1;
+                var shadow = contact + new Vector2(side * 0.32f, 0.085f) * pixelHeight;
+                _zombieMesh.Soil(shadow, pixelHeight * 0.53f, pixelHeight * 0.13f,
+                    new Color(28, 22, 17) * (0.6f * rake));
+            }
             Flush(clip, BlendState.AlphaBlend);
 
-            int visibleHeight = Math.Clamp((int)MathF.Ceiling(contact.Y) - clip.Top, 0, clip.Height);
+            float floorLine = contact.Y + rake * pixelHeight * 0.26f;
+            int visibleHeight = Math.Clamp((int)MathF.Ceiling(floorLine) - clip.Top, 0, clip.Height);
             if (visibleHeight > 0)
             {
-                _zombieMesh.Body(contact, pixelHeight, progress, time, rising.Variation, rising.LeadRight, zombieLight);
+                _zombieMesh.Arm(contact, pixelHeight, progress, time, rising.Variation,
+                    rising.LeftHand, rising.RakeGround, zombieLight);
                 Flush(new Rectangle(clip.X, clip.Y, clip.Width, visibleHeight), BlendState.Opaque);
+            }
+
+            // The fingertips pull soil back toward the hole as the ground-clawing hand closes.
+            float scrape = rising.RakeGround ? SmoothStep((time - 1.05f) / 0.40f) : 0;
+            if (scrape > 0)
+            {
+                float side = rising.LeftHand ? -1 : 1;
+                for (int groove = 0; groove < 4; groove++)
+                {
+                    var mark = contact + new Vector2(side * (0.61f - scrape * 0.08f),
+                        0.025f + groove * 0.026f) * pixelHeight;
+                    _zombieMesh.Soil(mark, pixelHeight * 0.16f * scrape, pixelHeight * 0.012f,
+                        new Color(42, 28, 20) * (0.78f * scrape));
+                }
             }
 
             // Each clod travels from the opening into a low bank. The banks remain as the loose dirt settles.
@@ -659,10 +683,10 @@ internal sealed class DungeonScene : IScene
                     continue;
 
                 int side = clod % 2 == 0 ? -1 : 1;
-                float spread = (0.24f + (clod * 7 % 11) * 0.033f) * SmoothStep(age);
+                float spread = (0.10f + (clod * 7 % 11) * 0.020f) * SmoothStep(age);
                 float lift = (0.09f + clod % 3 * 0.028f) * 4 * age * (1 - age);
                 float bank = (0.035f + clod % 4 * 0.025f) * age;
-                float size = pixelHeight * (0.12f + clod % 5 * 0.027f);
+                float size = pixelHeight * (0.049f + clod % 5 * 0.013f);
                 var place = contact + new Vector2(side * (spread * pixelHeight + opening * 0.22f),
                     (bank - lift) * pixelHeight);
                 Color soil = Lit(Color.Lerp(new Color(67, 45, 31), new Color(128, 91, 60), clod % 5 / 4f), light);
