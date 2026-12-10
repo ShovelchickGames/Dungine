@@ -203,6 +203,10 @@ internal sealed class FloorRegistry
     /// <summary>The open floor tiles drawn as dirt, in the order of their styles.</summary>
     public IReadOnlyList<FloorTile> DirtTiles => [.. _ordered.Where(tile => tile.Layer == FloorLayer.Floor && tile.Cell == DungeonCell.Floor && tile.Style >= 0).OrderBy(tile => tile.Style)];
 
+    /// <summary>The textured ceiling tiles that can be used for a new floor.</summary>
+    public IEnumerable<FloorTile> CeilingTiles =>
+        _ordered.Where(tile => tile.Layer == FloorLayer.Ceiling && tile.Style >= 0 && !string.IsNullOrWhiteSpace(tile.Texture));
+
     /// <summary>The styled wall tiles, in the order of their styles.</summary>
     public IReadOnlyList<FloorTile> WallTiles => [.. _ordered.Where(tile => tile.Layer == FloorLayer.Wall && tile.Edge == DungeonEdge.Wall && tile.Style >= 0).OrderBy(tile => tile.Style)];
 

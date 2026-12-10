@@ -18,6 +18,10 @@
 
     { "id": "ceiling.none", "layer": "ceiling", "glyph": "." },
     { "id": "ceiling.stone", "layer": "ceiling", "glyph": "s", "texture": "StoneWall" },
+    { "id": "ceiling.rock.a", "layer": "ceiling", "glyph": "a", "texture": "RockCeiling_A", "style": 0 },
+    { "id": "ceiling.rock.b", "layer": "ceiling", "glyph": "b", "texture": "RockCeiling_B", "style": 1 },
+    { "id": "ceiling.rock.c", "layer": "ceiling", "glyph": "c", "texture": "RockCeiling_C", "style": 2 },
+    { "id": "ceiling.rock.d", "layer": "ceiling", "glyph": "d", "texture": "RockCeiling_D", "style": 3 },
 
     { "id": "edge.open", "layer": "wall", "glyph": " ", "behaviour": "Open" },
     { "id": "wall.plain", "layer": "wall", "glyph": "#", "behaviour": "Wall" },

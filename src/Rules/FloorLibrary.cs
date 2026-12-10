@@ -58,13 +58,13 @@ internal static class FloorLibrary
             .ThenBy(entry => entry.File, StringComparer.Ordinal)];
     }
 
-    /// <summary>Makes a blank floor: open cells, each a randomly chosen dirt texture, inside a wall all the way round, with the party at the lower left facing north.</summary>
+    /// <summary>Makes a blank floor: open cells, each with randomly chosen dirt and rock ceiling textures, inside a wall all the way round, with the party at the lower left facing north.</summary>
     /// <param name="number">The floor's number.</param>
     /// <param name="name">The floor's name.</param>
     /// <param name="width">The number of cells across.</param>
     /// <param name="height">The number of cells down.</param>
     /// <param name="registry">The registry that says what the floor's ids do; the one beside the game if none is given.</param>
-    /// <returns>The floor, with no ceiling layer.</returns>
+    /// <returns>The floor, including a ceiling layer when the registry supplies styled ceilings.</returns>
     public static FloorDocument Blank(int number, string name, int width, int height, FloorRegistry? registry = null)
     {
         registry ??= FloorRegistry.Default;
@@ -72,6 +72,20 @@ internal static class FloorLibrary
         char plain = legend.CharFor(registry.Tile(FloorRegistry.PlainFloorId));
         char wall = legend.CharFor(registry.Tile(FloorRegistry.PlainWallId)), open = legend.CharFor(registry.Tile(FloorRegistry.OpenEdgeId));
         string[] cells = [.. Enumerable.Repeat(new string(plain, width), height)];
+        char[] ceilingStyles = [.. registry.CeilingTiles.Select(legend.CharFor)];
+        string[]? ceilings = null;
+        if (ceilingStyles.Length > 0)
+        {
+            ceilings = new string[height];
+            for (int row = 0; row < height; row++)
+            {
+                var line = new char[width];
+                for (int column = 0; column < width; column++)
+                    line[column] = ceilingStyles[Random.Shared.Next(ceilingStyles.Length)];
+                ceilings[row] = new string(line);
+            }
+        }
+
         string[] edges = new string[2 * height + 1];
         for (int row = 0; row < edges.Length; row++)
         {
@@ -89,7 +103,7 @@ internal static class FloorLibrary
         }
 
         return new FloorDocument(number, name, "", new DungeonStart(0, height - 1, Facing.North), width, height, legend,
-            new FloorLayers(cells, null, edges), []).WithDirtFloor(registry);
+            new FloorLayers(cells, ceilings, edges), []).WithDirtFloor(registry);
     }
 
     /// <summary>

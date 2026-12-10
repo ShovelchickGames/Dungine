@@ -70,11 +70,12 @@ internal enum DungeonFaceKind
 /// <param name="ExitSurface">Exact 3D depths and texture coordinates for the hanging sign, when present.</param>
 /// <param name="WallStyle">The texture index of the shared wall edge.</param>
 /// <param name="FloorStyle">For a floor, the index of its dirt texture, or -1 for a flat colour.</param>
-/// <param name="FloorDepths">For a dirt floor, the distances of its back and front edges.</param>
+/// <param name="SurfaceDepths">For a floor or ceiling, the distances of its far and near edges.</param>
+/// <param name="CeilingTexture">The asset name of a ceiling texture, when assigned.</param>
 internal readonly record struct DungeonFace(
     DungeonFaceKind Kind, Vector2[] Corners, float Fog, float StartU = 0, (int X, int Y)? Sign = null, float HeightCells = 1, float Light = 0,
     bool Dark = false, DungeonDoorStyle DoorStyle = DungeonDoorStyle.Arched,
-    ExitSignSurface? ExitSurface = null, int WallStyle = 0, int FloorStyle = -1, Vector2 FloorDepths = default);
+    ExitSignSurface? ExitSurface = null, int WallStyle = 0, int FloorStyle = -1, Vector2 SurfaceDepths = default, string? CeilingTexture = null);
 
 /// <summary>
 /// Works out the first-person view of a dungeon floor: the walls, doors, floor and ceiling the party sees, as flat
@@ -187,13 +188,15 @@ internal static class DungeonViewGeometry
                 (int x, int y) = position.Relative(ahead, right);
                 float light = floor.LightAt(x + 0.5f, y + 0.5f);
                 bool dark = floor.IsDark(x, y);
+                FloorTile? ceiling = floor.CeilingAt(x, y);
                 faces.Add(Quad(DungeonFaceKind.Ceiling, fog, Project(left, -0.5f, front), Project(across, -0.5f, front),
-                    Project(across, -0.5f, back), Project(left, -0.5f, back), light: light, dark: dark));
+                    Project(across, -0.5f, back), Project(left, -0.5f, back), light: light, dark: dark) with
+                    { CeilingTexture = ceiling is { Style: >= 0 } ? ceiling.Texture : null, SurfaceDepths = new Vector2(back, front) });
                 AddExitReflection(x, y, right, back - 0.5f, Vector2.Zero);
                 // An exit sign's light does not reach the floor.
                 faces.Add(Quad(DungeonFaceKind.Floor, fog, Project(left, 0.5f, back), Project(across, 0.5f, back),
                     Project(across, 0.5f, front), Project(left, 0.5f, front), light: light, dark: dark) with
-                    { FloorStyle = floor.FloorStyleAt(x, y), FloorDepths = new Vector2(back, front) });
+                    { FloorStyle = floor.FloorStyleAt(x, y), SurfaceDepths = new Vector2(back, front) });
                 if (floor.CellAt(x, y) == DungeonCell.Chest)
                 {
                     // The chest: a wide slab in the middle of the cell, with a narrower, lighter slab along its middle for the lid's clasp.

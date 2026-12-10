@@ -69,7 +69,7 @@ internal readonly record struct DungeonPoint(int X, int Y);
 internal sealed class DungeonFloor
 {
     private readonly FloorTile[] _cells;
-    private readonly string?[]? _ceilings;
+    private readonly FloorTile[]? _ceilings;
     private readonly FloorTile[] _edges;
     private readonly int _edgeWidth;
     private readonly DungeonWarp[] _warps;
@@ -94,7 +94,7 @@ internal sealed class DungeonFloor
         Height = file.Height;
         _edgeWidth = 2 * Width + 1;
         _cells = [.. file.Layers.Floor.SelectMany(row => row.Select(character => registry.Tile(file.Legend.Floor[character])))];
-        _ceilings = file.Layers.Ceiling?.SelectMany(row => row.Select(character => (string?)file.Legend.Ceiling[character])).ToArray();
+        _ceilings = file.Layers.Ceiling?.SelectMany(row => row.Select(character => registry.Tile(file.Legend.Ceiling[character]))).ToArray();
         _edges = [.. file.Layers.Edges.SelectMany((row, y) => row.Select((character, x) =>
             (x + y) % 2 == 1 ? registry.Tile(file.Legend.Edges[character]) : registry.Tile(FloorRegistry.OpenEdgeId)))];
         _objects = file.Objects;
@@ -176,7 +176,13 @@ internal sealed class DungeonFloor
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <returns>The id, such as <c>ceiling.stone</c>, or <see langword="null"/> outside the floor or on a floor with no ceiling layer.</returns>
-    public string? CeilingIdAt(int x, int y) => InFloor(x, y) ? _ceilings?[y * Width + x] : null;
+    public string? CeilingIdAt(int x, int y) => CeilingAt(x, y)?.Id;
+
+    /// <summary>Gets the ceiling tile at a cell, if the floor has a ceiling layer.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The registry tile, or <see langword="null"/> outside the floor or when the layer is absent.</returns>
+    internal FloorTile? CeilingAt(int x, int y) => InFloor(x, y) ? _ceilings?[y * Width + x] : null;
 
     /// <summary>Lists the objects on a cell and on its sides, in the order the file keeps them.</summary>
     /// <param name="x">The column.</param>
