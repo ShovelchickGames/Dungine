@@ -45,6 +45,7 @@ internal sealed class DungeonScene : IScene
     private readonly List<(Texture2D? Texture, int Start, int Count)> _viewBatches = [];
     private readonly Texture2D[] _stone;
     private readonly Texture2D[] _dirt;
+    private readonly Dictionary<string, Texture2D> _ceilings;
     private readonly Texture2D[] _torchFrames;
     private readonly Dictionary<DungeonDoorStyle, Texture2D> _doors;
     private readonly Texture2D _glow;
@@ -63,6 +64,10 @@ internal sealed class DungeonScene : IScene
     private bool _inputSeen;
     // The card game being played over the dungeon, and what a loss goes back to.
     private GameBoardScene? _fight;
+    private readonly Texture2D? _zombieHand;
+    private SideSettings? _emergingOpponent;
+    private float _emergenceTime;
+    private const float EmergenceSeconds = 1.65f;
     private (int Floor, DungeonPosition From) _fightStart;
     // The combat squares won on each floor, which do not fight again while the party stays in the dungeon.
     private readonly Dictionary<int, HashSet<DungeonPoint>> _beaten = [];
@@ -136,6 +141,8 @@ internal sealed class DungeonScene : IScene
         if (resume is { } spot && spot.Position.X < _floor.Width && spot.Position.Y < _floor.Height
             && _floor.CellAt(spot.Position.X, spot.Position.Y) != DungeonCell.Rock)
             _position = spot.Position;
+        if (_settings.Combat.ZombieHandTexture is { } handFile)
+            _zombieHand = data.LoadTexture(device, handFile);
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
         _font = new UiFont(device, data, _settings.Font);
@@ -144,6 +151,8 @@ internal sealed class DungeonScene : IScene
             ? [primaryStone, .. variants.Select(file => data.LoadMippedTexture(device, file))]
             : [primaryStone, primaryStone, primaryStone, primaryStone];
         _dirt = _settings.View.DirtFloorTextures is { } dirtFiles ? [.. dirtFiles.Select(file => data.LoadMippedTexture(device, file))] : [];
+        _ceilings = data.FloorRegistry.CeilingTiles.Select(tile => tile.Texture!).Distinct()
+            .ToDictionary(name => name, name => data.LoadMippedTexture(device, $"DungeonCrawler/Asset/{name}.png"));
         // The torch's flame in every height and lean it flickers through; the view picks one for each torch each moment.
         _torchFrames = new Texture2D[FlameSteps * FlameSteps];
         for (int rise = 0; rise < FlameSteps; rise++)
@@ -298,6 +307,17 @@ internal sealed class DungeonScene : IScene
         }
 
         _time += elapsed.TotalSeconds;
+        if (_emergingOpponent is { } opponent)
+        {
+            _emergenceTime += (float)elapsed.TotalSeconds;
+            if (_emergenceTime >= EmergenceSeconds)
+            {
+                OpenFight(opponent);
+                _emergingOpponent = null;
+            }
+            return this;
+        }
+
         if (_openEditor is not null && input.Clicked)
         {
             Rectangle area = ViewArea;
@@ -320,8 +340,8 @@ internal sealed class DungeonScene : IScene
         {
             if (binding.IsDown(keyboard, gamePad) && !binding.IsDown(_keyboardBefore, _gamePadBefore))
                 Move(move);
-            // A step that starts a fight ends the walking.
-            if (_fight is not null)
+            // A combat square stops movement as soon as its encounter begins.
+            if (_fight is not null || _emergingOpponent is not null)
                 break;
         }
 
@@ -373,8 +393,18 @@ internal sealed class DungeonScene : IScene
         DungeonCombatSettings settings = _settings.Combat;
         SideSettings opponent = DungeonCombat.Opponent(_data, settings.MobsFolder, combat, Random.Shared);
         _fightStart = (floorBefore, before);
-        _fight = new GameBoardScene(_device, _data, encounter: new BoardEncounter(opponent, settings.LeaveButton));
+        if (_zombieHand is not null && opponent.Character == $"{settings.MobsFolder}/Zombies/Zombies.json")
+        {
+            _emergenceTime = 0;
+            _emergingOpponent = opponent;
+            return;
+        }
+
+        OpenFight(opponent);
     }
+
+    private void OpenFight(SideSettings opponent) =>
+        _fight = new GameBoardScene(_device, _data, encounter: new BoardEncounter(opponent, _settings.Combat.LeaveButton));
 
     /// <summary>
     /// Plays the fight, and when it is left returns to the dungeon. A won square stays quiet; after a loss the party is
@@ -471,7 +501,11 @@ internal sealed class DungeonScene : IScene
         Matrix transform = DesignToScreen;
         _device.Clear(_settings.BackgroundColor);
         Rectangle area = ViewArea;
-        DrawView(area);
+        // Shift the horizon up so the ground in the party's own cell comes into view.
+        float lookDown = _emergingOpponent is null ? 0 : area.Height * 0.29f * SmoothStep(_emergenceTime / 0.32f);
+        DrawView(area, lookDown);
+        if (_emergingOpponent is not null && _zombieHand is { } hand)
+            DrawZombieEmergence(area, hand, lookDown);
 
         _font.SetTransform(transform);
         _rounded.SetTransform(transform);
@@ -489,7 +523,8 @@ internal sealed class DungeonScene : IScene
 
     /// <summary>Draws the first-person view, clipped to its area, with its walls fading into the distance.</summary>
     /// <param name="viewArea">The view's area in the window.</param>
-    private void DrawView(Rectangle viewArea)
+    /// <param name="lookDown">How far the horizon shifts up in screen pixels.</param>
+    private void DrawView(Rectangle viewArea, float lookDown)
     {
         DungeonViewSettings settings = _settings.View;
         Rectangle area = Rectangle.Intersect(viewArea, _device.Viewport.Bounds);
@@ -516,7 +551,7 @@ internal sealed class DungeonScene : IScene
         _effect.Projection = new Matrix(
             2f / view.Width, 0, 0, 0,
             0, -2f / view.Height, 0, 0,
-            1, -1, 0, -1,
+            1, -1 - 2f * lookDown / view.Height, 0, -1,
             0, 0, 0, 0);
         _device.RasterizerState = _clipped;
         _device.ScissorRectangle = area;
@@ -530,11 +565,77 @@ internal sealed class DungeonScene : IScene
             _effect.Texture = texture ?? _stone[0];
             _effect.TextureEnabled = textured;
             _effect.FogEnabled = textured;
-            _device.SamplerStates[0] = Array.IndexOf(_stone, texture) >= 0 || Array.IndexOf(_dirt, texture) >= 0 ? SamplerState.AnisotropicWrap : SamplerState.LinearClamp;
+            bool tile = texture is not null && (Array.IndexOf(_stone, texture) >= 0 || Array.IndexOf(_dirt, texture) >= 0 || _ceilings.ContainsValue(texture));
+            _device.SamplerStates[0] = tile ? SamplerState.AnisotropicWrap : SamplerState.LinearClamp;
             foreach (EffectPass pass in _effect.CurrentTechnique.Passes)
             {
                 pass.Apply();
                 _device.DrawUserPrimitives(PrimitiveType.TriangleList, _viewTriangles, start, count / 3);
+            }
+        }
+    }
+
+    // A cubic easing curve for the camera and the hands.
+    private static float SmoothStep(float progress)
+    {
+        float t = Math.Clamp(progress, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    private void DrawZombieEmergence(Rectangle area, Texture2D hand, float lookDown)
+    {
+        Rectangle clip = Rectangle.Intersect(area, _device.Viewport.Bounds);
+        if (clip.Width <= 0 || clip.Height <= 0)
+            return;
+
+        _device.ScissorRectangle = clip;
+        _rounded.SetTransform(Matrix.Identity);
+        _sprites.Begin(blendState: BlendState.AlphaBlend, samplerState: SamplerState.LinearClamp, rasterizerState: _clipped);
+
+        float light = _floor.LightAt(_position.X + 0.5f, _position.Y + 0.5f);
+        Color handColor = Lit(new Color(188, 179, 159), light);
+        DrawRisingHand(0.12f, 0.95f, 0.52f, 0.19f, SpriteEffects.FlipHorizontally);
+        DrawRisingHand(-0.13f, 0.86f, 0.34f, 0.24f, SpriteEffects.None);
+        _sprites.End();
+
+        void DrawRisingHand(float across, float depthRatio, float delay, float height, SpriteEffects effects)
+        {
+            float time = _emergenceTime - delay;
+            if (time <= 0)
+                return;
+
+            // Both contacts sit on the floor just inside the far edge of the current cell.
+            float pixelsPerCell = area.Height / depthRatio;
+            var contact = new Vector2(area.Center.X + across * pixelsPerCell, area.Center.Y + 0.5f * pixelsPerCell - lookDown);
+            float pixelHeight = height * pixelsPerCell;
+            float progress = SmoothStep(time / 0.75f);
+            float tremor = MathF.Sin(time * 20) * (1 - progress) * pixelHeight * 0.045f;
+            int visibleTexels = Math.Clamp((int)(hand.Height * progress), 0, hand.Height);
+            int shadowWidth = Math.Max(1, (int)(pixelHeight * 0.54f));
+            int shadowHeight = Math.Max(1, shadowWidth / 5);
+            _rounded.Fill(_sprites, new Rectangle((int)contact.X - shadowWidth / 2, (int)contact.Y - shadowHeight / 2,
+                shadowWidth, shadowHeight), shadowHeight / 2, new Color(18, 11, 7) * (0.65f * Math.Min(1, time * 12)));
+
+            if (visibleTexels > 0)
+            {
+                var exposed = new Rectangle(0, 0, hand.Width, visibleTexels);
+                _sprites.Draw(hand, contact + new Vector2(tremor, 0), exposed, handColor, 0,
+                    new Vector2(hand.Width / 2f, visibleTexels), pixelHeight / hand.Height, effects, 0);
+            }
+
+            // Dirt clods arc away from the wrist and fade as they settle.
+            for (int clod = 0; clod < 12; clod++)
+            {
+                float age = (time - clod * 0.014f) / 0.48f;
+                if (age is < 0 or >= 1)
+                    continue;
+
+                float spread = ((clod * 7 % 13) - 6) / 6f;
+                float lift = (0.38f - clod % 4 * 0.07f) * 4 * age * (1 - age);
+                int size = Math.Max(1, (int)(pixelHeight * (0.018f + clod % 3 * 0.009f)));
+                var bounds = new Rectangle((int)(contact.X + spread * pixelHeight * (0.08f + 0.65f * age)),
+                    (int)(contact.Y - lift * pixelHeight), size, size);
+                _rounded.Fill(_sprites, bounds, size / 3, Lit(new Color(119, 86, 59), light) * (1 - age));
             }
         }
     }
@@ -561,6 +662,7 @@ internal sealed class DungeonScene : IScene
             Texture2D? texture = face.Kind switch
             {
                 DungeonFaceKind.Floor when face.FloorStyle >= 0 && face.FloorStyle < _dirt.Length => _dirt[face.FloorStyle],
+                DungeonFaceKind.Ceiling when face.CeilingTexture is { } ceiling => _ceilings.GetValueOrDefault(ceiling),
                 DungeonFaceKind.Front or DungeonFaceKind.Side => _stone[face.WallStyle],
                 DungeonFaceKind.Door or DungeonFaceKind.SideDoor => _doors[face.DoorStyle],
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
@@ -571,7 +673,7 @@ internal sealed class DungeonScene : IScene
                 _ => null,
             };
             bool wall = texture is not null;
-            Color surface = wall ? (face.Kind == DungeonFaceKind.Floor ? Color.White : ColorOf(face.Kind)) : Color.Lerp(ColorOf(face.Kind), settings.FogColor, face.Fog);
+            Color surface = wall ? (face.Kind is DungeonFaceKind.Floor or DungeonFaceKind.Ceiling ? Color.White : ColorOf(face.Kind)) : Color.Lerp(ColorOf(face.Kind), settings.FogColor, face.Fog);
             // A Darkness cell is black except where a torch's light reaches it.
             if (face.Dark)
                 surface = new Color(surface.ToVector3() * face.Light) { A = surface.A };
@@ -589,12 +691,23 @@ internal sealed class DungeonScene : IScene
             if (face.Kind is DungeonFaceKind.Glow or DungeonFaceKind.GlowSide)
                 surface = Color.White * Math.Clamp(0.55f + 0.7f * _flicker, 0, 1.2f);
             Vector4 depths;
-            float endU = 1, frontV = 1;
-            if (face.Kind == DungeonFaceKind.Floor && wall)
+            float endU = 1, topV = 0, bottomV = 1;
+            if (wall && face.Kind is DungeonFaceKind.Floor or DungeonFaceKind.Ceiling)
             {
-                // A dirt floor is one repeat of its picture to a cell, so it narrows with the distance like the walls do.
-                depths = new Vector4(face.FloorDepths.X, face.FloorDepths.X, face.FloorDepths.Y, face.FloorDepths.Y);
-                frontV = Math.Min(1, face.FloorDepths.X - face.FloorDepths.Y);
+                // A horizontal tile spans one cell and uses the actual corner depths for perspective.
+                float far = face.SurfaceDepths.X, near = face.SurfaceDepths.Y;
+                float span = Math.Min(1, far - near);
+                if (face.Kind == DungeonFaceKind.Ceiling)
+                {
+                    depths = new Vector4(near, near, far, far);
+                    topV = span;
+                    bottomV = 0;
+                }
+                else
+                {
+                    depths = new Vector4(far, far, near, near);
+                    bottomV = span;
+                }
             }
             else if (face.ExitSurface is { } exit)
             {
@@ -625,7 +738,7 @@ internal sealed class DungeonScene : IScene
                 bool left = corner is 0 or 3;
                 float depth = AtCorner(depths, corner);
                 var position = new Vector3(corners[corner] * depth, -depth);
-                var uv = new Vector2(left ? face.StartU : endU, corner < 2 ? 0 : frontV);
+                var uv = new Vector2(left ? face.StartU : endU, corner < 2 ? topV : bottomV);
                 vertices.Add(new VertexPositionColorTexture(position, surface, uv));
             }
         }

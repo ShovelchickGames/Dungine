@@ -64,7 +64,8 @@
   },
   "combat": {
     "mobsFolder": "Actor/Mob",
-    "leaveButton": "Back to Dungeon"
+    "leaveButton": "Back to Dungeon",
+    "zombieHandTexture": "Actor/Mob/Zombies/Zombies-Hand.png"
   },
   "keys": {
     "forward": { "keys": [ "W", "Up" ], "buttons": [ "DPadUp" ] },
