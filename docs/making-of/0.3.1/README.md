@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 029.
+Numbering starts at 001 for each version. The next free number is 030.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -49,3 +49,4 @@ Numbering starts at 001 for each version. The next free number is 029.
 | 026 | 2026-12-09 | [Hand shapes made in code](026-procedural-zombie-hands.md) | Each rising zombie hand gets its own generated silhouette and shading. |
 | 027 | 2026-12-09 | [Zombies crawl and reach](027-zombies-crawl-and-reach.md) | Three or four zombies pull themselves waist-high and reach toward the party. |
 | 028 | 2026-12-09 | [Real-time zombies](028-real-time-zombies.md) | The crawler builds and animates each zombie from triangles every frame. |
+| 029 | 2026-12-09 | [Shaping the zombies](029-shaping-the-zombies.md) | Facial contours, rounded limbs and tunic folds give the figures more depth. |

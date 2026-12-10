@@ -9,9 +9,9 @@ namespace Dungine.Scenes;
 /// <summary>Builds the colored triangles for a zombie's current pose and its displaced soil.</summary>
 internal sealed class ZombieEmergenceMesh
 {
-    private static readonly Vector2[] Rim = [.. Enumerable.Range(0, 12).Select(index =>
+    private static readonly Vector2[] Rim = [.. Enumerable.Range(0, 20).Select(index =>
     {
-        float angle = index * MathHelper.TwoPi / 12;
+        float angle = index * MathHelper.TwoPi / 20;
         return new Vector2(MathF.Cos(angle), MathF.Sin(angle));
     })];
 
@@ -54,24 +54,43 @@ internal sealed class ZombieEmergenceMesh
         Triangle(chest, right, Point(0.09f, -0.57f), cloth);
         Triangle(chest, Point(0.09f, -0.57f), Point(-0.08f, -0.56f), cloth);
         Triangle(chest, Point(-0.08f, -0.56f), left, cloth * 0.90f);
-        Segment(Point(-0.11f, -0.47f), Point(0.11f, -0.14f), 0.025f * size, 0.012f * size, shadow);
-        Segment(Point(0.10f, -0.44f), Point(-0.10f, -0.20f), 0.016f * size, 0.009f * size, cloth * 1.22f);
-        Segment(Point(-0.14f, -0.07f), Point(0.15f, -0.06f), 0.018f * size, 0.016f * size, shadow);
-
-        Segment(Point(0, -0.51f), Point(0, -0.72f), 0.058f * size, 0.069f * size, skin * 0.76f);
+        // Draped cloth hangs in uneven folds from the collar and catches light on the raised edges.
+        for (int fold = -3; fold <= 3; fold++)
+        {
+            float x = fold * 0.049f;
+            float offset = 0.014f * MathF.Sin(fold * 2.6f + variation * 5);
+            Vector2 ridge = Point(x * 0.62f, -0.43f + MathF.Abs(x) * 0.24f);
+            Vector2 hem = Point(x + offset, -0.015f - MathF.Abs(offset));
+            Triangle(ridge, hem, Point(x + offset + 0.022f, -0.10f), cloth * 0.68f);
+            Triangle(ridge, hem, Point(x + offset - 0.013f, -0.14f), cloth * 1.13f);
+        }
+        Segment(Point(0, -0.53f), Point(0, -0.72f), 0.060f * size, 0.048f * size, skin * 0.74f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            Segment(Point(side * 0.079f, -0.566f), Point(side * 0.008f, -0.43f),
+                0.027f * size, 0.013f * size, cloth * 1.20f);
+            Segment(Point(side * 0.043f, -0.66f), Point(side * 0.017f, -0.55f),
+                0.009f * size, 0.005f * size, skin);
+        }
         float nod = MathF.Sin(time * 7 + variation * 4) * 0.13f + lunge * 0.11f;
         Vector2 head = Point(0, -0.78f - lunge * 0.03f);
         Vector2 Face(float x, float y) => head + Vector2.Transform(new Vector2(x, y) * size, Matrix.CreateRotationZ(nod));
-        float jaw = 0.012f + Ease((time - 0.88f) / 0.38f) * 0.044f;
+        float jaw = 0.008f + Ease((time - 0.88f) / 0.38f) * 0.027f;
         Ellipse(Face(0, 0.055f + jaw), new Vector2(0.084f, 0.079f) * size, skin * 0.76f);
+        for (int side = -1; side <= 1; side += 2)
+            Ellipse(Face(side * 0.108f, 0.008f), new Vector2(0.019f, 0.036f) * size, skin * 0.85f);
         Ellipse(head, new Vector2(0.115f + variation * 0.012f, 0.145f) * size, skin);
         Ellipse(Face(0, 0.083f + jaw * 0.55f), new Vector2(0.052f, 0.016f + jaw * 0.58f) * size, sockets);
         for (int side = -1; side <= 1; side += 2)
         {
             Ellipse(Face(side * 0.052f, -0.012f), new Vector2(0.034f, 0.025f) * size, sockets);
             Ellipse(Face(side * 0.048f, -0.009f), new Vector2(0.010f, 0.007f) * size, eyes);
+            Segment(Face(side * 0.080f, -0.033f), Face(side * 0.021f, -0.024f),
+                0.014f * size, 0.011f * size, skin * 0.92f);
+            Ellipse(Face(side * 0.068f, 0.025f), new Vector2(0.031f, 0.014f) * size, skin * 0.94f);
             Segment(Face(side * 0.083f, 0.030f), Face(side * 0.061f, 0.058f), 0.010f * size, 0.004f * size, skin * 0.70f);
         }
+        Segment(Face(0, -0.018f), Face(-0.005f, 0.037f), 0.009f * size, 0.014f * size, skin * 1.12f);
         Triangle(Face(-0.015f, 0.048f), Face(0.005f, 0.004f), Face(0.027f, 0.045f), skin * 0.85f);
         for (int tooth = -2; tooth <= 2; tooth++)
             Ellipse(Face(tooth * 0.015f, 0.077f), new Vector2(0.006f, 0.009f) * size, eyes * 0.83f);
@@ -88,6 +107,7 @@ internal sealed class ZombieEmergenceMesh
             Vector2 reaching = Point(side * (0.16f + claw * 0.035f), -0.31f - reach * 0.09f);
             Vector2 palm = Vector2.Lerp(planted, reaching, reach);
             Vector2 elbow = Vector2.Lerp(shoulder, palm, 0.53f) + new Vector2(side * (0.09f - reach * 0.015f), reach * 0.064f) * size;
+            Ellipse(shoulder, new Vector2(0.071f, 0.063f) * size, cloth);
             Segment(shoulder, elbow, 0.072f * size, 0.049f * size, cloth);
             Segment(elbow, palm, (0.045f + reach * 0.018f) * size, (0.028f + reach * 0.031f) * size, skin * 0.88f);
 
@@ -123,8 +143,12 @@ internal sealed class ZombieEmergenceMesh
         if (axis.LengthSquared() > 0.001f)
         {
             Vector2 normal = Vector2.Normalize(new Vector2(-axis.Y, axis.X));
-            Triangle(from - normal * start, from + normal * start, to + normal * end, color);
-            Triangle(from - normal * start, to + normal * end, to - normal * end, color);
+            Vector2 nearEdge = from - normal * start, farEdge = to - normal * end;
+            Color edge = color * 0.64f, ridge = color * 1.12f;
+            Triangle(nearEdge, from, to, edge, ridge, ridge);
+            Triangle(nearEdge, to, farEdge, edge, ridge, edge);
+            Triangle(from, from + normal * start, to + normal * end, ridge, edge, edge);
+            Triangle(from, to + normal * end, to, ridge, edge, ridge);
         }
         Ellipse(to, new Vector2(end), color);
     }
@@ -134,11 +158,21 @@ internal sealed class ZombieEmergenceMesh
         for (int index = 0; index < Rim.Length; index++)
         {
             Vector2 a = Rim[index], b = Rim[(index + 1) % Rim.Length];
-            Triangle(center, center + a * radius, center + b * radius, color,
-                ShadeRim(a), ShadeRim(b));
+            Vector2 innerA = center + a * radius * 0.70f, innerB = center + b * radius * 0.70f;
+            Vector2 outerA = center + a * radius, outerB = center + b * radius;
+            Color midA = Light(a, 0.70f), midB = Light(b, 0.70f);
+            Color edgeA = Light(a, 1), edgeB = Light(b, 1);
+            Triangle(center, innerA, innerB, color, midA, midB);
+            Triangle(innerA, outerA, outerB, midA, edgeA, edgeB);
+            Triangle(innerA, outerB, innerB, midA, edgeB, midB);
         }
-        Color ShadeRim(Vector2 point) =>
-            new(new Vector4(color.ToVector3() * (0.72f - 0.11f * (point.X + point.Y)), color.A / 255f));
+
+        Color Light(Vector2 direction, float distance)
+        {
+            float normalZ = MathF.Sqrt(1 - distance * distance);
+            float diffuse = Math.Max(0, normalZ * 0.75f - distance * (direction.X * 0.40f + direction.Y * 0.52f));
+            return new Color(new Vector4(color.ToVector3() * (0.50f + 0.65f * diffuse), color.A / 255f));
+        }
     }
 
     private void Triangle(Vector2 a, Vector2 b, Vector2 c, Color color) => Triangle(a, b, c, color, color, color);
