@@ -729,8 +729,11 @@ internal sealed class FloorEditor
         return true;
     }
 
+    // A floor that has dirt in it gets dirt in the cells that become open floor, so it stays of a piece.
     private void SetCell(int x, int y, DungeonCell kind) =>
-        _map[2 * y + 1][2 * x + 1] = DungeonFloorFile.Cells.First(cell => cell.Value == kind).Key;
+        _map[2 * y + 1][2 * x + 1] = kind == DungeonCell.Floor && _map.Any(row => row.Any(DungeonFloorFile.IsDirt))
+            ? DungeonFloorFile.RandomDirt()
+            : DungeonFloorFile.Cells.First(cell => cell.Value == kind).Key;
 
     // A door that goes away takes its keys' links with it.
     private void UnlinkDoor(DungeonEdgeMark door)

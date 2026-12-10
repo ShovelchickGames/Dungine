@@ -200,7 +200,38 @@ internal sealed record DungeonFloorFile(
         ['D'] = DungeonCell.DownStairs, ['U'] = DungeonCell.UpStairs,
         ['K'] = DungeonCell.Key, ['P'] = DungeonCell.Pit, ['T'] = DungeonCell.TurnTable, ['S'] = DungeonCell.Shoot,
         ['C'] = DungeonCell.Chest, ['X'] = DungeonCell.Exit,
+        // An open floor drawn as compacted dirt; a to d pick DirtFloor_A to DirtFloor_D.
+        ['a'] = DungeonCell.Floor, ['b'] = DungeonCell.Floor, ['c'] = DungeonCell.Floor, ['d'] = DungeonCell.Floor,
     };
+
+    /// <summary>The size of the dirt floor texture set.</summary>
+    internal const int DirtStyleCount = 4;
+
+    /// <summary>Says whether a cell character is an open floor drawn as dirt.</summary>
+    /// <param name="cell">The character of a cell in the map.</param>
+    /// <returns><see langword="true"/> for a to d.</returns>
+    internal static bool IsDirt(char cell) => cell is >= 'a' and <= 'd';
+
+    /// <summary>The character of a randomly chosen dirt floor cell.</summary>
+    /// <returns>One of a to d.</returns>
+    internal static char RandomDirt() => (char)('a' + Random.Shared.Next(DirtStyleCount));
+
+    /// <summary>Fills every plain open floor cell with a randomly chosen dirt texture, leaving every other cell as it is.</summary>
+    /// <returns>The floor with its open cells drawn as dirt.</returns>
+    public DungeonFloorFile WithDirtFloor()
+    {
+        string[] map = (string[])Map.Clone();
+        for (int row = 1; row < map.Length; row += 2)
+        {
+            char[] line = map[row].ToCharArray();
+            for (int column = 1; column < line.Length; column += 2)
+                if (line[column] == ' ')
+                    line[column] = RandomDirt();
+            map[row] = new string(line);
+        }
+
+        return this with { Map = map };
+    }
 
     /// <summary>The characters for each kind of edge.</summary>
     internal static readonly IReadOnlyDictionary<char, DungeonEdge> Edges = new Dictionary<char, DungeonEdge>
@@ -427,6 +458,12 @@ internal sealed class DungeonFloor
     {
         return InFloor(x, y) ? DungeonFloorFile.Edges[EdgeCharacter(x, y, side)] : DungeonEdge.Wall;
     }
+
+    /// <summary>Gets the texture index of a cell's dirt floor.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The zero-based index in the dirt texture set, or -1 for a floor drawn in a flat colour.</returns>
+    public int FloorStyleAt(int x, int y) => InFloor(x, y) && DungeonFloorFile.IsDirt(_map[2 * y + 1][2 * x + 1]) ? _map[2 * y + 1][2 * x + 1] - 'a' : -1;
 
     /// <summary>Gets the texture index of a wall edge, with unstyled masonry falling back to A.</summary>
     /// <param name="x">The column.</param>

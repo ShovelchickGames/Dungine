@@ -10,8 +10,8 @@ using Microsoft.Xna.Framework.Input;
 namespace Dungine.Scenes;
 
 /// <summary>
-/// The dungeon crawler: a first-person view of a grid dungeon that the party walks one cell at a time, centred across
-/// the window, and a top-down map of the level that stays hidden until the settings turn it on. A combat
+/// The dungeon crawler: a first-person view of a grid dungeon that the party walks one cell at a time, against the
+/// window's right edge with the space on the left kept for controls, and a top-down map of the level that stays hidden until the settings turn it on. A combat
 /// square opens the card board over this screen until the fight is over. Everything it shows is set in
 /// AppData/DungeonCrawler/UI/DungeonCrawlerUI.json and the floor it names.
 /// </summary>
@@ -44,6 +44,7 @@ internal sealed class DungeonScene : IScene
     private VertexPositionColorTexture[] _viewTriangles = [];
     private readonly List<(Texture2D? Texture, int Start, int Count)> _viewBatches = [];
     private readonly Texture2D[] _stone;
+    private readonly Texture2D[] _dirt;
     private readonly Texture2D[] _torchFrames;
     private readonly Dictionary<DungeonDoorStyle, Texture2D> _doors;
     private readonly Texture2D _glow;
@@ -142,6 +143,7 @@ internal sealed class DungeonScene : IScene
         _stone = _settings.View.StoneVariants is { } variants
             ? [primaryStone, .. variants.Select(file => data.LoadMippedTexture(device, file))]
             : [primaryStone, primaryStone, primaryStone, primaryStone];
+        _dirt = _settings.View.DirtFloorTextures is { } dirtFiles ? [.. dirtFiles.Select(file => data.LoadMippedTexture(device, file))] : [];
         // The torch's flame in every height and lean it flickers through; the view picks one for each torch each moment.
         _torchFrames = new Texture2D[FlameSteps * FlameSteps];
         for (int rise = 0; rise < FlameSteps; rise++)
@@ -528,7 +530,7 @@ internal sealed class DungeonScene : IScene
             _effect.Texture = texture ?? _stone[0];
             _effect.TextureEnabled = textured;
             _effect.FogEnabled = textured;
-            _device.SamplerStates[0] = Array.IndexOf(_stone, texture) >= 0 ? SamplerState.AnisotropicWrap : SamplerState.LinearClamp;
+            _device.SamplerStates[0] = Array.IndexOf(_stone, texture) >= 0 || Array.IndexOf(_dirt, texture) >= 0 ? SamplerState.AnisotropicWrap : SamplerState.LinearClamp;
             foreach (EffectPass pass in _effect.CurrentTechnique.Passes)
             {
                 pass.Apply();
@@ -558,6 +560,7 @@ internal sealed class DungeonScene : IScene
             // A board is painted with its own picture; walls share the stone; the rest is flat colour.
             Texture2D? texture = face.Kind switch
             {
+                DungeonFaceKind.Floor when face.FloorStyle >= 0 && face.FloorStyle < _dirt.Length => _dirt[face.FloorStyle],
                 DungeonFaceKind.Front or DungeonFaceKind.Side => _stone[face.WallStyle],
                 DungeonFaceKind.Door or DungeonFaceKind.SideDoor => _doors[face.DoorStyle],
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
@@ -568,7 +571,7 @@ internal sealed class DungeonScene : IScene
                 _ => null,
             };
             bool wall = texture is not null;
-            Color surface = wall ? ColorOf(face.Kind) : Color.Lerp(ColorOf(face.Kind), settings.FogColor, face.Fog);
+            Color surface = wall ? (face.Kind == DungeonFaceKind.Floor ? Color.White : ColorOf(face.Kind)) : Color.Lerp(ColorOf(face.Kind), settings.FogColor, face.Fog);
             // A Darkness cell is black except where a torch's light reaches it.
             if (face.Dark)
                 surface = new Color(surface.ToVector3() * face.Light) { A = surface.A };
@@ -586,8 +589,14 @@ internal sealed class DungeonScene : IScene
             if (face.Kind is DungeonFaceKind.Glow or DungeonFaceKind.GlowSide)
                 surface = Color.White * Math.Clamp(0.55f + 0.7f * _flicker, 0, 1.2f);
             Vector4 depths;
-            float endU = 1;
-            if (face.ExitSurface is { } exit)
+            float endU = 1, frontV = 1;
+            if (face.Kind == DungeonFaceKind.Floor && wall)
+            {
+                // A dirt floor is one repeat of its picture to a cell, so it narrows with the distance like the walls do.
+                depths = new Vector4(face.FloorDepths.X, face.FloorDepths.X, face.FloorDepths.Y, face.FloorDepths.Y);
+                frontV = Math.Min(1, face.FloorDepths.X - face.FloorDepths.Y);
+            }
+            else if (face.ExitSurface is { } exit)
             {
                 depths = exit.Depths;
                 endU = exit.EndU;
@@ -616,7 +625,7 @@ internal sealed class DungeonScene : IScene
                 bool left = corner is 0 or 3;
                 float depth = AtCorner(depths, corner);
                 var position = new Vector3(corners[corner] * depth, -depth);
-                var uv = new Vector2(left ? face.StartU : endU, corner < 2 ? 0 : 1);
+                var uv = new Vector2(left ? face.StartU : endU, corner < 2 ? 0 : frontV);
                 vertices.Add(new VertexPositionColorTexture(position, surface, uv));
             }
         }
@@ -756,7 +765,7 @@ internal sealed class DungeonScene : IScene
 /// <summary>Layout arithmetic for the dungeon screen that needs nothing but numbers.</summary>
 internal static class DungeonLayout
 {
-    /// <summary>Fits the first-person view into a window: as tall as the window and centred, keeping its shape, or as wide as the window if that is narrower.</summary>
+    /// <summary>Fits the first-person view into a window: as tall as the window and against its right edge, keeping its shape, or as wide as the window (and vertically centred) if that is narrower.</summary>
     /// <param name="window">The window's size in pixels.</param>
     /// <param name="width">The width of the view's shape.</param>
     /// <param name="height">The height of the view's shape.</param>
@@ -774,7 +783,7 @@ internal static class DungeonLayout
             viewHeight = (int)MathF.Round(window.X * (float)height / width);
         }
 
-        return new Rectangle((window.X - viewWidth) / 2, (window.Y - viewHeight) / 2, viewWidth, viewHeight);
+        return new Rectangle(window.X - viewWidth, (window.Y - viewHeight) / 2, viewWidth, viewHeight);
     }
 
     /// <summary>Fits a map into the map's area: square cells as large as will fit, the map in the middle.</summary>

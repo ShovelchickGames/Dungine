@@ -25,6 +25,12 @@
       "DungeonCrawler/Asset/StoneWall_C.png",
       "DungeonCrawler/Asset/StoneWall_D.png"
     ],
+    "dirtFloorTextures": [
+      "DungeonCrawler/Asset/DirtFloor_A.png",
+      "DungeonCrawler/Asset/DirtFloor_B.png",
+      "DungeonCrawler/Asset/DirtFloor_C.png",
+      "DungeonCrawler/Asset/DirtFloor_D.png"
+    ],
     "oakDoorTexture": "DungeonCrawler/Asset/OakDoor.png",
     "steelDoorTexture": "DungeonCrawler/Asset/SteelDoor.png",
     "editorCorner": 40,

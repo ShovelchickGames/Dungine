@@ -58,7 +58,7 @@ internal static class FloorLibrary
             .ThenBy(entry => entry.File, StringComparer.Ordinal)];
     }
 
-    /// <summary>Makes a blank floor: open cells inside a wall all the way round, with the party at the lower left facing north.</summary>
+    /// <summary>Makes a blank floor: open cells, each a randomly chosen dirt texture, inside a wall all the way round, with the party at the lower left facing north.</summary>
     /// <param name="number">The floor's number.</param>
     /// <param name="name">The floor's name.</param>
     /// <param name="width">The number of cells across.</param>
@@ -82,7 +82,7 @@ internal static class FloorLibrary
             map[row] = new string(line);
         }
 
-        return new DungeonFloorFile(number, name, "", new DungeonStart(0, height - 1, Facing.North), width, height, map);
+        return new DungeonFloorFile(number, name, "", new DungeonStart(0, height - 1, Facing.North), width, height, map).WithDirtFloor();
     }
 
     /// <summary>

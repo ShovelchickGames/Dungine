@@ -132,7 +132,7 @@ public class DungeonTests
         Assert.Equal(DialogAction.ReturnToTitle, data.Load<DialogSettings>("Game/Dialog.json").Dialogs[settings.Question].OnConfirm);
     }
 
-    /// <summary>The view is centred across the design area, and the view and the map sit inside the design area and do not overlap one another.</summary>
+    /// <summary>The map sits inside the design area.</summary>
     [Fact]
     public void TheMapFitsTheDesignArea()
     {
@@ -147,7 +147,7 @@ public class DungeonTests
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
     [InlineData(1500, 500)]
-    public void TheViewFillsTheWindowsHeightAndIsCentred(int width, int height)
+    public void TheViewFillsTheWindowsHeightAndSitsAtItsRightEdge(int width, int height)
     {
         using var data = new GameData(AppData);
         DungeonViewSettings view = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").View;
@@ -157,8 +157,15 @@ public class DungeonTests
         Assert.Equal(0, area.Y);
         Assert.Equal(height, area.Height);
         Assert.Equal(1.6, (double)area.Width / area.Height, 2);
-        Assert.Equal(width / 2.0, area.Center.X, 1);
+        Assert.Equal(width, area.Right);
     }
+
+    [Theory]
+    [InlineData(1280, 720, 128, 0, 1152, 720)]
+    [InlineData(1920, 1080, 192, 0, 1728, 1080)]
+    [InlineData(1500, 500, 700, 0, 800, 500)]
+    public void TheViewIsFlushRightAtFullHeight(int width, int height, int x, int y, int viewWidth, int viewHeight) =>
+        Assert.Equal(new Rectangle(x, y, viewWidth, viewHeight), DungeonLayout.ViewArea(new Point(width, height), 832, 520));
 
     [Fact]
     public void ATooNarrowWindowLimitsTheViewByWidthAndKeepsItsShape()
@@ -167,6 +174,7 @@ public class DungeonTests
 
         Assert.Equal(400, area.Width);
         Assert.Equal(0, area.X);
+        Assert.Equal(400, area.Right);
         Assert.Equal(250, area.Height);
         Assert.Equal((900 - 250) / 2, area.Y);
     }

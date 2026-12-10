@@ -275,6 +275,8 @@ internal sealed record DungeonSettings(
         if (View.StoneVariants is { } variants && (variants.Length != DungeonFloorFile.WallStyleCount - 1
             || variants.Any(string.IsNullOrWhiteSpace)))
             throw new InvalidDataException($"{file}: stoneVariants must name three wall images in B, C, D order.");
+        if (View.DirtFloorTextures is { } dirt && (dirt.Length != DungeonFloorFile.DirtStyleCount || dirt.Any(string.IsNullOrWhiteSpace)))
+            throw new InvalidDataException($"{file}: dirtFloorTextures must name four floor images in A, B, C, D order.");
         if (string.IsNullOrWhiteSpace(View.StoneTexture))
             throw new InvalidDataException($"{file}: \"stoneTexture\" must name the wall image.");
         if (string.IsNullOrWhiteSpace(View.OakDoorTexture) || string.IsNullOrWhiteSpace(View.SteelDoorTexture))
@@ -354,14 +356,15 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="SteelDoorTexture">The steel plate door sprite path inside AppData.</param>
 /// <param name="ExitSign">The appearance and animation of the illuminated exit marker.</param>
 /// <param name="StoneVariants">Additional wall texture paths in B, C, D order.</param>
+/// <param name="DirtFloorTextures">The dirt floor texture paths in A, B, C, D order; the floor is a flat colour where none is named.</param>
 internal sealed record DungeonViewSettings(
     int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
     string OakDoorTexture = "DungeonCrawler/Asset/OakDoor.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor.png",
-    DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null)
+    DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null, string[]? DirtFloorTextures = null)
 {
-    /// <summary>The view's area in a window: as tall as the window and centred, or as wide as the window if it is too narrow.</summary>
+    /// <summary>The view's area in a window: as tall as the window and against its right edge, or as wide as the window if it is too narrow.</summary>
     /// <param name="window">The window's size in pixels.</param>
     public Rectangle AreaIn(Point window) => Scenes.DungeonLayout.ViewArea(window, Width, Height);
 }
