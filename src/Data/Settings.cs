@@ -301,8 +301,7 @@ internal sealed record DungeonSettings(
 /// <summary>The fights of combat squares: "combat" in DungeonCrawlerUI.json.</summary>
 /// <param name="MobsFolder">The folder inside AppData that holds one folder for each mob.</param>
 /// <param name="LeaveButton">The button that ends a finished fight and returns to the dungeon.</param>
-/// <param name="ZombieHandTexture">A legacy sprite setting accepted when loading older UI configurations.</param>
-internal sealed record DungeonCombatSettings(string MobsFolder, string LeaveButton, string? ZombieHandTexture = null);
+internal sealed record DungeonCombatSettings(string MobsFolder, string LeaveButton);
 
 /// <summary>AppData/DungeonCrawler/Dungeon.json: the limits of a dungeon, which the crawler and the map editor share.</summary>
 /// <param name="MaxFloorSize">The most cells a floor can be across or down; the editor's square grid is this size.</param>

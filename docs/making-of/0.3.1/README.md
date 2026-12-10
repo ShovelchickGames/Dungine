@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 031.
+Numbering starts at 001 for each version. The next free number is 032.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -51,3 +51,4 @@ Numbering starts at 001 for each version. The next free number is 031.
 | 028 | 2026-12-09 | [Real-time zombies](028-real-time-zombies.md) | The crawler builds and animates each zombie from triangles every frame. |
 | 029 | 2026-12-09 | [Shaping the zombies](029-shaping-the-zombies.md) | Facial contours, rounded limbs and tunic folds give the figures more depth. |
 | 030 | 2026-12-09 | [Hands claw through the dirt](030-hands-claw-through-the-dirt.md) | Four or five articulated arms reach upward or claw the ground. |
+| 031 | 2026-12-09 | [A skeleton climbs out](031-skeleton-climbs-out.md) | A real-time skeleton emerges before combat with Skeletons or Skeleton Warriors. |

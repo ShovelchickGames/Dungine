@@ -64,14 +64,13 @@ internal sealed class DungeonScene : IScene
     private bool _inputSeen;
     // The card game being played over the dungeon, and what a loss goes back to.
     private GameBoardScene? _fight;
-    private readonly BasicEffect _zombieEffect;
-    private readonly ZombieEmergenceMesh _zombieMesh = new();
+    private readonly BasicEffect _skeletonEffect;
+    private readonly SkeletonEmergenceMesh _skeletonMesh = new();
+    private SkeletonEmergenceRig? _skeletonRig;
     private SideSettings? _emergingOpponent;
     private float _emergenceTime;
-    private EmergingArm[] _emergingArms = [];
-    private const float EmergenceSeconds = 2.65f;
+    private const float EmergenceSeconds = 2.85f;
 
-    private readonly record struct EmergingArm(float Across, float Depth, float Delay, float Height, float Variation, bool LeftHand, bool RakeGround);
     private (int Floor, DungeonPosition From) _fightStart;
     // The combat squares won on each floor, which do not fight again while the party stays in the dungeon.
     private readonly Dictionary<int, HashSet<DungeonPoint>> _beaten = [];
@@ -145,7 +144,7 @@ internal sealed class DungeonScene : IScene
         if (resume is { } spot && spot.Position.X < _floor.Width && spot.Position.Y < _floor.Height
             && _floor.CellAt(spot.Position.X, spot.Position.Y) != DungeonCell.Rock)
             _position = spot.Position;
-        _zombieEffect = new BasicEffect(device) { VertexColorEnabled = true };
+        _skeletonEffect = new BasicEffect(device) { VertexColorEnabled = true };
         _sprites = new SpriteBatch(device);
         _rounded = new RoundedShapes(device);
         _font = new UiFont(device, data, _settings.Font);
@@ -317,7 +316,6 @@ internal sealed class DungeonScene : IScene
             {
                 OpenFight(opponent);
                 _emergingOpponent = null;
-                _emergingArms = [];
             }
             return this;
         }
@@ -397,10 +395,17 @@ internal sealed class DungeonScene : IScene
         DungeonCombatSettings settings = _settings.Combat;
         SideSettings opponent = DungeonCombat.Opponent(_data, settings.MobsFolder, combat, Random.Shared);
         _fightStart = (floorBefore, before);
-        if (opponent.Character == $"{settings.MobsFolder}/Zombies/Zombies.json")
+        if (opponent.Character == $"{settings.MobsFolder}/Skeletons/Skeletons.json"
+            || opponent.Character == $"{settings.MobsFolder}/SkeletonWarriors/SkeletonWarriors.json")
         {
+            if (_skeletonRig is null)
+            {
+                Texture2D reference = _data.LoadTexture(_device, $"{settings.MobsFolder}/Skeletons/Skeletons-Emergence.png");
+                var pixels = new Color[reference.Width * reference.Height];
+                reference.GetData(pixels);
+                _skeletonRig = new SkeletonEmergenceRig(pixels);
+            }
             _emergenceTime = 0;
-            _emergingArms = GenerateEmergingArms(Random.Shared);
             _emergingOpponent = opponent;
             return;
         }
@@ -510,7 +515,7 @@ internal sealed class DungeonScene : IScene
         float lookDown = _emergingOpponent is null ? 0 : area.Height * 0.29f * SmoothStep(_emergenceTime / 0.32f);
         DrawView(area, lookDown);
         if (_emergingOpponent is not null)
-            DrawZombieEmergence(area, lookDown);
+            DrawSkeletonEmergence(area, lookDown);
 
         _font.SetTransform(transform);
         _rounded.SetTransform(transform);
@@ -580,131 +585,78 @@ internal sealed class DungeonScene : IScene
         }
     }
 
-    // A cubic easing curve for the camera and the emerging arms.
+    // A cubic easing curve for the camera and the emerging skeleton.
     private static float SmoothStep(float progress)
     {
         float t = Math.Clamp(progress, 0, 1);
         return t * t * (3 - 2 * t);
     }
 
-    private static EmergingArm[] GenerateEmergingArms(Random random)
-    {
-        var arms = new EmergingArm[random.Next(4, 6)];
-        int[] order = Enumerable.Range(0, arms.Length).ToArray();
-        random.Shuffle(order);
-        for (int index = 0; index < arms.Length; index++)
-        {
-            // Give every arm its own horizontal space, then stagger the order in which they break through.
-            float across = MathHelper.Lerp(-0.31f, 0.31f, index / (float)(arms.Length - 1));
-            arms[index] = new EmergingArm(
-                across + (random.NextSingle() - 0.5f) * 0.045f,
-                0.84f + random.NextSingle() * 0.15f,
-                0.29f + order[index] * 0.15f + random.NextSingle() * 0.045f,
-                0.28f + random.NextSingle() * 0.07f,
-                random.NextSingle(), random.Next(2) == 0, order[index] % 2 == 1);
-        }
-
-        // Nearer arms and dirt overlap farther ones.
-        Array.Sort(arms, (first, second) => second.Depth.CompareTo(first.Depth));
-        return arms;
-    }
-
-    private void DrawZombieEmergence(Rectangle area, float lookDown)
+    private void DrawSkeletonEmergence(Rectangle area, float lookDown)
     {
         Rectangle clip = Rectangle.Intersect(area, _device.Viewport.Bounds);
         if (clip.Width <= 0 || clip.Height <= 0)
             return;
 
         Viewport viewport = _device.Viewport;
-        _zombieEffect.Projection = Matrix.CreateOrthographicOffCenter(0, viewport.Width, viewport.Height, 0, 0, 1);
+        _skeletonEffect.Projection = Matrix.CreateOrthographicOffCenter(0, viewport.Width, viewport.Height, 0, 0, 1);
         _device.RasterizerState = _clipped;
         _device.DepthStencilState = DepthStencilState.None;
 
         float light = _floor.LightAt(_position.X + 0.5f, _position.Y + 0.5f);
-        Color zombieLight = Lit(new Color(201, 192, 177), light);
-        foreach (EmergingArm rising in _emergingArms)
-            DrawRisingArm(rising);
+        Color boneLight = Lit(new Color(222, 214, 200), light);
+        float time = _emergenceTime;
+        float size = area.Height * 0.72f;
+        // The opening is just inside the far edge of the party's cell.
+        var contact = new Vector2(area.Center.X, area.Center.Y + area.Height * 0.53f - lookDown);
+        float rise = 0.57f * SmoothStep((time - 0.16f) / 0.88f)
+            + 0.43f * SmoothStep((time - 0.93f) / 1.23f);
+        float loosen = SmoothStep(time / 0.70f);
+        _skeletonMesh.Soil(contact, size * 0.43f * loosen, size * 0.105f * loosen,
+            new Color(25, 18, 13) * (0.92f * loosen));
+        Flush(clip, BlendState.AlphaBlend);
 
-        void DrawRisingArm(EmergingArm rising)
+        int visibleHeight = Math.Clamp((int)MathF.Ceiling(contact.Y) - clip.Top, 0, clip.Height);
+        if (visibleHeight > 0)
         {
-            float time = _emergenceTime - rising.Delay;
-            if (time <= 0)
-                return;
-
-            // The contacts sit on the floor just inside the far edge of the current cell.
-            float pixelsPerCell = area.Height / rising.Depth;
-            var contact = new Vector2(area.Center.X + rising.Across * pixelsPerCell,
-                area.Center.Y + 0.5f * pixelsPerCell - lookDown);
-            float pixelHeight = rising.Height * pixelsPerCell;
-            float progress = 0.65f * SmoothStep(time / 0.62f)
-                + 0.35f * SmoothStep((time - 0.52f) / 0.52f);
-            // The ground hides the buried arm until it breaks through.
-            float loosen = SmoothStep(time / 0.17f);
-            float opening = (0.08f * loosen + 0.31f * progress) * pixelHeight;
-            _zombieMesh.Soil(contact, opening, opening * 0.27f, new Color(32, 22, 15) * (0.9f * loosen));
-            float rake = rising.RakeGround ? SmoothStep((time - 0.56f) / 0.42f) : 0;
-            if (rake > 0)
+            _device.ScissorRectangle = new Rectangle(clip.X, clip.Y, clip.Width, visibleHeight);
+            _device.BlendState = BlendState.AlphaBlend;
+            foreach (EffectPass pass in _skeletonEffect.CurrentTechnique.Passes)
             {
-                float side = rising.LeftHand ? -1 : 1;
-                var shadow = contact + new Vector2(side * 0.32f, 0.085f) * pixelHeight;
-                _zombieMesh.Soil(shadow, pixelHeight * 0.53f, pixelHeight * 0.13f,
-                    new Color(28, 22, 17) * (0.6f * rake));
+                pass.Apply();
+                _skeletonRig!.Draw(_device, contact, size, rise, time, boneLight);
             }
-            Flush(clip, BlendState.AlphaBlend);
-
-            float floorLine = contact.Y + rake * pixelHeight * 0.26f;
-            int visibleHeight = Math.Clamp((int)MathF.Ceiling(floorLine) - clip.Top, 0, clip.Height);
-            if (visibleHeight > 0)
-            {
-                _zombieMesh.Arm(contact, pixelHeight, progress, time, rising.Variation,
-                    rising.LeftHand, rising.RakeGround, zombieLight);
-                Flush(new Rectangle(clip.X, clip.Y, clip.Width, visibleHeight), BlendState.Opaque);
-            }
-
-            // The fingertips pull soil back toward the hole as the ground-clawing hand closes.
-            float scrape = rising.RakeGround ? SmoothStep((time - 1.05f) / 0.40f) : 0;
-            if (scrape > 0)
-            {
-                float side = rising.LeftHand ? -1 : 1;
-                for (int groove = 0; groove < 4; groove++)
-                {
-                    var mark = contact + new Vector2(side * (0.61f - scrape * 0.08f),
-                        0.025f + groove * 0.026f) * pixelHeight;
-                    _zombieMesh.Soil(mark, pixelHeight * 0.16f * scrape, pixelHeight * 0.012f,
-                        new Color(42, 28, 20) * (0.78f * scrape));
-                }
-            }
-
-            // Each clod travels from the opening into a low bank. The banks remain as the loose dirt settles.
-            for (int clod = 0; clod < 12; clod++)
-            {
-                float age = Math.Clamp((time - clod * 0.017f) / 0.48f, 0, 1);
-                if (age <= 0)
-                    continue;
-
-                int side = clod % 2 == 0 ? -1 : 1;
-                float spread = (0.10f + (clod * 7 % 11) * 0.020f) * SmoothStep(age);
-                float lift = (0.09f + clod % 3 * 0.028f) * 4 * age * (1 - age);
-                float bank = (0.035f + clod % 4 * 0.025f) * age;
-                float size = pixelHeight * (0.049f + clod % 5 * 0.013f);
-                var place = contact + new Vector2(side * (spread * pixelHeight + opening * 0.22f),
-                    (bank - lift) * pixelHeight);
-                Color soil = Lit(Color.Lerp(new Color(67, 45, 31), new Color(128, 91, 60), clod % 5 / 4f), light);
-                _zombieMesh.Soil(place, size, size * MathHelper.Lerp(0.66f, 0.35f, age), soil * Math.Min(1, age * 9));
-            }
-            Flush(clip, BlendState.AlphaBlend);
         }
+
+        // Dirt breaks outward in two waves as the shoulders and then the legs clear the opening.
+        for (int clod = 0; clod < 18; clod++)
+        {
+            float delay = clod < 10 ? 0.22f + clod * 0.032f : 1.00f + (clod - 10) * 0.033f;
+            float age = Math.Clamp((time - delay) / 0.58f, 0, 1);
+            if (age <= 0)
+                continue;
+
+            int side = clod % 2 == 0 ? -1 : 1;
+            float spread = (0.12f + (clod * 7 % 11) * 0.016f) * SmoothStep(age);
+            float lift = (0.075f + clod % 3 * 0.014f) * 4 * age * (1 - age);
+            float bank = 0.016f + clod % 4 * 0.014f;
+            float width = size * (0.025f + clod % 5 * 0.008f);
+            Vector2 place = contact + new Vector2(side * spread, bank - lift) * size;
+            Color soil = Lit(Color.Lerp(new Color(61, 42, 30), new Color(117, 82, 56), clod % 5 / 4f), light);
+            _skeletonMesh.Soil(place, width, width * MathHelper.Lerp(0.67f, 0.33f, age), soil * Math.Min(1, age * 9));
+        }
+        Flush(clip, BlendState.AlphaBlend);
 
         void Flush(Rectangle scissor, BlendState blend)
         {
             _device.ScissorRectangle = scissor;
             _device.BlendState = blend;
-            foreach (EffectPass pass in _zombieEffect.CurrentTechnique.Passes)
+            foreach (EffectPass pass in _skeletonEffect.CurrentTechnique.Passes)
             {
                 pass.Apply();
-                _zombieMesh.Draw(_device);
+                _skeletonMesh.Draw(_device);
             }
-            _zombieMesh.Clear();
+            _skeletonMesh.Clear();
         }
     }
 
@@ -926,7 +878,7 @@ internal sealed class DungeonScene : IScene
     public void Dispose()
     {
         _fight?.Dispose();
-        _zombieEffect.Dispose();
+        _skeletonEffect.Dispose();
         foreach (RenderTarget2D sign in _signs.Values)
             sign.Dispose();
         foreach (Texture2D frame in _torchFrames)

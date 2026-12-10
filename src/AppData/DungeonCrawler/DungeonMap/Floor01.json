@@ -149,7 +149,6 @@
     ]
   },
   "objects": [
-    { "id": "combat", "x": 3, "y": 22, "mob": "Zombies" },
-    { "id": "combat", "x": 0, "y": 26, "mob": "Zombies" }
+    { "id": "combat", "x": 0, "y": 25, "mob": "Skeletons" }
   ]
 }
