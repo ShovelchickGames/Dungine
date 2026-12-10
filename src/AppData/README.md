@@ -10,6 +10,7 @@ The folder is copied beside the executable on every build. Publishing zips it in
 | `Actor/Boss/`, and the other folders in `Actor/Everwoven/` | Dormant: kept for later and not read by the game. |
 | `Actor/Mob/` | Mobs, one folder each with a data file, portrait and front view. Those listed in `Match.json` (the Zombies, Rats and Bats, in that order) are fought. The Hags, Kobolds, Ogres, Skeletons, Skeleton Warriors, Blue, Green, Purple, Red and Rainbow Slimes and the Spiders have decks but are not listed. The rest are dormant: their decks are empty and they have no `behavior`, so give them both before listing one. |
 | `Actor/Mob/Zombies/Zombies-Hand.png` | Original transparent zombie hand sprite. The crawler generates its hands by default. Set `combat.zombieHandTexture` to use a custom sprite instead. |
+| `Actor/Mob/Zombies/Zombies-Torso_A.png` through `Zombies-Torso_C.png` | Waist-up zombie sprites for the dungeon entrance animation. The crawler animates the arms separately. |
 | `Game/Flow.json` | The active flow goes from `StudioLogo` to `Title` to `Intro` to `Town`. The flow must end with either `Town` or `Board`. Each entry in `questions` names the dialog that Esc or the window Close button opens on that screen. |
 | `DungeonCrawler/Town/Armor/Bunny-Portrait.png` | Character portrait for Bunny, the owner of Bunny’s Armor. |
 | `DungeonCrawler/Town/Armor/Maude-Portrait.png` | Character portrait for Maude, the owner of Maude’s Magic Emporium. |

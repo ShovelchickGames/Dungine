@@ -67,11 +67,12 @@ internal sealed class DungeonScene : IScene
     private readonly Texture2D? _zombieHandOverride;
     private SideSettings? _emergingOpponent;
     private float _emergenceTime;
-    private EmergingHand[] _emergingHands = [];
-    private Texture2D[] _generatedHands = [];
-    private const float EmergenceSeconds = 1.9f;
+    private EmergingZombie[] _emergingZombies = [];
+    private Texture2D[] _generatedArms = [];
+    private Texture2D[] _zombieTorsos = [];
+    private const float EmergenceSeconds = 2.65f;
 
-    private readonly record struct EmergingHand(float Across, float Depth, float Delay, float Height, bool Mirrored);
+    private readonly record struct EmergingZombie(float Across, float Depth, float Delay, float Height, bool Mirrored);
     private (int Floor, DungeonPosition From) _fightStart;
     // The combat squares won on each floor, which do not fight again while the party stays in the dungeon.
     private readonly Dictionary<int, HashSet<DungeonPoint>> _beaten = [];
@@ -318,8 +319,8 @@ internal sealed class DungeonScene : IScene
             {
                 OpenFight(opponent);
                 _emergingOpponent = null;
-                _emergingHands = [];
-                DisposeGeneratedHands();
+                _emergingZombies = [];
+                DisposeGeneratedArms();
             }
             return this;
         }
@@ -402,14 +403,16 @@ internal sealed class DungeonScene : IScene
         if (opponent.Character == $"{settings.MobsFolder}/Zombies/Zombies.json")
         {
             _emergenceTime = 0;
-            _emergingHands = GenerateEmergingHands(Random.Shared);
+            _emergingZombies = GenerateEmergingZombies(Random.Shared);
+            if (_zombieTorsos.Length == 0)
+                _zombieTorsos = [.. "ABC".Select(style => _data.LoadTexture(_device, $"{settings.MobsFolder}/Zombies/Zombies-Torso_{style}.png"))];
             if (_zombieHandOverride is null)
             {
-                _generatedHands = new Texture2D[_emergingHands.Length];
-                for (int index = 0; index < _generatedHands.Length; index++)
+                _generatedArms = new Texture2D[_emergingZombies.Length];
+                for (int index = 0; index < _generatedArms.Length; index++)
                 {
                     var texture = new Texture2D(_device, ZombieHandArt.Width, ZombieHandArt.Height);
-                    _generatedHands[index] = texture;
+                    _generatedArms[index] = texture;
                     texture.SetData(ZombieHandArt.Paint(Random.Shared.Next()));
                 }
             }
@@ -592,33 +595,33 @@ internal sealed class DungeonScene : IScene
         }
     }
 
-    // A cubic easing curve for the camera and the hands.
+    // A cubic easing curve for the camera and the zombies.
     private static float SmoothStep(float progress)
     {
         float t = Math.Clamp(progress, 0, 1);
         return t * t * (3 - 2 * t);
     }
 
-    private static EmergingHand[] GenerateEmergingHands(Random random)
+    private static EmergingZombie[] GenerateEmergingZombies(Random random)
     {
-        var hands = new EmergingHand[random.Next(3, 6)];
-        int[] order = Enumerable.Range(0, hands.Length).ToArray();
+        var zombies = new EmergingZombie[random.Next(3, 5)];
+        int[] order = Enumerable.Range(0, zombies.Length).ToArray();
         random.Shuffle(order);
-        for (int index = 0; index < hands.Length; index++)
+        for (int index = 0; index < zombies.Length; index++)
         {
-            // Give every hand its own horizontal space, then stagger the order in which they break through.
-            float across = MathHelper.Lerp(-0.28f, 0.28f, index / (float)(hands.Length - 1));
-            hands[index] = new EmergingHand(
+            // Give every zombie its own horizontal space, then stagger the order in which they break through.
+            float across = MathHelper.Lerp(-0.31f, 0.31f, index / (float)(zombies.Length - 1));
+            zombies[index] = new EmergingZombie(
                 across + (random.NextSingle() - 0.5f) * 0.045f,
                 0.84f + random.NextSingle() * 0.15f,
-                0.34f + order[index] * 0.12f + random.NextSingle() * 0.045f,
-                0.17f + random.NextSingle() * 0.065f,
+                0.29f + order[index] * 0.15f + random.NextSingle() * 0.045f,
+                0.31f + random.NextSingle() * 0.075f,
                 random.Next(2) == 0);
         }
 
-        // Nearer hands and dirt overlap farther ones.
-        Array.Sort(hands, (first, second) => second.Depth.CompareTo(first.Depth));
-        return hands;
+        // Nearer zombies and dirt overlap farther ones.
+        Array.Sort(zombies, (first, second) => second.Depth.CompareTo(first.Depth));
+        return zombies;
     }
 
     private void DrawZombieEmergence(Rectangle area, float lookDown)
@@ -632,12 +635,13 @@ internal sealed class DungeonScene : IScene
         _sprites.Begin(blendState: BlendState.AlphaBlend, samplerState: SamplerState.LinearClamp, rasterizerState: _clipped);
 
         float light = _floor.LightAt(_position.X + 0.5f, _position.Y + 0.5f);
-        Color handColor = Lit(new Color(188, 179, 159), light);
-        for (int index = 0; index < _emergingHands.Length; index++)
-            DrawRisingHand(_emergingHands[index], _zombieHandOverride ?? _generatedHands[index]);
+        Color zombieColor = Lit(new Color(201, 192, 177), light);
+        for (int index = 0; index < _emergingZombies.Length; index++)
+            DrawRisingZombie(_emergingZombies[index], _zombieTorsos[index % _zombieTorsos.Length],
+                _zombieHandOverride ?? _generatedArms[index]);
         _sprites.End();
 
-        void DrawRisingHand(EmergingHand rising, Texture2D hand)
+        void DrawRisingZombie(EmergingZombie rising, Texture2D torso, Texture2D arm)
         {
             float time = _emergenceTime - rising.Delay;
             if (time <= 0)
@@ -648,21 +652,48 @@ internal sealed class DungeonScene : IScene
             var contact = new Vector2(area.Center.X + rising.Across * pixelsPerCell,
                 area.Center.Y + 0.5f * pixelsPerCell - lookDown);
             float pixelHeight = rising.Height * pixelsPerCell;
-            float progress = SmoothStep(time / 0.72f);
-            float tremor = MathF.Sin(time * 20) * (1 - progress) * pixelHeight * 0.045f;
-            int visibleTexels = (int)(hand.Height * progress);
+            float progress = 0.65f * SmoothStep(time / 0.62f)
+                + 0.35f * SmoothStep((time - 0.52f) / 0.52f);
+            float tremor = MathF.Sin(time * 17) * (1 - progress) * pixelHeight * 0.028f;
+            int visibleTexels = (int)(torso.Height * progress);
 
-            // The opening widens as the wrist rises. Its darker center stays visible between the banks of soil.
+            // The ground plane clips the body at the opening as it rises to the waist.
             float loosen = SmoothStep(time / 0.17f);
-            float opening = (0.12f * loosen + 0.38f * progress) * pixelHeight;
+            float opening = (0.12f * loosen + 0.47f * progress) * pixelHeight;
             DrawSoil(contact, opening, opening * 0.27f, new Color(32, 22, 15) * (0.9f * loosen));
 
             if (visibleTexels > 0)
             {
-                var exposed = new Rectangle(0, 0, hand.Width, visibleTexels);
-                _sprites.Draw(hand, contact + new Vector2(tremor, 0), exposed, handColor, 0,
-                    new Vector2(hand.Width / 2f, visibleTexels), pixelHeight / hand.Height,
+                float torsoScale = pixelHeight / torso.Height;
+                float torsoWidth = torso.Width * torsoScale;
+                var exposed = new Rectangle(0, 0, torso.Width, visibleTexels);
+                Vector2 waist = contact + new Vector2(tremor, 0);
+                _sprites.Draw(torso, waist, exposed, zombieColor, 0,
+                    new Vector2(torso.Width / 2f, visibleTexels), torsoScale,
                     rising.Mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+
+                // The hands brace against the ground during the pull, then come forward in a staggered grab.
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float shoulderY = 0.49f * pixelHeight - visibleTexels * torsoScale;
+                    if (shoulderY >= 0)
+                        continue;
+
+                    float lead = (side == 1) == rising.Mirrored ? 0 : 0.18f;
+                    float reach = SmoothStep((time - 1.03f - lead) / 0.51f);
+                    float grasp = MathF.Sin(MathF.Max(0, time - 1.54f - lead) * 9) * reach;
+                    var shoulder = waist + new Vector2(side * torsoWidth * 0.38f, shoulderY);
+                    var planted = new Vector2(side * pixelHeight * 0.35f, 0);
+                    var target = new Vector2(side * pixelHeight * (0.18f + grasp * 0.025f)
+                        - rising.Across * pixelHeight * 0.42f, -pixelHeight * (0.35f - grasp * 0.035f));
+                    Vector2 extension = waist + Vector2.Lerp(planted, target, reach) - shoulder;
+                    float length = Math.Max(1, extension.Length());
+                    float rotation = MathF.Atan2(extension.X, -extension.Y);
+                    float width = pixelHeight / arm.Height * MathHelper.Lerp(0.39f, 0.65f, reach);
+                    _sprites.Draw(arm, shoulder, null, zombieColor, rotation,
+                        new Vector2(arm.Width / 2f, arm.Height), new Vector2(width, length / arm.Height),
+                        side > 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+                }
             }
 
             // Each clod travels from the opening into a low bank. The banks remain as the loose dirt settles.
@@ -905,18 +936,18 @@ internal sealed class DungeonScene : IScene
         _rounded.Fill(_sprites, area, 0, color);
     }
 
-    private void DisposeGeneratedHands()
+    private void DisposeGeneratedArms()
     {
-        foreach (Texture2D texture in _generatedHands)
+        foreach (Texture2D texture in _generatedArms)
             texture?.Dispose();
-        _generatedHands = [];
+        _generatedArms = [];
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
         _fight?.Dispose();
-        DisposeGeneratedHands();
+        DisposeGeneratedArms();
         foreach (RenderTarget2D sign in _signs.Values)
             sign.Dispose();
         foreach (Texture2D frame in _torchFrames)
