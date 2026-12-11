@@ -17,67 +17,67 @@ public class DungeonMotionTests
     [Fact]
     public void ForwardStepStartsAtTheOldSquareAndEndsAtTheNew()
     {
-        var from = new DungeonPosition(5, 5, Facing.North);
-        var to = new DungeonPosition(5, 4, Facing.North);
-        DungeonMotion motion = DungeonMotion.For(from, to, DungeonMove.Forward, Smooth)!;
+        var start = new DungeonPosition(5, 5, Facing.North);
+        var stop = new DungeonPosition(5, 4, Facing.North);
+        DungeonMotion motion = DungeonMotion.For(start, stop, DungeonMove.Forward, Smooth)!;
 
         (DungeonPosition origin, float forward, float lateral) = motion.StepPose(Near);
-        Assert.Equal((from, 0f, 0f), (origin, forward, lateral));
+        Assert.Equal((start, 0f, 0f), (origin, forward, lateral));
 
         motion.Advance(1);
         Assert.True(motion.Finished);
         (origin, forward, lateral) = motion.StepPose(Near);
-        Assert.Equal((to, 0f, 0f), (origin, forward, lateral));
+        Assert.Equal((stop, 0f, 0f), (origin, forward, lateral));
     }
 
     [Fact]
     public void TheViewpointChangesSquareWhereItLeavesTheOldOne()
     {
-        var from = new DungeonPosition(5, 5, Facing.East);
-        var to = new DungeonPosition(6, 5, Facing.East);
-        DungeonMotion motion = DungeonMotion.For(from, to, DungeonMove.Forward, Smooth)!;
+        var start = new DungeonPosition(5, 5, Facing.East);
+        var stop = new DungeonPosition(6, 5, Facing.East);
+        DungeonMotion motion = DungeonMotion.For(start, stop, DungeonMove.Forward, Smooth)!;
         for (int i = 0; i < 100; i++)
         {
             motion.Advance(0.0025);
             (DungeonPosition origin, float forward, _) = motion.StepPose(Near);
             // The viewpoint is always inside the square the view is built from.
             Assert.InRange(forward, Near - 1, Near);
-            Assert.True(origin == from || origin == to);
+            Assert.True(origin == start || origin == stop);
         }
     }
 
     [Theory]
-    [InlineData(DungeonMove.Back, 5, 6)]
-    [InlineData(DungeonMove.StrafeLeft, 4, 5)]
-    [InlineData(DungeonMove.StrafeRight, 6, 5)]
-    public void SidewaysAndBackwardStepsAreAnimatedToo(DungeonMove move, int x, int y)
+    [InlineData((int)DungeonMove.Back, 5, 6)]
+    [InlineData((int)DungeonMove.StrafeLeft, 4, 5)]
+    [InlineData((int)DungeonMove.StrafeRight, 6, 5)]
+    public void SidewaysAndBackwardStepsAreAnimatedToo(int moveNumber, int x, int y)
     {
-        var from = new DungeonPosition(5, 5, Facing.North);
-        Assert.NotNull(DungeonMotion.For(from, from with { X = x, Y = y }, move, Smooth));
+        var start = new DungeonPosition(5, 5, Facing.North);
+        Assert.NotNull(DungeonMotion.For(start, start with { X = x, Y = y }, (DungeonMove)moveNumber, Smooth));
     }
 
     [Fact]
     public void AMoveThatDidNotHappenOrWentElsewhereIsNotAnimated()
     {
-        var from = new DungeonPosition(5, 5, Facing.North);
-        Assert.Null(DungeonMotion.For(from, from, DungeonMove.Forward, Smooth));
-        Assert.Null(DungeonMotion.For(from, from with { X = 9, Y = 9 }, DungeonMove.Forward, Smooth));
-        Assert.Null(DungeonMotion.For(from, from with { Y = 4, Facing = Facing.East }, DungeonMove.Forward, Smooth));
+        var start = new DungeonPosition(5, 5, Facing.North);
+        Assert.Null(DungeonMotion.For(start, start, DungeonMove.Forward, Smooth));
+        Assert.Null(DungeonMotion.For(start, start with { X = 9, Y = 9 }, DungeonMove.Forward, Smooth));
+        Assert.Null(DungeonMotion.For(start, start with { Y = 4, Facing = Facing.East }, DungeonMove.Forward, Smooth));
     }
 
     [Fact]
     public void ATurnSwingsAQuarterTheRightWay()
     {
-        var from = new DungeonPosition(2, 2, Facing.North);
-        DungeonMotion right = DungeonMotion.For(from, from with { Facing = Facing.East }, DungeonMove.TurnRight, Smooth)!;
-        DungeonMotion left = DungeonMotion.For(from, from with { Facing = Facing.West }, DungeonMove.TurnLeft, Smooth)!;
+        var start = new DungeonPosition(2, 2, Facing.North);
+        DungeonMotion right = DungeonMotion.For(start, start with { Facing = Facing.East }, DungeonMove.TurnRight, Smooth)!;
+        DungeonMotion left = DungeonMotion.For(start, start with { Facing = Facing.West }, DungeonMove.TurnLeft, Smooth)!;
         Assert.True(right.IsTurn);
         Assert.Equal(0, right.TurnRadians);
         right.Advance(1);
         left.Advance(1);
         Assert.Equal(MathF.PI / 2, right.TurnRadians, 4);
         Assert.Equal(-MathF.PI / 2, left.TurnRadians, 4);
-        Assert.Null(DungeonMotion.For(from, from with { Facing = Facing.South }, DungeonMove.TurnRight, Smooth));
+        Assert.Null(DungeonMotion.For(start, start with { Facing = Facing.South }, DungeonMove.TurnRight, Smooth));
     }
 
     [Fact]
