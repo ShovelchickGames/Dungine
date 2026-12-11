@@ -2122,7 +2122,7 @@ internal sealed record DungeonMessageSettings(int X, int Y, int Width, int TextS
 /// <param name="Bump">A wall is in the way.</param>
 /// <param name="Locked">A locked door is in the way.</param>
 /// <param name="KeyTaken">The party picks up a key.</param>
-/// <param name="Ascend">The party climbs to a floor; {0} is its name.</param>
+/// <param name="Ascend">The party climbs to a floor; {floor} is its name.</param>
 /// <param name="SealedDown">A stair down that goes nowhere.</param>
 /// <param name="Won">A fight is won; {mob} is the opponent.</param>
 /// <param name="Lost">A fight is lost; {mob} is the opponent.</param>

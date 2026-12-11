@@ -78,7 +78,7 @@
       "bump": "Cold stone blocks the way.",
       "locked": "The door is locked. It needs a key.",
       "keyTaken": "The party picks up a silver key.",
-      "ascend": "The party climbs the stair up to {0}.",
+      "ascend": "The party climbs the stair up to {floor}.",
       "sealedDown": "The stair down ends in a collapse.",
       "won": "Victory over {mob}.",
       "lost": "The party falls back from {mob}.",

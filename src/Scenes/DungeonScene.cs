@@ -15,7 +15,7 @@ namespace Dungine.Scenes;
 /// square opens the card board over this screen until the fight is over. Everything it shows is set in
 /// AppData/DungeonCrawler/UI/DungeonCrawlerUI.json and the floor it names.
 /// </summary>
-internal sealed class DungeonScene : IScene
+internal sealed partial class DungeonScene : IScene
 {
     /// <summary>The crawler UI settings path inside AppData.</summary>
     internal const string SettingsFile = "DungeonCrawler/UI/DungeonCrawlerUI.json";
@@ -150,6 +150,8 @@ internal sealed class DungeonScene : IScene
 
         _floor.TorchFlicker = FlickerOf;
         _floorNumber = _floor.Number;
+        StartOverlays();
+        Say(_floor.EntryMessage);
         _position = new DungeonPosition(_floor.Start.X, _floor.Start.Y, _floor.Start.Facing);
         // Back from the editor, to the same square, unless the edits made it rock or took it off the floor.
         if (resume is { } spot && spot.Position.X < _floor.Width && spot.Position.Y < _floor.Height
@@ -446,6 +448,8 @@ internal sealed class DungeonScene : IScene
                 return _openEditor();
         }
 
+        UpdateOverlays(input);
+
         KeyboardState keyboard = Keyboard.GetState();
         GamePadState gamePad = GamePad.GetState(PlayerIndex.One);
         // A key already held when the screen opens, such as the click or key that got here, does not move the party.
@@ -495,6 +499,8 @@ internal sealed class DungeonScene : IScene
         int floorBefore = _floorNumber;
         (DungeonPosition next, bool blocked) = _position.Apply(_floor, move, TakenKeys);
         _position = next;
+        if (blocked)
+            SayBlocked(before, move);
         if (!blocked && (next.X != before.X || next.Y != before.Y))
         {
             if (_floor.WarpFrom(_position.X, _position.Y) is { } arrival)
@@ -503,8 +509,10 @@ internal sealed class DungeonScene : IScene
                 _leaving = true;
             else
                 TakeStairs();
-            if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Key)
-                TakenKeysOf(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y));
+            if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Key && TakenKeysOf(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y)))
+                Say(_settings.Overlays.Text.KeyTaken);
+            if (_floor.MessageAt(_position.X, _position.Y) is { Length: > 0 } message)
+                Say(message);
             if (!_leaving && _floor.CombatAt(_position.X, _position.Y) is { } combat
                 && !BeatenOn(_floorNumber).Contains(new DungeonPoint(_position.X, _position.Y)))
                 StartFight(combat, floorBefore, before);
@@ -553,6 +561,7 @@ internal sealed class DungeonScene : IScene
             return;
 
         bool won = winner == Side.Player;
+        Say(Template.Fill(won ? _settings.Overlays.Text.Won : _settings.Overlays.Text.Lost, ("mob", fight.OpponentName)));
         if (won)
             BeatenOn(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y));
         else if (_floorNumber == _fightStart.Floor)
@@ -595,7 +604,9 @@ internal sealed class DungeonScene : IScene
         if (!File.Exists(_data.AssetPath(file)))
         {
             // No floor above is the way out; no floor below is a dead end.
-            if (!down)
+            if (down)
+                Say(_settings.Overlays.Text.SealedDown);
+            else
                 _leaving = true;
             return;
         }
@@ -604,6 +615,7 @@ internal sealed class DungeonScene : IScene
         PrepareSigns();
         _floor.TorchFlicker = FlickerOf;
         _floorNumber = _floor.Number;
+        Say(down ? _floor.EntryMessage : Template.Fill(_settings.Overlays.Text.Ascend, ("floor", _floor.Name)));
         _position = _floor.Arrive(down ? DungeonCell.UpStairs : DungeonCell.DownStairs);
         _drawnArea = Rectangle.Empty;
     }
@@ -656,8 +668,7 @@ internal sealed class DungeonScene : IScene
         _font.SetTransform(transform);
         _rounded.SetTransform(transform);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, transformMatrix: transform);
-        if (_settings.ShowMap)
-            DrawMap();
+        DrawOverlays();
         _sprites.End();
 
         // The view's frame is in window pixels, not design pixels.
