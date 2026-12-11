@@ -1,4 +1,4 @@
-// 261208_code
+// 261211_code
 // 261208_documentation
 
 using System.Diagnostics.CodeAnalysis;
@@ -150,8 +150,7 @@ internal sealed partial class GameBoardScene : IScene
             data.LoadSetIcons(), data.LoadCardArt(), raritySettings);
 
         _voices = VoiceSettings.Load(data);
-        _voicePlayer = new BabbleVoicePlayer(_voices,
-            PronunciationSettings.Load(data));
+        _voicePlayer = new VoiceLinePlayer(_voices, PronunciationSettings.Load(data));
         _setup = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
         _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Genre/CardBattle/Match.json"));
         StartMatch();

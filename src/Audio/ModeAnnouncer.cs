@@ -1,5 +1,5 @@
 // 261207_code
-// 261207_documentation
+// 261211_documentation
 
 using System.Runtime.InteropServices;
 using Dungine.Data;
@@ -26,7 +26,7 @@ internal sealed class ModeAnnouncer : IDisposable
     public ModeAnnouncer(GameData data) => _settings = data.Load<AnnouncerSettings>(AnnouncerFile).Validate(AnnouncerFile);
 
     /// <summary>Says a line, cutting off any line still sounding.</summary>
-    /// <param name="line">The name of the line in <c>Game/Announcer.json</c>.</param>
+    /// <param name="line">The name of the line in <c>Game/Audio/Voice/CheatCode.json</c>.</param>
     /// <exception cref="InvalidDataException">There is no line with that name.</exception>
     public void Say(string line)
     {

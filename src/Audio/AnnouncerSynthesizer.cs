@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using static Dungine.Audio.SynthesisMath;
 
@@ -9,10 +9,12 @@ namespace Dungine.Audio;
 /// Makes the announcer's lines from the hand-written sounds of <see cref="AnnouncerSettings"/>. Unlike
 /// <see cref="FormantSynthesizer"/>, which has to say any text, it is told exactly how every sound goes, passes the
 /// voice through its formant filters one after another (as a throat does), and finishes it with a public address
-/// system's push and a hall's echo, all as its chosen <see cref="AnnouncerStyle"/> says. It is meant for the few fixed lines, made once and kept.
+/// system's push and a hall's echo, all as its chosen <see cref="AnnouncerStyle"/> says. It is meant for the few fixed
+/// lines, made once and kept, and for the Dudeburg intro's narration (see <see cref="RenderNarration"/>).
 /// </summary>
 internal static class AnnouncerSynthesizer
 {
+    // Every this many samples, the filters are tuned to where the glide has reached. Tuning is the costly part of a sample.
     private const int ControlInterval = 8;
 
     // How long the second half of a two-part vowel is in narration, as a part of a vowel of its own.
@@ -59,6 +61,14 @@ internal static class AnnouncerSynthesizer
     private static readonly float[] SmearSeconds = [0.005f, 0.0017f];
 
     /// <summary>Where the mouth and voice are at one moment.</summary>
+    /// <param name="Pitch">The pitch, in hertz.</param>
+    /// <param name="F1">The first formant, in hertz.</param>
+    /// <param name="F2">The second formant, in hertz.</param>
+    /// <param name="F3">The third formant, in hertz.</param>
+    /// <param name="Voice">How strongly the vocal folds sound, from 0 to 1.</param>
+    /// <param name="Friction">How much hiss is made, from 0 to 1.</param>
+    /// <param name="FrictionHertz">Where that hiss sits, in hertz.</param>
+    /// <param name="NasalHertz">The pitch the nose takes away, in hertz.</param>
     private record struct Shape(float Pitch, float F1, float F2, float F3, float Voice, float Friction, float FrictionHertz, float NasalHertz);
 
     /// <summary>Makes a line.</summary>
@@ -101,6 +111,10 @@ internal static class AnnouncerSynthesizer
     }
 
     /// <summary>Adds the score of one paragraph, whose phrases and pitch are shaped on their own.</summary>
+    /// <param name="text">The paragraph.</param>
+    /// <param name="voice">The narrator.</param>
+    /// <param name="lexicon">The pronunciation dictionary.</param>
+    /// <param name="segments">The score so far, which the paragraph's stretches of sound are added to.</param>
     private static void AddSpeech(string text, VoiceProfile voice, Lexicon lexicon, List<AnnouncerSegment> segments)
     {
         var units = new SpeechUnit[LetterToSound.MostUnits(text.Length)];
@@ -171,10 +185,17 @@ internal static class AnnouncerSynthesizer
     }
 
     /// <summary>Checks whether a speech unit can carry voicing across a word boundary.</summary>
+    /// <param name="unit">The unit.</param>
+    /// <returns>Whether it is a voiced sound with the mouth open.</returns>
     private static bool IsVoiced(SpeechUnit unit) =>
         unit.Kind == UnitKind.Sound && FormantSynthesizer.PhoneOf(unit.Phoneme) is { Voicing: > 0, Closed: 0 };
 
     /// <summary>Runs a prepared score through the vocal tract and applies its playback style.</summary>
+    /// <param name="segments">The stretches of sound in order.</param>
+    /// <param name="style">How the voice and the room sound.</param>
+    /// <param name="rate">Samples a second.</param>
+    /// <param name="volume">The loudest sample of the result, from 0 to 1.</param>
+    /// <returns>The sound as 16-bit samples of one channel, including the echo's tail.</returns>
     private static short[] Render(AnnouncerSegment[] segments, AnnouncerStyle style, int rate, float volume)
     {
         int spoken = segments.Sum(segment => Samples(segment.Milliseconds, rate));
@@ -189,9 +210,16 @@ internal static class AnnouncerSynthesizer
         return samples;
     }
 
+    /// <summary>How many samples a stretch of time takes.</summary>
+    /// <param name="milliseconds">The time.</param>
+    /// <param name="rate">Samples a second.</param>
+    /// <returns>The number of samples, rounded.</returns>
     private static int Samples(float milliseconds, int rate) => (int)MathF.Round(milliseconds * rate / 1000);
 
-    // A word as the style says it: its throat's size, its pace, its punch and the pause after it.
+    /// <summary>A word as the style says it: its throat's size, its pace, its punch and the pause after it.</summary>
+    /// <param name="word">The word's stretches of sound as written.</param>
+    /// <param name="style">The style.</param>
+    /// <returns>The styled stretches, then the style's pause after a word, if it has one.</returns>
     private static IEnumerable<AnnouncerSegment> Styled(AnnouncerSegment[] word, AnnouncerStyle style)
     {
         float total = word.Sum(segment => segment.Milliseconds), done = 0;
@@ -214,7 +242,11 @@ internal static class AnnouncerSynthesizer
             yield return new AnnouncerSegment(style.WordPauseMilliseconds);
     }
 
-    // The throat and mouth: a glottal pulse through a chain of resonances, with hiss made beside it.
+    /// <summary>The throat and mouth: a glottal pulse through a chain of resonances, with hiss made beside it.</summary>
+    /// <param name="style">The style, for its breath, jitter, rasp and throat size.</param>
+    /// <param name="rate">Samples a second.</param>
+    /// <param name="segments">The stretches of sound in order.</param>
+    /// <param name="destination">Where the sound goes; its length is the length of all the stretches.</param>
     private static void Speak(AnnouncerStyle style, int rate, AnnouncerSegment[] segments, Span<float> destination)
     {
         float scale = style.FormantScale;
@@ -307,7 +339,11 @@ internal static class AnnouncerSynthesizer
         }
     }
 
-    // The loudspeakers and the hall: rumble out, a firm push, an echo, and the loudest sample set to the volume.
+    /// <summary>The loudspeakers and the hall: rumble out, a firm push, an echo, and the loudest sample set to the volume.</summary>
+    /// <param name="style">The style, for its push, loudspeaker, far wall and echo.</param>
+    /// <param name="rate">Samples a second.</param>
+    /// <param name="volume">The loudest sample of the result, from 0 to 1.</param>
+    /// <param name="sound">The sound, changed in place.</param>
     private static void Finish(AnnouncerStyle style, int rate, float volume, float[] sound)
     {
         float keep = MathF.Exp(-2 * MathF.PI * RumbleHertz / rate);
@@ -336,6 +372,9 @@ internal static class AnnouncerSynthesizer
         Normalise(sound, volume);
     }
 
+    /// <summary>Scales a sound so that its loudest sample is a given level; a silent sound is left as it is.</summary>
+    /// <param name="sound">The sound, changed in place.</param>
+    /// <param name="peak">The level of the loudest sample.</param>
     private static void Normalise(float[] sound, float peak)
     {
         float loudest = 0;
@@ -348,7 +387,10 @@ internal static class AnnouncerSynthesizer
             sound[i] *= peak / loudest;
     }
 
-    // An arcade cabinet's loudspeaker: two gentle low-pass filters in a row.
+    /// <summary>An arcade cabinet's loudspeaker: two gentle low-pass filters in a row.</summary>
+    /// <param name="hertz">The highest pitch the loudspeaker lets through.</param>
+    /// <param name="rate">Samples a second.</param>
+    /// <param name="sound">The sound, changed in place.</param>
     private static void Muffle(float hertz, int rate, float[] sound)
     {
         float share = 1 - MathF.Exp(-2 * MathF.PI * hertz / rate);
@@ -361,7 +403,10 @@ internal static class AnnouncerSynthesizer
         }
     }
 
-    // The far wall of an arena: the voice comes back once, then again more faintly.
+    /// <summary>The far wall of an arena: the voice comes back once, then again more faintly.</summary>
+    /// <param name="style">The style, for the wall's delay and loudness.</param>
+    /// <param name="rate">Samples a second.</param>
+    /// <param name="sound">The sound, changed in place.</param>
     private static void Slap(AnnouncerStyle style, int rate, float[] sound)
     {
         var line = new float[(int)(style.SlapMilliseconds * rate / 1000)];
@@ -373,7 +418,10 @@ internal static class AnnouncerSynthesizer
         }
     }
 
-    // A small Schroeder reverberator: four repeating delays side by side, then two that smear the repeats together.
+    /// <summary>A small Schroeder reverberator: four repeating delays side by side, then two that smear the repeats together.</summary>
+    /// <param name="style">The style, for the echo's length and loudness.</param>
+    /// <param name="rate">Samples a second.</param>
+    /// <param name="sound">The sound, changed in place.</param>
     private static void Echo(AnnouncerStyle style, int rate, float[] sound)
     {
         var wet = new float[sound.Length];

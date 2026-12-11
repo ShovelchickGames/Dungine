@@ -1,5 +1,5 @@
 // 261207_code
-// 261207_documentation
+// 261211_documentation
 
 namespace Dungine.Audio;
 
@@ -43,7 +43,7 @@ internal sealed record AnnouncerStyle(float Breath, float Jitter, float Drive, f
     float Rasp = 0, float SpeakerHertz = 0, float SlapMilliseconds = 0, float SlapMix = 0);
 
 /// <summary>
-/// AppData/Game/Announcer.json: the one announcer voice and everything it can say, written out sound by sound so that
+/// <c>AppData/Game/Audio/Voice/CheatCode.json</c>: the one announcer voice and everything it can say, written out sound by sound so that
 /// each line can be tuned by ear, and the styles it can say them in.
 /// </summary>
 /// <param name="SampleRate">Samples a second.</param>

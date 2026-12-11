@@ -1,5 +1,5 @@
-// 261208_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using static Dungine.Audio.SynthesisMath;
 
@@ -185,10 +185,7 @@ internal static class FormantSynthesizer
     {
         Span<SpeechUnit> units = Room(text.Length, stackalloc SpeechUnit[LetterToSound.MostUnits(StackLimit)]);
         units = units[..LetterToSound.Translate(text, units, lexicon)];
-        int total = 0;
-        for (int i = 0; i < units.Length; i++)
-            total += SamplesFor(units, i, voice, sampleRate);
-        return total;
+        return TotalSamples(units, voice, sampleRate);
     }
 
     /// <summary>Makes the speech of a text as 16-bit samples of one channel.</summary>
@@ -205,9 +202,7 @@ internal static class FormantSynthesizer
     {
         Span<SpeechUnit> units = Room(text.Length, stackalloc SpeechUnit[LetterToSound.MostUnits(StackLimit)]);
         units = units[..LetterToSound.Translate(text, units, lexicon)];
-        int needed = 0;
-        for (int i = 0; i < units.Length; i++)
-            needed += SamplesFor(units, i, voice, sampleRate);
+        int needed = TotalSamples(units, voice, sampleRate);
         if (destination.Length < needed)
             throw new ArgumentException($"The speech needs {needed} samples but the buffer holds {destination.Length}.", nameof(destination));
 
@@ -294,6 +289,19 @@ internal static class FormantSynthesizer
     /// <returns>Room for the units of the text.</returns>
     private static Span<SpeechUnit> Room(int length, Span<SpeechUnit> stack) =>
         length <= StackLimit ? stack : new SpeechUnit[LetterToSound.MostUnits(length)];
+
+    /// <summary>How many samples all the units of a line take together.</summary>
+    /// <param name="units">All the units of the line.</param>
+    /// <param name="voice">The voice that says them.</param>
+    /// <param name="sampleRate">Samples a second.</param>
+    /// <returns>The line's length in samples.</returns>
+    private static int TotalSamples(ReadOnlySpan<SpeechUnit> units, VoiceProfile voice, int sampleRate)
+    {
+        int total = 0;
+        for (int i = 0; i < units.Length; i++)
+            total += SamplesFor(units, i, voice, sampleRate);
+        return total;
+    }
 
     /// <summary>How many samples a unit takes.</summary>
     /// <param name="units">All the units of the line.</param>

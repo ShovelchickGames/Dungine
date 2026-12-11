@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 
@@ -12,8 +12,8 @@ internal readonly record struct PronouncedSound(Phoneme Phoneme, SpeechStress St
 
 /// <summary>
 /// A pronunciation dictionary: words whose sounds and stress are given by hand, because spelling rules get them wrong
-/// or cannot tell which syllable is stressed. The words are in <c>AppData/Game/Pronunciations.json</c>; a word that is
-/// not in it is spoken by <see cref="LetterToSound"/>'s rules.
+/// or cannot tell which syllable is stressed. The words are in the files that <see cref="PronunciationSettings.Load"/>
+/// reads; a word that is not in them is spoken by <see cref="LetterToSound"/>'s rules.
 /// </summary>
 /// <remarks>
 /// A pronunciation is the sounds' names (see <see cref="Phoneme"/>) separated by spaces. A vowel may end with a digit
@@ -22,9 +22,6 @@ internal readonly record struct PronouncedSound(Phoneme Phoneme, SpeechStress St
 /// </remarks>
 internal sealed class Lexicon
 {
-    /// <summary>A dictionary with no words, so every word follows the spelling rules.</summary>
-    public static Lexicon Empty { get; } = new([]);
-
     private readonly Dictionary<string, PronouncedSound[]> _words;
     private readonly Dictionary<string, PronouncedSound[]>.AlternateLookup<ReadOnlySpan<char>> _lookup;
 

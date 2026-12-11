@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261205_documentation
 
 using Dungine.Audio;
@@ -16,7 +16,7 @@ namespace Dungine.Scenes;
 internal sealed partial class GameBoardScene
 {
     private readonly VoiceSettings _voices;
-    private readonly BabbleVoicePlayer _voicePlayer;
+    private readonly VoiceLinePlayer _voicePlayer;
 
     /// <summary>The line being said, and the seconds it still has to show.</summary>
     private (Side Side, TipText Words, float Remaining)? _speech;

@@ -1,5 +1,5 @@
 // 261208_code
-// 261208_documentation
+// 261211_documentation
 
 using Dungine.Data;
 
@@ -113,7 +113,7 @@ internal sealed record VoiceProfile(
 /// One voice file: <c>Dudeburg-Voice.json</c>, <c>CharacterVoice.json</c> or <c>MobVoice.json</c> in <c>AppData/Audio/Voice</c>.
 /// <see cref="Load"/> reads all three and joins their voices.
 /// </summary>
-/// <param name="SampleRate">How many samples a second the babble is made at. 22050 is plenty for speech and keeps the buffers small.</param>
+/// <param name="SampleRate">How many samples a second the speech is made at, babble or formant. 22050 is plenty for speech and keeps the buffers small.</param>
 /// <param name="Volume">The overall volume of all voices, from 0 to 1.</param>
 /// <param name="CaptionLingerSeconds">How long a spoken line stays on the board after its sound ends.</param>
 /// <param name="Voices">The voice profiles by name. A character names one in its <c>voice</c> setting.</param>

@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261205_documentation
 
 using static Dungine.Audio.SynthesisMath;
@@ -191,5 +191,4 @@ internal static class BabbleSynthesizer
             _ => (250 + lower * 37 % 550, 1000 + lower * 53 % 1500, true),
         };
     }
-
 }

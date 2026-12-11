@@ -176,7 +176,7 @@ internal sealed record StudioLogoWordmark(
     int Image, string Font, string From, string To, float Size, float X, float Y,
     Color InkColor, Color ToColor, float StartSeconds, float TransitionSeconds, float HoldSeconds);
 
-/// <summary>The announcer's lines said when a mode is switched on from a hotspot, by their names in <c>Game/Announcer.json</c>.</summary>
+/// <summary>The announcer's lines said when a mode is switched on from a hotspot, by their names in <c>Game/Audio/Voice/CheatCode.json</c>.</summary>
 /// <param name="Debug">Said when debug mode is switched on.</param>
 /// <param name="Design">Said when design mode is switched on.</param>
 internal sealed record StudioLogoAnnouncements(string Debug, string Design);

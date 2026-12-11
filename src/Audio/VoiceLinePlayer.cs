@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework.Audio;
@@ -7,12 +7,13 @@ using Microsoft.Xna.Framework.Audio;
 namespace Dungine.Audio;
 
 /// <summary>
-/// Plays a line of speech, babble or formant speech by the voice (see <see cref="VoiceSynthesizer"/>), through one streaming sound. A new line cuts off the old one, so
-/// a speaker never talks over themselves. Its one buffer only grows, so after the longest line has been said once, saying
-/// more allocates nothing; the work is done when a line starts, never every frame.
+/// Plays a line of speech, babble or formant speech as the voice chooses (see <see cref="VoiceSynthesizer"/>), through
+/// one streaming sound. A new line cuts off the old one, so a speaker never talks over themselves. Its one buffer only
+/// grows, so after the longest line has been said once, saying more allocates nothing; the work is done when a line
+/// starts, never every frame.
 /// </summary>
 /// <remarks>If the computer has no audio device the player stays quiet, as the rest of the game's sounds do.</remarks>
-internal sealed class BabbleVoicePlayer : IDisposable
+internal sealed class VoiceLinePlayer : IDisposable
 {
     private readonly int _sampleRate;
     private readonly float _volume;
@@ -23,7 +24,7 @@ internal sealed class BabbleVoicePlayer : IDisposable
     /// <summary>Opens the sound.</summary>
     /// <param name="settings">The sample rate and overall volume.</param>
     /// <param name="lexicon">The pronunciation dictionary for formant voices, or null for the spelling rules alone.</param>
-    public BabbleVoicePlayer(VoiceSettings settings, Lexicon? lexicon = null)
+    public VoiceLinePlayer(VoiceSettings settings, Lexicon? lexicon = null)
     {
         _lexicon = lexicon;
         _sampleRate = settings.SampleRate;

@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Audio;
 using Dungine.Data;
@@ -139,5 +139,48 @@ public class BabbleSynthesizerTests
         }
 
         Assert.Throws<InvalidDataException>(() => voices.Find("Nobody", "the voice files"));
+    }
+
+    /// <summary>
+    /// The voice files are joined into one set: the shared settings must match the first file's, and a voice may be in
+    /// only one file.
+    /// </summary>
+    [Theory]
+    [InlineData(0.5f, "Plain", "Other", null)]
+    [InlineData(0.4f, "Plain", "Other", "must match")]
+    [InlineData(0.5f, "Plain", "Plain", "already in another voice file")]
+    public void VoiceFilesAreJoinedOnlyWhenTheyAgree(float otherVolume, string firstVoice, string otherVoice, string? problem)
+    {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            string VoiceFile(float volume, string name) =>
+                $$"""{ "sampleRate": 22050, "volume": {{volume.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, "captionLingerSeconds": 1, "voices": { "{{name}}": { "basePitchHertz": 200, "pitchVariance": 0.1, "waveform": "Sine", "syllableSeconds": 0.05, "wordGapSeconds": 0.05, "sentenceGapSeconds": 0.1, "vowelStrength": 0.5, "noiseFraction": 0.05, "glide": 0.1, "volume": 1 } } }""";
+            string[] contents = [VoiceFile(0.5f, firstVoice), VoiceFile(otherVolume, otherVoice), VoiceFile(otherVolume, otherVoice + "Too")];
+            for (int i = 0; i < VoiceSettings.Files.Length; i++)
+            {
+                string path = Path.Combine(root, VoiceSettings.Files[i]);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, contents[i]);
+            }
+
+            using var data = new GameData(root);
+            if (problem is null)
+            {
+                VoiceSettings joined = VoiceSettings.Load(data);
+                Assert.Equal(0.5f, joined.Volume);
+                Assert.Equal(3, joined.Voices.Count);
+            }
+            else
+            {
+                InvalidDataException error = Assert.Throws<InvalidDataException>(() => VoiceSettings.Load(data));
+                Assert.Contains(problem, error.Message);
+                Assert.Contains(VoiceSettings.Files[1], error.Message);
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 }
