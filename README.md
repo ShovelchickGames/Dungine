@@ -2,7 +2,7 @@
 
   <h1>Dungine</h1>
 
-  <h4>Dungine v0.3.1</h4>
+  <h4>Dungine v0.3.2</h4>
 
 </div>
 
@@ -25,7 +25,7 @@ Dungine is a game from Shovelchick Games, grown from *The Vampire and his Dog*, 
 
 ## Status
 
-Dungine 0.3.1 (version 0.3.1.0) opened on 2026-12-08, after 0.3.0 closed that day, and closed on 2026-12-11; the iteration before it closed as 0.2.3.0 on 2026-12-07. The game does not have its own story or characters yet: it runs on *TheLight*'s engine and content, plus the first game style, a dungeon crawler, with the tools to make its floors.
+Dungine 0.3.2 (version 0.3.2.0) opened on 2026-12-11, after 0.3.1 closed that day; 0.3.1 opened on 2026-12-08, and the iteration before it closed as 0.2.3.0 on 2026-12-07. The game does not have its own story or characters yet: it runs on *TheLight*'s engine and content, plus the first game style, a dungeon crawler, with the tools to make its floors.
 
 What is new in this game:
 
@@ -36,7 +36,7 @@ What is new in this game:
 
 What it carries from *TheLight*:
 
-- **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which shows "Dungine v0.3.1" centred in the standard UI font, with the menu buttons below it in the same font.
+- **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which shows "Dungine v0.3.2" centred in the standard UI font, with the menu buttons below it in the same font.
 - **The card game:** Magic-style combat, the twelve keywords, the card sets in `src/AppData/Set/` and Shards. During a match, Esc and Close ask whether to forfeit. A match starts from a combat square in the dungeon.
 - **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `src/AppData/Game/Voices.json`, and a hand-tuned arena announcer, which calls out debug and design modes, in `src/AppData/Game/Announcer.json`.
 - **TheLight's town**, as a placeholder: the Dudeburg story leads to it. Whether this game keeps it is open.
@@ -66,7 +66,7 @@ On 2026-12-11 the build had no warnings and all 423 tests passed (on macOS arm64
 ## Documentation
 
 - [Manual](docs/man/README.md)
-- [Changelog](docs/CHANGELOG.md) and release notes for [0.3.1](docs/rn/rn0.3.1.md), [0.3.0](docs/rn/rn0.3.0.md) and [0.2](docs/rn/rn0.2.md)
+- [Changelog](docs/CHANGELOG.md) and release notes for [0.3.2](docs/rn/rn0.3.2.md), [0.3.1](docs/rn/rn0.3.1.md), [0.3.0](docs/rn/rn0.3.0.md) and [0.2](docs/rn/rn0.2.md)
 - [Roadmap](docs/ROADMAP.md), [Known issues](docs/KNOWN-ISSUES.md), [FAQ](docs/FAQ.md) and [Troubleshooting](docs/TROUBLESHOOTING.md)
 - [Making-of](docs/making-of/README.md)
 - [Notices](docs/NOTICES.md) and the [Apache 2.0 license](LICENSE)

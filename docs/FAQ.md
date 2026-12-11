@@ -5,7 +5,7 @@
 
 ## What is Dungine?
 
-A game from Shovelchick Games, grown from *The Vampire and his Dog*, game 8 in its series, and built on the engine and content of *TheLight* 0.1.0.0. Its first iteration closed at version 0.2.3.0, Dungine 0.3.0 closed on 2026-12-08, and 0.3.1 opened that day. See the [README](../README.md).
+A game from Shovelchick Games, grown from *The Vampire and his Dog*, game 8 in its series, and built on the engine and content of *TheLight* 0.1.0.0. Its first iteration closed at version 0.2.3.0, Dungine 0.3.0 closed on 2026-12-08, 0.3.1 closed on 2026-12-11, and 0.3.2 opened that day. See the [README](../README.md).
 
 ## What is the story?
 

@@ -24,7 +24,7 @@ public class TitleMenuTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         TitleSettings title = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
 
-        Assert.Equal("Dungine v0.3.1", title.Title);
+        Assert.Equal("Dungine v0.3.2", title.Title);
         Assert.Equal("Game/Fonts/UiFont.json", title.TitleFont);
         Assert.InRange(title.TitleHeightFraction, 0.05f, 0.3f);
         Assert.InRange(title.MaxTitleWidthFraction, 0.5f, 1f);

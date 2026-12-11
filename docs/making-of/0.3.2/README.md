@@ -1,0 +1,24 @@
+<!-- 261211_code -->
+<!-- 261211_documentation -->
+
+# The Making of Dungine 0.3.2
+
+A running, human-readable story of how the game gets built: what we decided, what we tried, what broke, and why things look the way they do. It is not a changelog (see [CHANGELOG](../../CHANGELOG.md) for releases) and not a raw commit log. Think of it as a developer diary you could hand to a curious player.
+
+Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-11 ([chapter 001](001-opening-0-3-2.md)).
+
+## How to write a chapter
+
+- One numbered, dated chapter for each meaningful step. Numbers are never reused or renumbered.
+- Start from [`_TEMPLATE.md`](_TEMPLATE.md), and be honest about what was verified and what was not.
+- Put images or attachments in `assets/<chapter>/`, such as `assets/001-opening-0-3-2/`.
+- Add the chapter to the table below.
+- Changes made with another AI tool are the owner's; record them in a chapter credited to that tool.
+
+## Chapters
+
+Numbering starts at 001 for each version. The next free number is 002.
+
+| # | Date | Chapter | Summary |
+| --- | --- | --- | --- |
+| 001 | 2026-12-11 | [Opening 0.3.2](001-opening-0-3-2.md) | The version, title screen and title bar become 0.3.2. |
