@@ -218,8 +218,10 @@ internal sealed class MapEditorTutorial
             look.PrimaryTextColor);
         DrawButton(sprites, rounded, font, layout.Skip, text.Skip, pointer, look.ButtonColor, look.ButtonHoverColor, look.ButtonTextColor);
         float keysSize = smallSize * 0.9f;
-        font.DrawMiddle(sprites, text.Keys, new Vector2(layout.Panel.Center.X - 20, layout.Next.Center.Y), keysSize, look.DimTextColor,
-            Math.Max(1, layout.Back.X - layout.Skip.Right - 20));
+        int keysLeft = layout.Skip.Right + 10;
+        int keysRight = (_page > 0 ? layout.Back.X : layout.Next.X) - 10;
+        font.DrawMiddle(sprites, text.Keys, new Vector2((keysLeft + keysRight) / 2f, layout.Next.Center.Y), keysSize, look.DimTextColor,
+            Math.Max(1, keysRight - keysLeft));
     }
 
     private static void DrawDim(SpriteBatch sprites, MapEditorArt art, Rectangle window, Rectangle? lit, TutorialLook look)
@@ -376,7 +378,8 @@ internal sealed class MapEditorTutorial
         foreach ((int x, int y, int x2, int y2) in state.Links)
             DrawLink(sprites, art, Cell(x, y).Center.ToVector2(), Cell(x2, y2).Center.ToVector2(), look.LinkColor);
 
-        DrawPointer(sprites, rounded, grid, cell, state, look);
+        if (state.ShowsPointer)
+            DrawPointer(sprites, rounded, grid, cell, state, look);
         float chipSize = textSize * 0.8f;
         if (state.Tool.Length > 0)
         {

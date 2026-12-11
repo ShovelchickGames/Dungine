@@ -59,3 +59,4 @@ Numbering starts at 001 for each version. The next free number is 034.
 | 036 | 2026-12-11 | [Walls, doors, bigger tools and undo for the map editor](036-map-editor-walls-tools-undo.md) | A walls tab, rectangle, fill and pick tools, and undo and redo. |
 | 037 | 2026-12-11 | [An inspector for the map editor's objects](037-map-editor-inspector.md) | The right column lists a square's objects and edits them from the registry. |
 | 038 | 2026-12-11 | [Floor tabs for the map editor](038-map-editor-floor-tabs.md) | A numbered tab for each floor under the floor bar. |
+| 039 | 2026-12-11 | [A first-launch offer and a wizard tutorial for the map editor](039-map-editor-tutorial.md) | The first time the editor opens it offers a 24-page animated tutorial, which a HELP button brings back. |

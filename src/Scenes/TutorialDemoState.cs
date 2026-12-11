@@ -47,6 +47,9 @@ internal sealed class TutorialDemoState
     /// <summary>The tool shown.</summary>
     public string Tool { get; private set; } = "";
 
+    /// <summary>Whether the animation has a pointer at all: one with no <c>move</c> step shows none.</summary>
+    public bool ShowsPointer { get; private set; }
+
     /// <summary>Where the pointer is, in cells (a fraction is a place inside a cell).</summary>
     public Vector2 Pointer { get; private set; }
 
@@ -70,6 +73,7 @@ internal sealed class TutorialDemoState
         }
 
         state.Pointer = PointerAt(moves, moment);
+        state.ShowsPointer = moves.Count > 0;
         return state;
     }
 

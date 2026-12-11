@@ -3,7 +3,7 @@
     "panelWidth": 780,
     "panelHeight": 660,
     "dimColor": "#000000",
-    "dimOpacity": 0.62,
+    "dimOpacity": 0.7,
     "spotlightColor": "#FF9500",
     "panelColor": "#2A211C",
     "borderColor": "#8C7A5B",
@@ -984,7 +984,7 @@
           {
             "at": 2.5,
             "do": "label",
-            "text": "ZOOMED IN: A RED BOX SHOWS WHAT YOU SEE"
+            "text": "ZOOMED IN: A BOX SHOWS WHAT YOU SEE"
           },
           {
             "at": 4.5,
@@ -4208,7 +4208,7 @@
       "id": "entrance",
       "title": "ENTRANCE, EXIT AND STAIRS",
       "body": [
-        "Every floor has one entrance, drawn as a green IN tile: where the party starts, and which way it faces. Select it and its options appear: whether the party may walk back out through it, and whether an EXIT sign hangs over it, lit and swinging.",
+        "Every floor has one entrance, drawn as a green IN tile: where the party starts. The OBJECTS tab has the IN icon. With the entrance square selected and the IN icon clicked, its options appear: whether the party may walk back out through it, and whether an EXIT sign hangs over it, lit and swinging.",
         "An exit square, drawn OUT, returns the party to town. Stairs down and up join the floors: down takes the party to the next floor, up to the floor above, and the up stairs of the top floor lead back to town."
       ],
       "tip": "You find the entrance, the exit and the stairs on the OBJECTS tab, or the stairs on the FLOOR tab.",
@@ -4357,7 +4357,7 @@
           {
             "at": 0.5,
             "do": "label",
-            "text": "IN IS WHERE THE PARTY STARTS, FACING A WAY"
+            "text": "IN IS WHERE THE PARTY STARTS"
           },
           {
             "at": 3.0,
@@ -4537,7 +4537,7 @@
       "title": "SAVING AND LEAVING",
       "body": [
         "Nothing is written until you save. SAVE is grey while nothing has changed, and otherwise light green: click it and it asks, then writes every changed floor. The line above the buttons says where it went: TO SOURCE (into the game's source files), TO THIS GAME ONLY, or SAVES STAY IN THIS GAME for a copy of the game with no source.",
-        "CLOSE leaves the editor and returns to the dungeon. If any floor has unsaved changes it asks whether to save, discard or cancel. Esc backs out of one thing at a time, and when nothing is left to back out of, it offers to close."
+        "CLOSE leaves the editor and returns to the dungeon. If any floor has unsaved changes it asks whether to save, discard or cancel. Esc backs out of one thing at a time, and when nothing is left to back out of, it closes the editor (asking first if floors are unsaved)."
       ],
       "tip": "Floors are plain text files, so they work well with version control. Save often.",
       "spotlight": "saveButton",
