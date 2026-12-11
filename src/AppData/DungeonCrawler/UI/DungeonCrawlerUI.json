@@ -62,7 +62,29 @@
   "showMap": false,
   "map": {
     "x": 1056, "y": 24, "width": 200, "height": 200, "padding": 10,
-    "floorColor": "#5A4B3D", "wallColor": "#33302A", "doorColor": "#C9772E", "oneWayColor": "#4FA3D9", "partyColor": "#C9A24B", "facingColor": "#F0EADB"
+    "floorColor": "#5A4B3D", "wallColor": "#33302A", "doorColor": "#C9772E", "oneWayColor": "#4FA3D9", "partyColor": "#C9A24B", "facingColor": "#F0EADB", "opacity": 0.6
+  },
+  "overlays": {
+    "showMessages": false,
+    "buttons": {
+      "x": 24, "y": 24, "size": 80, "gap": 16,
+      "color": "#2A211C", "activeColor": "#5A4B3D", "iconColor": "#F0EADB", "hoverColor": "#C9A24B"
+    },
+    "messages": {
+      "x": 144, "y": 24, "width": 440, "textSize": 22, "lines": 4, "opacity": 0.6,
+      "textColor": "#F0EADB", "dimTextColor": "#A89C86"
+    },
+    "text": {
+      "bump": "Cold stone blocks the way.",
+      "locked": "The door is locked. It needs a key.",
+      "keyTaken": "The party picks up a silver key.",
+      "ascend": "The party climbs the stair up to {0}.",
+      "sealedDown": "The stair down ends in a collapse.",
+      "won": "Victory over {mob}.",
+      "lost": "The party falls back from {mob}.",
+      "mapButton": "Map",
+      "messagesButton": "Messages"
+    }
   },
   "movement": {
     "mode": "step",

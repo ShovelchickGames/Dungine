@@ -276,12 +276,13 @@ internal sealed record PlaceholderSettings(
 /// <param name="View">The first-person view.</param>
 /// <param name="ShowMap">Whether the top-down map of the level is drawn; it is kept for later and is off for now.</param>
 /// <param name="Map">The top-down map of the level.</param>
+/// <param name="Overlays">The map and message overlays on the view and the buttons in the left column that toggle them.</param>
 /// <param name="Keys">The keys and gamepad buttons that move the party.</param>
 /// <param name="Movement">How the party's steps and turns are shown (<c>movement</c>); left out, they happen at once.</param>
 internal sealed record DungeonSettings(
     string Floor, BlankFloorSettings BlankFloor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
     Color PanelColor, Color PanelBorderColor, DungeonViewSettings View,
-    bool ShowMap, DungeonMapSettings Map, DungeonKeys Keys, string EntranceQuestion, DungeonCombatSettings Combat,
+    bool ShowMap, DungeonMapSettings Map, DungeonOverlaySettings Overlays, DungeonKeys Keys, string EntranceQuestion, DungeonCombatSettings Combat,
     DungeonMovementSettings? Movement = null)
 {
     /// <summary>How the party's moves are shown: the file's <c>movement</c>, or instant steps where it has none.</summary>
@@ -467,9 +468,10 @@ internal sealed record DungeonExitSignSettings(
 /// <param name="OneWayColor">A one-way door between cells.</param>
 /// <param name="PartyColor">The cell the party stands in.</param>
 /// <param name="FacingColor">The mark on the side of the party's cell that it faces.</param>
+/// <param name="Opacity">How solid the map is over the view, from 0 (invisible) to 1.</param>
 internal sealed record DungeonMapSettings(
     int X, int Y, int Width, int Height, int Padding, Color FloorColor, Color WallColor, Color DoorColor, Color OneWayColor,
-    Color PartyColor, Color FacingColor)
+    Color PartyColor, Color FacingColor, float Opacity = 1)
 {
     /// <summary>The area's bounds.</summary>
     public Rectangle Bounds => new(X, Y, Width, Height);
@@ -2081,3 +2083,50 @@ internal sealed record FrameIcon(float X, float Y, float Size);
 internal sealed record FrameCompact(
     float[] Cuts, float TypeExtra, float RulesExtra, FrameLine Name, float NameLineHeight, int NameLines, int NameFirstLineCharacters, float CostSize, float CostRadius, float CostMargin, FrameLine Type,
     float TypeBarTop, float TypeBarBottom, FrameRules Rules, int RulesLines, FrameLine Stats, float CostCoverOffset);
+
+/// <summary>The overlays the left column's buttons switch on and off over the first-person view.</summary>
+/// <param name="ShowMessages">Whether the messages show when the screen opens; the map's is <c>showMap</c>.</param>
+/// <param name="Buttons">The buttons in the left column.</param>
+/// <param name="Messages">The messages in the view's upper-left corner.</param>
+/// <param name="Text">The words the messages are made of.</param>
+internal sealed record DungeonOverlaySettings(bool ShowMessages, DungeonOverlayButtons Buttons, DungeonMessageSettings Messages, DungeonText Text);
+
+/// <summary>The square buttons that stack down the left column: the map, then the messages.</summary>
+/// <param name="X">The left edge of the buttons, in design pixels.</param>
+/// <param name="Y">The top edge of the first button.</param>
+/// <param name="Size">The width and height of a button.</param>
+/// <param name="Gap">The space between buttons.</param>
+/// <param name="Color">The fill of a button that is off.</param>
+/// <param name="ActiveColor">The fill of a button that is on.</param>
+/// <param name="IconColor">The picture on a button.</param>
+/// <param name="HoverColor">The outline of the button under the pointer.</param>
+internal sealed record DungeonOverlayButtons(int X, int Y, int Size, int Gap, Color Color, Color ActiveColor, Color IconColor, Color HoverColor)
+{
+    /// <summary>The area of a button, counting from the top.</summary>
+    /// <param name="index">The button's place, 0 for the first.</param>
+    public Rectangle AreaOf(int index) => new(X, Y + index * (Size + Gap), Size, Size);
+}
+
+/// <summary>The floor's name and the latest messages in the view's upper-left corner.</summary>
+/// <param name="X">The left edge, in design pixels.</param>
+/// <param name="Y">The top edge.</param>
+/// <param name="Width">The width.</param>
+/// <param name="TextSize">The size of the words.</param>
+/// <param name="Lines">How many messages show, the newest at the bottom.</param>
+/// <param name="Opacity">How solid the panel and words are over the view, from 0 to 1.</param>
+/// <param name="TextColor">The newest message.</param>
+/// <param name="DimTextColor">The floor's name and the older messages.</param>
+internal sealed record DungeonMessageSettings(int X, int Y, int Width, int TextSize, int Lines, float Opacity, Color TextColor, Color DimTextColor);
+
+/// <summary>The words the dungeon says as the party moves.</summary>
+/// <param name="Bump">A wall is in the way.</param>
+/// <param name="Locked">A locked door is in the way.</param>
+/// <param name="KeyTaken">The party picks up a key.</param>
+/// <param name="Ascend">The party climbs to a floor; {0} is its name.</param>
+/// <param name="SealedDown">A stair down that goes nowhere.</param>
+/// <param name="Won">A fight is won; {mob} is the opponent.</param>
+/// <param name="Lost">A fight is lost; {mob} is the opponent.</param>
+/// <param name="MapButton">The name of the map button.</param>
+/// <param name="MessagesButton">The name of the messages button.</param>
+internal sealed record DungeonText(
+    string Bump, string Locked, string KeyTaken, string Ascend, string SealedDown, string Won, string Lost, string MapButton, string MessagesButton);
