@@ -56,7 +56,6 @@ Left as they are by the owner for now: in the editor, long legend labels are dra
 
 ## Repository and tests
 
-- The README still shows *The Vampire and his Dog*'s two logos.
 - One card-match test failed once on 2026-12-08 and passed on later runs ([chapter 032](making-of/0.3.0/032-components-glow-and-the-entrance-sign.md)).
 
 ## Deferred

@@ -1,8 +1,5 @@
 <div align="center">
 
-  <img src=".github/repo/logo/TheVampire.png" alt="TheVampire">
-  <img src=".github/repo/logo/HisDog.png" alt="HisDog">
-
   <h1>Dungine</h1>
 
   <h4>Dungine v0.3.1</h4>
