@@ -179,8 +179,7 @@ internal sealed class DungeonFloor
         if (DetailsAt(face)?.Opens is { Length: > 0 } own)
             return own == DoorDetails.Inward ? DoorSwing.Toward : DoorSwing.Away;
 
-        (int x, int y) = new DungeonPosition(face.X, face.Y, face.Side).Relative(1, 0);
-        var far = new DungeonEdgeMark(x, y, (Facing)(((int)face.Side + 2) % 4));
+        DungeonEdgeMark far = face.FaceBeyond();
         return DetailsAt(far)?.Opens is { Length: > 0 } other && other == DoorDetails.Outward ? DoorSwing.Toward : DoorSwing.Away;
     }
 
@@ -340,9 +339,10 @@ internal sealed class DungeonFloor
         {
             foreach (char letter in sides)
             {
-                (float dx, float dy) = letter switch { 'N' => (0f, -1f), 'E' => (1f, 0f), 'S' => (0f, 1f), _ => (-1f, 0f) };
+                Facing side = FloorOptions.SideOf(letter)!.Value;
+                (int dx, int dy) = Facings.Step(side);
                 float torchX = cellX + 0.5f + dx * TorchOffset, torchY = cellY + 0.5f + dy * TorchOffset;
-                AddLight(torchX, torchY, TorchSeed(cellX, cellY, FloorOptions.SideOf(letter)!.Value, 0));
+                AddLight(torchX, torchY, TorchSeed(cellX, cellY, side, 0));
             }
         }
 
@@ -437,7 +437,7 @@ internal sealed class DungeonFloor
     /// <returns><see langword="true"/> if it does.</returns>
     private bool LightPasses(int x, int y, Facing side)
     {
-        (int dx, int dy) = side switch { Facing.North => (0, -1), Facing.East => (1, 0), Facing.South => (0, 1), _ => (-1, 0) };
+        (int dx, int dy) = Facings.Step(side);
         return EdgeToward(x, y, side) == DungeonEdge.Open && InFloor(x + dx, y + dy) && CellAt(x + dx, y + dy) != DungeonCell.Rock;
     }
 

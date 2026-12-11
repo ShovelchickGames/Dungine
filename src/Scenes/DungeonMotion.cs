@@ -17,6 +17,12 @@ internal sealed class DungeonMotion
     private readonly int _ahead, _right, _framesPerSecond;
     private float _elapsed;
 
+    /// <summary>Starts a motion; <see cref="For"/> makes one only for a clean step or turn.</summary>
+    /// <param name="from">Where the party was.</param>
+    /// <param name="to">Where the party is now.</param>
+    /// <param name="move">The move it made.</param>
+    /// <param name="duration">How long the motion takes, in seconds.</param>
+    /// <param name="framesPerSecond">How many times a second the view changes along the way; 0 for every frame.</param>
     private DungeonMotion(DungeonPosition from, DungeonPosition to, DungeonMove move, float duration, int framesPerSecond)
     {
         _framesPerSecond = framesPerSecond;
@@ -81,7 +87,7 @@ internal sealed class DungeonMotion
         if (move is DungeonMove.TurnLeft or DungeonMove.TurnRight)
         {
             int quarter = move == DungeonMove.TurnRight ? 1 : 3;
-            bool turned = after.X == before.X && after.Y == before.Y && after.Facing == (Facing)(((int)before.Facing + quarter) % 4);
+            bool turned = after.X == before.X && after.Y == before.Y && after.Facing == Facings.Turned(before.Facing, quarter);
             return turned ? new DungeonMotion(before, after, move, settings.TurnSeconds, framesPerSecond) : null;
         }
 

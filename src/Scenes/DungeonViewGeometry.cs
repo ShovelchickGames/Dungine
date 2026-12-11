@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Rules;
 using Microsoft.Xna.Framework;
@@ -261,7 +261,7 @@ internal static class DungeonViewGeometry
 
         // Walls and doors stand on the edges between cells, far rows first. In a row the sides come first, the outer
         // ones before the inner, so the inner cover them; then the faces that look straight at the party.
-        Facing toLeft = Turned(position.Facing, 3), toRight = Turned(position.Facing, 1);
+        Facing toLeft = Facings.Turned(position.Facing, 3), toRight = Facings.Turned(position.Facing, 1);
         for (int ahead = depth; ahead >= 0; ahead--)
         {
             float back = ahead + near, front = ahead - 1 + near;
@@ -563,16 +563,33 @@ internal static class DungeonViewGeometry
         }
     }
 
-    private static Facing Turned(Facing facing, int quarters) => (Facing)(((int)facing + quarters) % 4);
-
+    /// <summary>Makes a face with four corners on the screen.</summary>
+    /// <param name="kind">What the face is.</param>
+    /// <param name="fog">How far the fog covers it, from 0 (clear) to 1.</param>
+    /// <param name="a">The first corner.</param>
+    /// <param name="b">The second corner.</param>
+    /// <param name="c">The third corner.</param>
+    /// <param name="d">The fourth corner.</param>
+    /// <param name="startU">Where across its texture the face starts.</param>
+    /// <param name="sign">The cell whose sign it shows, if any.</param>
+    /// <param name="heightCells">How many cells high it is.</param>
+    /// <param name="light">The torches' light on it.</param>
+    /// <param name="dark">Whether it is in a Darkness cell.</param>
+    /// <param name="torchSeed">The seed of the torch it shows, for its flicker.</param>
+    /// <returns>The face.</returns>
     private static DungeonFace Quad(DungeonFaceKind kind, float fog, Vector2 a, Vector2 b, Vector2 c, Vector2 d, float startU = 0,
         (int X, int Y)? sign = null, float heightCells = 1, float light = 0, bool dark = false, int torchSeed = 0) =>
         new(kind, [a, b, c, d], fog, startU, sign, heightCells, light, dark, TorchSeed: torchSeed);
 
-    // The light on the wall of a side of a cell, at the middle of that wall.
+    /// <summary>Tells the torches' light on the wall of a side of a cell, at the middle of that wall.</summary>
+    /// <param name="floor">The floor.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side.</param>
+    /// <returns>The light, from 0 (dark) to 1.</returns>
     private static float WallLight(DungeonFloor floor, int x, int y, Facing side)
     {
-        (float dx, float dy) = side switch { Facing.North => (0f, -1f), Facing.East => (1f, 0f), Facing.South => (0f, 1f), _ => (-1f, 0f) };
+        (int dx, int dy) = Facings.Step(side);
         // A hair inside the cell, so a wall is lit from the cell it faces, not from the one behind it.
         return floor.LightAt(x + 0.5f + dx * 0.49f, y + 0.5f + dy * 0.49f);
     }

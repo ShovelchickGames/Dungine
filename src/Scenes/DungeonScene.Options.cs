@@ -51,10 +51,14 @@ internal sealed partial class DungeonScene
         }
     }
 
-    // The window's parts, from its own area: the slider's row (words, track and stop names) and the Close button.
+    /// <summary>Finds the slider's row of the Options window: its words, track and stop names.</summary>
+    /// <param name="window">The window's area.</param>
+    /// <returns>The row's area.</returns>
     private static Rectangle SliderRow(Rectangle window) => new(window.X + window.Width / 10, window.Y + window.Height * 22 / 100, window.Width * 8 / 10, window.Height * 40 / 100);
 
-    // The track the knob runs along, from the first stop to the last.
+    /// <summary>Finds the track the knob runs along, from the first stop to the last.</summary>
+    /// <param name="window">The window's area.</param>
+    /// <returns>The track's ends across and its height down.</returns>
     private static (int Left, int Right, int Y) SliderTrack(Rectangle window)
     {
         Rectangle row = SliderRow(window);
@@ -62,20 +66,28 @@ internal sealed partial class DungeonScene
         return (row.X + inset, row.Right - inset, row.Y + row.Height * 55 / 100);
     }
 
+    /// <summary>Finds the Close button of the Options window.</summary>
+    /// <param name="window">The window's area.</param>
+    /// <returns>The button's area.</returns>
     private static Rectangle CloseButton(Rectangle window)
     {
         int width = window.Width * 3 / 10, height = window.Height / 6;
         return new Rectangle(window.Center.X - width / 2, window.Bottom - height - window.Height / 12, width, height);
     }
 
-    // The place of a stop along the track.
+    /// <summary>Finds the place of a stop along the track.</summary>
+    /// <param name="window">The window's area.</param>
+    /// <param name="stop">The stop, from 0 at the left.</param>
+    /// <returns>Its place across, in design pixels.</returns>
     private int StopX(Rectangle window, int stop)
     {
         (int left, int right, _) = SliderTrack(window);
         return left + (right - left) * stop / (_settings.Overlays.Options.Styles.Length - 1);
     }
 
-    // Takes the stop nearest to an x position in design pixels.
+    /// <summary>Takes the stop nearest to a place across the track.</summary>
+    /// <param name="window">The window's area.</param>
+    /// <param name="x">The place across, in design pixels.</param>
     private void ChooseStopAt(Rectangle window, int x)
     {
         DungeonStyle[] styles = _settings.Overlays.Options.Styles;
@@ -196,11 +208,13 @@ internal sealed partial class DungeonScene
         _font.DrawMiddle(_sprites, options.Close.ToUpperInvariant(), close.Center.ToVector2(), close.Height * 0.4f, buttons.IconColor, close.Width - 16);
     }
 
-    // A picture of three sliders: a line with a knob on it, three times.
+    /// <summary>Draws a picture of three sliders: a line with a knob on it, three times.</summary>
+    /// <param name="area">Where, in design pixels.</param>
+    /// <param name="color">The colour.</param>
     private void DrawSlidersPicture(Rectangle area, Color color)
     {
         int line = Math.Max(2, area.Height / 12);
-        float[] knobs = [0.7f, 0.3f, 0.55f];
+        ReadOnlySpan<float> knobs = [0.7f, 0.3f, 0.55f];
         for (int i = 0; i < 3; i++)
         {
             int y = area.Y + area.Height * (2 * i + 1) / 6;

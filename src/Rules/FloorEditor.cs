@@ -20,6 +20,17 @@ internal readonly record struct DungeonEdgeMark(int X, int Y, Facing Side)
         Facing.East => new DungeonEdgeMark(x + 1, y, Facing.West),
         _ => new DungeonEdgeMark(x, y, side),
     };
+
+    /// <summary>
+    /// For a mark that names a door's face (a side as seen from one cell, not named by <see cref="Of"/>), gives the face of
+    /// the same door seen from the cell beyond it.
+    /// </summary>
+    /// <returns>The face seen from the other side.</returns>
+    public DungeonEdgeMark FaceBeyond()
+    {
+        (int x, int y) = new DungeonPosition(X, Y, Side).Relative(1, 0);
+        return new DungeonEdgeMark(x, y, Facings.Turned(Side, 2));
+    }
 }
 
 /// <summary>What a designer has set on one cell, kept while the floor is edited.</summary>

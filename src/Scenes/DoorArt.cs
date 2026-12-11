@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -118,7 +118,10 @@ internal static class DoorArt
         return new FittedDoor(GameData.CreateMipped(device, size, size, pixels), bounds);
     }
 
-    // Whether a point is in the opening, grown (or, below zero, shrunk) by a margin.
+    /// <summary>Says whether a point is in the opening, grown (or, below zero, shrunk) by a margin.</summary>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="margin">The margin.</param>
+    /// <returns><see langword="true"/> if it is.</returns>
     private static bool Inside(Vector2 p, float margin)
     {
         float half = HalfWidth + margin;
@@ -131,7 +134,12 @@ internal static class DoorArt
         return x * x + y * y <= 1;
     }
 
-    // Dressed stone: blocks up the jambs and wedges round the arch, with dark joints and a lit inner edge.
+    /// <summary>Colours dressed stone: blocks up the jambs and wedges round the arch, with dark joints and a lit inner edge.</summary>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="column">The pixel's column, for the grain.</param>
+    /// <param name="row">The pixel's row, for the grain.</param>
+    /// <param name="stone">The stone's colour.</param>
+    /// <returns>The colour at the point.</returns>
     private static Vector3 Stone(Vector2 p, int column, int row, Vector3 stone)
     {
         float along = p.Y >= Spring
@@ -150,7 +158,11 @@ internal static class DoorArt
         return colour;
     }
 
-    // The two strap hinges from the left jamb, each narrowing to a point, their rivets, and the ring on its plate.
+    /// <summary>Colours the two strap hinges from the left jamb, each narrowing to a point, their rivets, and the ring on its plate.</summary>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="wood">The colour of the wood beneath.</param>
+    /// <param name="iron">The iron's colour.</param>
+    /// <returns>The colour at the point: the wood's where there is no iron.</returns>
     private static Vector3 Ironwork(Vector2 p, Vector3 wood, Vector3 iron)
     {
         const float hinge = 0.5f - HalfWidth, tip = 0.66f, half = 0.026f;
@@ -228,6 +240,10 @@ internal sealed class DoorPieces : IDisposable
     /// <summary>Where the leaves stand in the wall.</summary>
     public DoorLayout Layout { get; }
 
+    /// <summary>Keeps the pieces <see cref="Cut"/> made.</summary>
+    /// <param name="frame">The frame alone.</param>
+    /// <param name="leaves">The leaves, from the left as seen.</param>
+    /// <param name="layout">Where the leaves stand.</param>
     private DoorPieces(Texture2D frame, Texture2D[] leaves, DoorLayout layout)
     {
         Frame = frame;

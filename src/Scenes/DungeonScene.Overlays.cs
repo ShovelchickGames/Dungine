@@ -41,7 +41,10 @@ internal sealed partial class DungeonScene
             _messages.RemoveAt(0);
     }
 
-    // Tells whether a blocked step would have gone through if the party held every key.
+    /// <summary>Tells whether a blocked step would have gone through if the party held every key: whether a lock stopped it.</summary>
+    /// <param name="before">Where the party stood.</param>
+    /// <param name="move">The step it tried.</param>
+    /// <returns><see langword="true"/> if a key would have opened the way.</returns>
     private bool WouldOpenWithoutKey(DungeonPosition before, DungeonMove move)
     {
         HashSet<DungeonPoint> all = [.. _floor.KeyLinks.Select(link => link.Key)];
@@ -112,16 +115,23 @@ internal sealed partial class DungeonScene
             area.Height / 8f, buttons.IconColor, area.Width - 8);
     }
 
-    // A tiny map: a square of cells with a path of open ones.
+    /// <summary>The cells of the path the map button's picture shows, on a grid of four by four.</summary>
+    private static readonly (int X, int Y)[] MapPicturePath = [(0, 0), (1, 0), (1, 1), (1, 2), (2, 2), (3, 2), (3, 3)];
+
+    /// <summary>Draws a tiny map: a square of cells with a path of open ones.</summary>
+    /// <param name="area">Where, in design pixels.</param>
+    /// <param name="color">The colour.</param>
     private void DrawMapPicture(Rectangle area, Color color)
     {
         _rounded.Outline(_sprites, area, 3, 2, color);
         int cell = area.Width / 4;
-        foreach ((int x, int y) in new[] { (0, 0), (1, 0), (1, 1), (1, 2), (2, 2), (3, 2), (3, 3) })
+        foreach ((int x, int y) in MapPicturePath)
             _rounded.Fill(_sprites, new Rectangle(area.X + x * cell + 1, area.Y + y * cell + 1, cell - 2, cell - 2), 0, color);
     }
 
-    // A speech bubble with lines of words and a tail.
+    /// <summary>Draws a speech bubble with lines of words and a tail.</summary>
+    /// <param name="area">Where, in design pixels.</param>
+    /// <param name="color">The colour.</param>
     private void DrawSpeechPicture(Rectangle area, Color color)
     {
         var bubble = new Rectangle(area.X, area.Y, area.Width, area.Height * 3 / 4);

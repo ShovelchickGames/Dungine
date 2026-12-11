@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -82,6 +82,8 @@ internal sealed partial class DungeonScene : IScene
     private (int Floor, DungeonPosition From) _fightStart;
     // The combat squares won on each floor, which do not fight again while the party stays in the dungeon.
     private readonly Dictionary<int, HashSet<DungeonPoint>> _beaten = [];
+    // The keys the party holds on each floor, by the cells they lay on: a key is picked up by stepping onto its cell.
+    private readonly Dictionary<int, HashSet<DungeonPoint>> _keys = [];
 
     /// <summary>The width in pixels of the torch picture; it is twice as tall.</summary>
     private const int TorchPictureWidth = 96;
@@ -90,12 +92,18 @@ internal sealed partial class DungeonScene : IScene
     private const int FlickerRate = 60;
     private const int TorchFrameCount = 144;
 
-    // A wandering value between -1 and 1 that never quite repeats: a few waves of different speeds added.
+    /// <summary>Gives a wandering value between -1 and 1 that never quite repeats: a few waves of different speeds added.</summary>
+    /// <param name="t">The time, in seconds.</param>
+    /// <returns>The value.</returns>
     private static float Wander(double t) => (float)((Math.Sin(t * 2.1) + 0.7 * Math.Sin(t * 3.7 + 1.3)
         + 0.5 * Math.Sin(t * 6.3 + 2.9) + 0.3 * Math.Sin(t * 11.3 + 0.4) + 0.2 * Math.Sin(t * 19.1)) / 2.7);
 
-    // The picture of the flame of a torch at this moment: each torch starts at its own point in the cycle and runs a little
-    // faster or slower than the others, so no two flames move together.
+    /// <summary>
+    /// Gives the picture of the flame of a torch at this moment: each torch starts at its own point in the cycle and runs a
+    /// little faster or slower than the others, so no two flames move together.
+    /// </summary>
+    /// <param name="seed">The torch's seed, from <see cref="DungeonFloor.TorchSeed"/>.</param>
+    /// <returns>The frame of the flame.</returns>
     private Texture2D FlameOf(int seed)
     {
         // In the synchronized style every torch is the same torch.
@@ -106,8 +114,12 @@ internal sealed partial class DungeonScene : IScene
         return _torchFrames[((int)(_drawnTick * speed) + offset) % TorchFrameCount];
     }
 
-    // How bright one torch is at this moment, from its seed: a wandering flicker of its own, which lights the walls it
-    // reaches and its glow alike. It dips well below and rises above 1 so the wall light visibly gutters.
+    /// <summary>
+    /// Tells how bright one torch is at this moment, from its seed: a wandering flicker of its own, which lights the walls it
+    /// reaches and its glow alike. It dips well below and rises above 1 so the wall light visibly gutters.
+    /// </summary>
+    /// <param name="seed">The torch's seed, from <see cref="DungeonFloor.TorchSeed"/>.</param>
+    /// <returns>The brightness, at least 0.15.</returns>
     private float FlickerOf(int seed)
     {
         if (_style.SyncTorches)
@@ -117,8 +129,11 @@ internal sealed partial class DungeonScene : IScene
         return Math.Max(0.15f, 0.82f + 0.3f * (float)Wander(time * 1.7 * pace) + 0.12f * (float)Wander(time * 7.3 * pace + 5) + 0.06f * (float)Wander(time * 17.9 * pace));
     }
 
-    // Lights a colour with the torches' light: warm amber-orange firelight, brighter by how much light there is.
-    private Color Lit(Color color, float light)
+    /// <summary>Lights a colour with the torches' light: warm amber-orange firelight, brighter by how much light there is.</summary>
+    /// <param name="color">The colour in the dark.</param>
+    /// <param name="light">The light, from 0; above 1 is no warmer than 1.</param>
+    /// <returns>The lit colour, with the same alpha.</returns>
+    private static Color Lit(Color color, float light)
     {
         Vector3 warm = Vector3.Lerp(Vector3.One, new Vector3(2.1f, 1.25f, 0.55f), Math.Min(1, light));
         Vector3 lit = Vector3.Clamp(color.ToVector3() * warm, Vector3.Zero, Vector3.One);
@@ -285,8 +300,7 @@ internal sealed partial class DungeonScene : IScene
 
         _opening = null;
         _openDoors[(_floorNumber, done.Face)] = (done.Swing, done.Pieces);
-        (int x, int y) = new DungeonPosition(done.Face.X, done.Face.Y, done.Face.Side).Relative(1, 0);
-        var far = new DungeonEdgeMark(x, y, (Facing)(((int)done.Face.Side + 2) % 4));
+        DungeonEdgeMark far = done.Face.FaceBeyond();
         // Seen from the other side the same leaves swing the other way.
         _openDoors[(_floorNumber, far)] = (done.Swing == DoorSwing.Away ? DoorSwing.Toward : DoorSwing.Away, CutDoor(far));
         _doorPieceTextures.Clear();
@@ -350,6 +364,7 @@ internal sealed partial class DungeonScene : IScene
         return picture;
     }
 
+    /// <summary>Draws the writing of the floor's doors onto copies of their pictures, once for each door face that has writing.</summary>
     private void PrepareDoorWriting()
     {
         foreach (RenderTarget2D old in _letteredDoors.Values)
@@ -577,12 +592,12 @@ internal sealed partial class DungeonScene : IScene
                 _leaving = true;
             else
                 TakeStairs();
-            if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Key && TakenKeysOf(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y)))
+            if (_floor.CellAt(_position.X, _position.Y) == DungeonCell.Key && TakenKeys.Add(new DungeonPoint(_position.X, _position.Y)))
                 Say(_settings.Overlays.Text.KeyTaken);
             if (_floor.MessageAt(_position.X, _position.Y) is { Length: > 0 } message)
                 Say(message);
             if (!_leaving && _floor.CombatAt(_position.X, _position.Y) is { } combat
-                && !BeatenOn(_floorNumber).Contains(new DungeonPoint(_position.X, _position.Y)))
+                && !SquaresOn(_beaten, _floorNumber).Contains(new DungeonPoint(_position.X, _position.Y)))
                 StartFight(combat, floorBefore, before);
             // Arriving by a stair is not walking back onto the entrance.
             else if (_floorNumber == floorBefore && _floor.OffersExit(_position.X, _position.Y))
@@ -596,10 +611,14 @@ internal sealed partial class DungeonScene : IScene
         _queuedMove = null;
     }
 
-    private HashSet<DungeonPoint> BeatenOn(int floorNumber)
+    /// <summary>Gives the squares kept for one floor, such as the combats won or the keys taken there, making the set if it has none yet.</summary>
+    /// <param name="byFloor">The squares by floor number.</param>
+    /// <param name="floorNumber">The floor's number.</param>
+    /// <returns>The floor's squares, which the dictionary keeps.</returns>
+    private static HashSet<DungeonPoint> SquaresOn(Dictionary<int, HashSet<DungeonPoint>> byFloor, int floorNumber)
     {
-        if (!_beaten.TryGetValue(floorNumber, out HashSet<DungeonPoint>? squares))
-            _beaten[floorNumber] = squares = [];
+        if (!byFloor.TryGetValue(floorNumber, out HashSet<DungeonPoint>? squares))
+            byFloor[floorNumber] = squares = [];
         return squares;
     }
 
@@ -631,7 +650,7 @@ internal sealed partial class DungeonScene : IScene
         bool won = winner == Side.Player;
         Say(Template.Fill(won ? _settings.Overlays.Text.Won : _settings.Overlays.Text.Lost, ("mob", fight.OpponentName)));
         if (won)
-            BeatenOn(_floorNumber).Add(new DungeonPoint(_position.X, _position.Y));
+            SquaresOn(_beaten, _floorNumber).Add(new DungeonPoint(_position.X, _position.Y));
         else if (_floorNumber == _fightStart.Floor)
             _position = _fightStart.From;
         fight.Dispose();
@@ -643,18 +662,8 @@ internal sealed partial class DungeonScene : IScene
     /// <inheritdoc/>
     public bool ClosesOnQuit => _fight?.ClosesOnQuit ?? false;
 
-    // The keys the party holds on each floor, by the cells they lay on: a key is picked up by stepping onto its cell.
-    private readonly Dictionary<int, HashSet<DungeonPoint>> _keys = [];
-
-    private HashSet<DungeonPoint> TakenKeysOf(int floorNumber)
-    {
-        if (!_keys.TryGetValue(floorNumber, out HashSet<DungeonPoint>? keys))
-            _keys[floorNumber] = keys = [];
-        return keys;
-    }
-
     /// <summary>The keys the party holds from the floor it is on.</summary>
-    private HashSet<DungeonPoint> TakenKeys => TakenKeysOf(_floorNumber);
+    private HashSet<DungeonPoint> TakenKeys => SquaresOn(_keys, _floorNumber);
 
     /// <summary>
     /// Takes the stair the party has just stepped onto, if it is on one, to the floor below or above. The up stair of the
@@ -1115,13 +1124,7 @@ internal static class DungeonLayout
         int size = Math.Max(2, cell / 3);
         int centreX = origin.X + position.X * cell + cell / 2;
         int centreY = origin.Y + position.Y * cell + cell / 2;
-        (int dx, int dy) = position.Facing switch
-        {
-            Facing.North => (0, -1),
-            Facing.East => (1, 0),
-            Facing.South => (0, 1),
-            _ => (-1, 0),
-        };
+        (int dx, int dy) = Facings.Step(position.Facing);
         return new Rectangle(centreX + dx * (cell / 2) - size / 2, centreY + dy * (cell / 2) - size / 2, size, size);
     }
 }

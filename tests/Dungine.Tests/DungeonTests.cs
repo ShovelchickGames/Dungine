@@ -1,5 +1,5 @@
-// 261210_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -531,5 +531,26 @@ public class DungeonTests
         Assert.True(floor.CanStep(0, 0, Facing.East));
         Assert.True(new DungeonPosition(1, 0, Facing.East).Apply(floor, DungeonMove.Forward, own) is { Blocked: false });
         Assert.True(new DungeonPosition(1, 0, Facing.East).Apply(floor, DungeonMove.Forward) is { Blocked: true });
+    }
+
+    /// <summary>A quarter turn right goes north, east, south, west and round again, and each way steps one cell along it.</summary>
+    [Fact]
+    public void FacingsTurnRoundAndStepOneCell()
+    {
+        Assert.Equal([Facing.East, Facing.South, Facing.West, Facing.North], Enum.GetValues<Facing>().Select(facing => Facings.Turned(facing, 1)));
+        Assert.All(Enum.GetValues<Facing>(), facing => Assert.Equal(facing, Facings.Turned(facing, 4)));
+        Assert.Equal(Facing.West, Facings.Turned(Facing.North, 3));
+        Assert.All(Enum.GetValues<Facing>(), facing =>
+            Assert.Equal(new DungeonPosition(2, 2, facing).Relative(1, 0), (2 + Facings.Step(facing).X, 2 + Facings.Step(facing).Y)));
+    }
+
+    /// <summary>A door's face seen from the cell beyond is on the facing side of that cell, and from there leads back.</summary>
+    [Fact]
+    public void TheFaceBeyondADoorIsSeenFromTheNextCell()
+    {
+        Assert.Equal(new DungeonEdgeMark(3, 1, Facing.South), new DungeonEdgeMark(3, 2, Facing.North).FaceBeyond());
+        Assert.Equal(new DungeonEdgeMark(4, 2, Facing.West), new DungeonEdgeMark(3, 2, Facing.East).FaceBeyond());
+        Assert.All(Enum.GetValues<Facing>(), side =>
+            Assert.Equal(new DungeonEdgeMark(3, 2, side), new DungeonEdgeMark(3, 2, side).FaceBeyond().FaceBeyond()));
     }
 }

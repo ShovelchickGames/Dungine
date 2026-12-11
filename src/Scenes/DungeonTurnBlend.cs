@@ -82,7 +82,13 @@ internal sealed class DungeonTurnBlend : IDisposable
             DrawStrips(area, focal, radians, !firstIsNew, change, count);
     }
 
-    // Draws the strips from one column boundary to another, all from the same picture.
+    /// <summary>Draws the strips from one column boundary to another, all from the same picture.</summary>
+    /// <param name="area">The view's area on the screen.</param>
+    /// <param name="focal">The view's focal length, in pixels.</param>
+    /// <param name="radians">How far the turn has gone.</param>
+    /// <param name="fromNew">Whether the strips come from the picture of the new way, rather than the old.</param>
+    /// <param name="first">The first column boundary.</param>
+    /// <param name="last">The last column boundary.</param>
     private void DrawStrips(Rectangle area, float focal, float radians, bool fromNew, int first, int last)
     {
         int boundaries = last - first + 1;
@@ -112,7 +118,9 @@ internal sealed class DungeonTurnBlend : IDisposable
         }
     }
 
-    // Makes the picture the size the view is now.
+    /// <summary>Makes a picture the size the view is now, replacing it if it is another size.</summary>
+    /// <param name="target">The picture, or <see langword="null"/> for none yet.</param>
+    /// <param name="size">The view's size.</param>
     private void Fit(ref RenderTarget2D? target, Point size)
     {
         if (target is not null && target.Width == size.X && target.Height == size.Y)

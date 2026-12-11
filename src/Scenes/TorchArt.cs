@@ -102,7 +102,10 @@ internal static class TorchArt
         return pixels;
     }
 
-    // Lays a colour with some cover over what is there, keeping the result straight-alpha.
+    /// <summary>Lays a colour with some cover over what is there, keeping the result straight-alpha.</summary>
+    /// <param name="below">What is there, which becomes the result.</param>
+    /// <param name="color">The colour laid over.</param>
+    /// <param name="cover">How much it covers, from 0 to 1.</param>
     private static void Over(ref Vector4 below, Vector3 color, float cover)
     {
         cover = Math.Clamp(cover, 0, 1);
@@ -114,19 +117,36 @@ internal static class TorchArt
         below = new Vector4(mixed, alpha);
     }
 
-    // The cover of a shape from its signed distance (negative inside), with an edge about a pixel wide.
+    /// <summary>Gives the cover of a shape from its signed distance (negative inside), with an edge about a pixel wide.</summary>
+    /// <param name="distance">The signed distance to the shape.</param>
+    /// <param name="edge">The width of the edge.</param>
+    /// <returns>The cover, from 0 to 1.</returns>
     private static float Cover(float distance, float edge) => Math.Clamp(0.5f - distance / edge, 0, 1);
 
+    /// <summary>Gives the signed distance to a box with rounded corners (negative inside).</summary>
+    /// <param name="p">The point.</param>
+    /// <param name="centre">The box's centre.</param>
+    /// <param name="half">Half the box's size.</param>
+    /// <param name="round">The radius of its corners.</param>
+    /// <returns>The distance.</returns>
     private static float Box(Vector2 p, Vector2 centre, Vector2 half, float round)
     {
         Vector2 q = new(MathF.Abs(p.X - centre.X) - half.X + round, MathF.Abs(p.Y - centre.Y) - half.Y + round);
         return Vector2.Max(q, Vector2.Zero).Length() + MathF.Min(MathF.Max(q.X, q.Y), 0) - round;
     }
 
+    /// <summary>Gives a near signed distance to an ellipse (negative inside).</summary>
+    /// <param name="p">The point.</param>
+    /// <param name="centre">The ellipse's centre.</param>
+    /// <param name="radius">Its radii across and down.</param>
+    /// <returns>The distance.</returns>
     private static float Ellipse(Vector2 p, Vector2 centre, Vector2 radius) =>
         (((p - centre) / radius).Length() - 1) * MathF.Min(radius.X, radius.Y);
 
-    // A steady scatter of numbers from 0 to 1 for a pair of whole numbers, for grain, pitting, and noise.
+    /// <summary>Gives a steady scatter of numbers from 0 to 1 for a pair of whole numbers, for grain, pitting, and noise.</summary>
+    /// <param name="a">The first number.</param>
+    /// <param name="b">The second number.</param>
+    /// <returns>The same number for the same pair.</returns>
     private static float Hash(int a, int b)
     {
         uint h = (uint)(a * 374761393 + b * 668265263);
@@ -134,7 +154,10 @@ internal static class TorchArt
         return ((h ^ (h >> 16)) & 0xFFFFu) / 65535f;
     }
 
-    // Smooth 2D value noise in [0, 1].
+    /// <summary>Gives smooth 2D value noise in [0, 1].</summary>
+    /// <param name="x">The place across.</param>
+    /// <param name="y">The place down.</param>
+    /// <returns>The noise.</returns>
     private static float Noise2D(float x, float y)
     {
         int ix = (int)MathF.Floor(x);
@@ -151,13 +174,21 @@ internal static class TorchArt
         return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
     }
 
-    // Three-octave fractal Brownian motion in [0, 1].
+    /// <summary>Gives three-octave fractal Brownian motion in [0, 1].</summary>
+    /// <param name="x">The place across.</param>
+    /// <param name="y">The place down.</param>
+    /// <returns>The noise.</returns>
     private static float Fbm(float x, float y) =>
         0.56f * Noise2D(x, y)
         + 0.29f * Noise2D(x * 2.03f + 17.3f, y * 2.03f + 9.1f)
         + 0.15f * Noise2D(x * 4.11f + 31.7f, y * 4.11f + 23.4f);
 
-    // Seamlessly looping upward-advected turbulence over phase in [0, 1).
+    /// <summary>Gives seamlessly looping upward-advected turbulence over phase in [0, 1).</summary>
+    /// <param name="x">The place across.</param>
+    /// <param name="y">The place down.</param>
+    /// <param name="phase">Where in the loop, from 0 to 1.</param>
+    /// <param name="scroll">How far the noise rises over one loop.</param>
+    /// <returns>The turbulence, in [0, 1].</returns>
     private static float LoopingTurbulence(float x, float y, float phase, float scroll)
     {
         float p0 = phase - MathF.Floor(phase);
@@ -171,7 +202,11 @@ internal static class TorchArt
         return n0 * w + n1 * (1f - w);
     }
 
-    // Adds pulsing ember glow in charred crevices and warm firelight bounce onto the fixture texture.
+    /// <summary>Adds pulsing ember glow in charred crevices and warm firelight bounce onto the fixture texture.</summary>
+    /// <param name="albedo">The fixture's own colour.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="rise">How high the flame stands at this moment, from 0 to 1.</param>
+    /// <returns>The lit colour.</returns>
     private static Vector3 ApplyFixtureLighting(Vector3 albedo, Vector2 p, float rise)
     {
         // Warm directional bounce from the flame above onto the top of the handle, bands, and bracket.
@@ -192,7 +227,10 @@ internal static class TorchArt
         return Vector3.Clamp(lit, Vector3.Zero, Vector3.One);
     }
 
-    // The soft light the flame throws on the wall around it.
+    /// <summary>Lays the soft light the flame throws on the wall around it.</summary>
+    /// <param name="pixel">The pixel, which the part is laid over.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="rise">How high the flame stands at this moment, from 0 to 1.</param>
     private static void Glow(ref Vector4 pixel, Vector2 p, float rise)
     {
         float distance = (p - new Vector2(0.5f, 0.22f)).Length() / 0.5f;
@@ -200,20 +238,26 @@ internal static class TorchArt
             Over(ref pixel, new Vector3(1f, 0.52f, 0.14f), (0.30f + 0.18f * rise) * MathF.Pow(1 - distance, 2.1f));
     }
 
-    // The iron plate on the wall at the foot, with two rivets.
+    /// <summary>Lays the iron plate on the wall at the foot, with two rivets.</summary>
+    /// <param name="pixel">The pixel, which the part is laid over.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="edge">The width of a pixel, for soft edges.</param>
     private static void Plate(ref Vector4 pixel, Vector2 p, float edge)
     {
         float plate = Box(p, new Vector2(0.5f, 0.93f), new Vector2(0.21f, 0.05f), 0.025f);
         float shade = 0.75f + 0.25f * (1 - Math.Clamp((p.Y - 0.88f) / 0.1f, 0, 1));
         Over(ref pixel, new Vector3(0.2f, 0.2f, 0.23f) * shade + new Vector3(0.05f) * (1 - Math.Clamp(plate / -0.03f, 0, 1)), Cover(plate, edge));
-        foreach (float x in new[] { 0.35f, 0.65f })
+        foreach (float x in (ReadOnlySpan<float>)[0.35f, 0.65f])
         {
             float rivet = (p - new Vector2(x, 0.93f)).Length() - 0.02f;
             Over(ref pixel, new Vector3(0.52f, 0.52f, 0.56f), Cover(rivet, edge));
         }
     }
 
-    // The wooden handle, a little wider at its foot, shaded across and grained along it.
+    /// <summary>Lays the wooden handle, a little wider at its foot, shaded across and grained along it.</summary>
+    /// <param name="pixel">The pixel, which the part is laid over.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="edge">The width of a pixel, for soft edges.</param>
     private static void Handle(ref Vector4 pixel, Vector2 p, float edge)
     {
         const float top = 0.40f, bottom = 0.92f;
@@ -231,10 +275,13 @@ internal static class TorchArt
         Over(ref pixel, wood, cover);
     }
 
-    // Two iron bands round the handle.
+    /// <summary>Lays two iron bands round the handle.</summary>
+    /// <param name="pixel">The pixel, which the part is laid over.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="edge">The width of a pixel, for soft edges.</param>
     private static void Bands(ref Vector4 pixel, Vector2 p, float edge)
     {
-        foreach (float y in new[] { 0.60f, 0.77f })
+        foreach (float y in (ReadOnlySpan<float>)[0.60f, 0.77f])
         {
             float half = 0.048f + 0.018f * (y - 0.40f) / 0.52f + 0.022f;
             float band = Box(p, new Vector2(0.5f, y), new Vector2(half, 0.02f), 0.008f);
@@ -244,7 +291,10 @@ internal static class TorchArt
         }
     }
 
-    // The head: cloth soaked in pitch, bound in bands, glowing at the rim where the flame feeds on it.
+    /// <summary>Lays the head: cloth soaked in pitch, bound in bands, glowing at the rim where the flame feeds on it.</summary>
+    /// <param name="pixel">The pixel, which the part is laid over.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="edge">The width of a pixel, for soft edges.</param>
     private static void Head(ref Vector4 pixel, Vector2 p, float edge)
     {
         float cup = Box(p, new Vector2(0.5f, 0.435f), new Vector2(0.095f, 0.022f), 0.01f);
@@ -265,7 +315,10 @@ internal static class TorchArt
         Over(ref pixel, cloth, cover);
     }
 
-    // The charred head glows where the flame feeds on it: a hot orange rim along its top.
+    /// <summary>Lays the glow of the charred head where the flame feeds on it: a hot orange rim along its top.</summary>
+    /// <param name="pixel">The pixel, which the part is laid over.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="rise">How high the flame stands at this moment, from 0 to 1.</param>
     private static void Embers(ref Vector4 pixel, Vector2 p, float rise)
     {
         float distance = ((p - new Vector2(0.5f, 0.355f)) / new Vector2(0.115f, 0.04f)).Length();
@@ -273,7 +326,13 @@ internal static class TorchArt
             Over(ref pixel, new Vector3(1f, 0.48f, 0.08f), (0.35f + 0.25f * rise) * (1 - distance));
     }
 
-    // A turbulent, blackbody-shaded flame with organic licking tongues and faint soot wisps above the tip.
+    /// <summary>Lays a turbulent, blackbody-shaded flame with organic licking tongues and faint soot wisps above the tip.</summary>
+    /// <param name="pixel">The pixel, which the part is laid over.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="edge">The width of a pixel, for soft edges.</param>
+    /// <param name="rise">How high the flame stands at this moment, from 0 to 1.</param>
+    /// <param name="sway">How far the flame leans at this moment, from 0 (left) to 1 (right).</param>
+    /// <param name="phase">Where in its loop the flame is, from 0 to 1.</param>
     private static void Flame(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
         const float baseY = 0.37f;
@@ -328,7 +387,9 @@ internal static class TorchArt
         }
     }
 
-    // Blackbody fire ramp: deep crimson-red -> fire orange -> gold-yellow -> incandescent white-yellow core.
+    /// <summary>Gives the colour of fire by its heat: deep crimson-red, fire orange, gold-yellow, then an incandescent white-yellow core.</summary>
+    /// <param name="heat">The heat, from 0 to 1.</param>
+    /// <returns>The colour.</returns>
     private static Vector3 BlackbodyFire(float heat)
     {
         if (heat > 0.76f)
@@ -340,7 +401,13 @@ internal static class TorchArt
         return Vector3.Lerp(new Vector3(0.42f, 0.06f, 0.01f), new Vector3(0.84f, 0.17f, 0.02f), heat / 0.18f);
     }
 
-    // Tiny glowing embers/sparks drifting upward from the torch head on looping paths.
+    /// <summary>Lays tiny glowing sparks drifting upward from the torch head on looping paths.</summary>
+    /// <param name="pixel">The pixel, which the part is laid over.</param>
+    /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
+    /// <param name="edge">The width of a pixel, for soft edges.</param>
+    /// <param name="rise">How high the flame stands at this moment, from 0 to 1.</param>
+    /// <param name="sway">How far the flame leans at this moment, from 0 (left) to 1 (right).</param>
+    /// <param name="phase">Where in its loop the flame is, from 0 to 1.</param>
     private static void Sparks(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
         if (p.Y > 0.36f || p.Y < 0.03f)

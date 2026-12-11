@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine.Rules;
 
@@ -14,6 +14,27 @@ internal enum Facing
     South,
     /// <summary>To the left of the map.</summary>
     West,
+}
+
+/// <summary>Turns of a <see cref="Facing"/>, and the step of one cell it points along.</summary>
+internal static class Facings
+{
+    /// <summary>Turns a way a number of quarter turns to the right.</summary>
+    /// <param name="facing">The way.</param>
+    /// <param name="quarters">The quarter turns to the right, from 0; 3 is a quarter turn to the left.</param>
+    /// <returns>The way after the turn.</returns>
+    public static Facing Turned(Facing facing, int quarters) => (Facing)(((int)facing + quarters) % 4);
+
+    /// <summary>Gives the step of one cell along a way on the map.</summary>
+    /// <param name="facing">The way.</param>
+    /// <returns>The change of column and row: north is (0, -1), up the map.</returns>
+    public static (int X, int Y) Step(Facing facing) => facing switch
+    {
+        Facing.North => (0, -1),
+        Facing.East => (1, 0),
+        Facing.South => (0, 1),
+        _ => (-1, 0),
+    };
 }
 
 /// <summary>A step or turn the party can make in the dungeon.</summary>
@@ -90,15 +111,15 @@ internal readonly record struct DungeonPosition(int X, int Y, Facing Facing)
         if (move is DungeonMove.TurnLeft or DungeonMove.TurnRight)
         {
             int quarter = move == DungeonMove.TurnRight ? 1 : 3;
-            return (this with { Facing = (Facing)(((int)Facing + quarter) % 4) }, false);
+            return (this with { Facing = Facings.Turned(Facing, quarter) }, false);
         }
 
         Facing direction = move switch
         {
             DungeonMove.Forward => Facing,
-            DungeonMove.Back => (Facing)(((int)Facing + 2) % 4),
-            DungeonMove.StrafeLeft => (Facing)(((int)Facing + 3) % 4),
-            _ => (Facing)(((int)Facing + 1) % 4),
+            DungeonMove.Back => Facings.Turned(Facing, 2),
+            DungeonMove.StrafeLeft => Facings.Turned(Facing, 3),
+            _ => Facings.Turned(Facing, 1),
         };
         if (!floor.CanStep(X, Y, direction, keys))
             return (this, true);
