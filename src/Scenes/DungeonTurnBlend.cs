@@ -86,6 +86,10 @@ internal sealed class DungeonTurnBlend : IDisposable
     private void DrawStrips(Rectangle area, float focal, float radians, bool fromNew, int first, int last)
     {
         int boundaries = last - first + 1;
+        // One boundary is no strip at all (the range is empty, as when the picture changes at the very last column).
+        if (boundaries < 2)
+            return;
+
         if (_strip.Length < boundaries * 2)
             _strip = new VertexPositionColorTexture[boundaries * 2];
         RenderTarget2D source = fromNew ? _new! : _old!;
