@@ -36,3 +36,4 @@ Numbering starts at 001 for each version. The next free number is 016.
 | 013 | 2026-12-11 | [Doors stay open](013-doors-stay-open.md) | A door that has swung open stays open, from both faces, until the floor is entered anew. |
 | 014 | 2026-12-11 | [Graphics style slider](014-graphics-style-slider.md) | The Options tick box becomes a slider: Classic (instant moves, torches at 3 fps and in step), Classic + (15 fps) and Modern (60 fps). |
 | 015 | 2026-12-11 | [Open door leaf order](015-open-door-leaf-order.md) | The two leaves of an open double door in a side wall are drawn far one first, so the near one is no longer covered. |
+| 016 | 2026-12-11 | [Darker intro orange](016-darker-intro-orange.md) | The "Shovelchick Games" wording in the startup intro fades to a darker, almost brown orange (`#8C4A12`). |
