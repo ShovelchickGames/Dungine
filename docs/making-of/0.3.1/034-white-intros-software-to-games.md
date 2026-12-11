@@ -22,7 +22,7 @@ Make both intro backgrounds white. Then have the Shovelchick image appear readin
 
 ## Follow-up: a darker orange and a narrower dungeon base
 
-The owner asked for a darker orange, so the final colour went from `#F28C1E` to `#D9640B`. They also asked for the dungeon image on the Dungine screen to be less wide at the bottom. `PoweredByDungine.png` now fades to white outside a window that narrows from about 1520 to 960 pixels wide over its lower third (the picture is 1670 wide), so the spread of rubble, water and vines tapers in. The arch, creatures, torches and the lettering are untouched, and the hotspots are above the faded area. This was my reading of "less wide"; a cropped or rescaled picture would be the alternative.
+The owner asked for a darker orange, so the final colour went from `#F28C1E` to `#D9640B`. They also asked for the dungeon image on the Dungine screen to be less wide at the bottom. `PoweredByDungine.png` now fades to white outside a window that narrows from about 1520 to 960 pixels wide over its lower third (the picture is 1670 wide), so the spread of rubble, water and vines tapers in; the arch, creatures, torches and lettering are untouched. The owner then asked for the arch itself to be a little less wide at the bottom. I tried squeezing the picture toward its centre (88% of the width at the base), and the owner asked me to revert it, so the picture is back to the fade version.
 
 ## Decisions and trade-offs
 
