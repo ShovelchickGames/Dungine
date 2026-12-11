@@ -1,6 +1,8 @@
 // 261207_code
 // 261205_documentation
 
+using Dungine.Data;
+
 namespace Dungine.Audio;
 
 /// <summary>One speech sound of a word as the pronunciation dictionary spells it out.</summary>

@@ -38,3 +38,5 @@ Numbering starts at 001 for each version. The next free number is 018.
 | 015 | 2026-12-11 | [Open door leaf order](015-open-door-leaf-order.md) | The two leaves of an open double door in a side wall are drawn far one first, so the near one is no longer covered. |
 | 016 | 2026-12-11 | [Darker intro orange](016-darker-intro-orange.md) | The "Shovelchick Games" wording in the startup intro fades to a darker, almost brown orange (`#8C4A12`). |
 | 017 | 2026-12-11 | [Voices split by speaker](017-voices-split-by-speaker.md) | `Voices.json` becomes `Dudeburg-Voice.json`, `EverwovenVoice.json` and `MobVoice.json`, read and joined at load. |
+| 018 | 2026-12-11 | [AppData becomes Engine.pak](018-engine-pak-folder.md) | The genre data moves to a top-level `Engine.pak/`, and each game's own files to a `<GameName>.cart/`. |
+| 019 | 2026-12-11 | [Paths follow the new layout](019-paths-follow-the-new-layout.md) | The code, data and tests read the new paths; a build-time copy lays the cart over the engine; the Dungine splash scene is deleted. |

@@ -37,8 +37,8 @@ What is new in this game:
 What it carries from *TheLight*:
 
 - **The Shovelchick Games logo, then "Powered by Dungine"**, then the title screen, which shows "Dungine v0.3.2" centred in the standard UI font, with the menu buttons below it in the same font.
-- **The card game:** Magic-style combat, the twelve keywords, the card sets in `Engine.pak/Set/` and Shards. During a match, Esc and Close ask whether to forfeit. A match starts from a combat square in the dungeon.
-- **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `Engine.pak/Game/Audio/Voice` (`Dudeburg-Voice.json`, `EverwovenVoice.json`, `MobVoice.json`), and a hand-tuned arena announcer, which calls out debug and design modes, in `Engine.pak/Game/Announcer.json`.
+- **The card game:** Magic-style combat, the twelve keywords, the card sets in `NonameWorld.cart/Genre/CardBattle/Set/` and Shards. During a match, Esc and Close ask whether to forfeit. A match starts from a combat square in the dungeon.
+- **Speaking characters** with no recorded speech: the babble and formant voice engines in `src/Audio`, with voices in `NonameWorld.cart/Audio/Voice` (`Dudeburg-Voice.json`, `CharacterVoice.json`, `MobVoice.json`), and a hand-tuned arena announcer, which calls out debug and design modes, in `Engine.pak/Game/Audio/Voice/CheatCode.json`.
 - **TheLight's town**, as a placeholder: the Dudeburg story leads to it. Whether this game keeps it is open.
 
 ## Build and run from source
@@ -57,7 +57,7 @@ On 2026-12-11 the build had no warnings and all 423 tests passed (on macOS arm64
 
 | Path | What it holds |
 | --- | --- |
-| `src/` | The engine (C#, MonoGame) and, beside it, `Engine.pak/`, everything that defines the game as data. See the [Engine.pak guide](Engine.pak/README.md). |
+| `src/` | The engine (C#, MonoGame) and, beside it, `Engine.pak/` (data every game of a genre shares) and `NonameWorld.cart/` (this game's own data), everything that defines the game as data. See the [Engine.pak guide](Engine.pak/README.md) and the [NonameWorld.cart guide](NonameWorld.cart/README.md). |
 | `tests/Dungine.Tests/` | The test project. |
 | `tools/` | Scripts that generate art and the program that packs images for publishing. |
 | `docs/` | Everything people read: the [manual](docs/man/README.md), the [making-of](docs/making-of/README.md) diary and release notes. |

@@ -189,15 +189,6 @@ internal sealed record StudioLogoAnnouncements(string Debug, string Design);
 /// <param name="Height">The height, in pixels of the image's own file.</param>
 internal sealed record StudioLogoHotspot(int Image, string Action, int X, int Y, int Width, int Height);
 
-/// <summary>AppData/Dungine/Dungine.json</summary>
-/// <param name="Frames">A ZIP archive of JPEG frames, named in playback order.</param>
-/// <param name="FramesPerSecond">The rate at which the frames were extracted.</param>
-/// <param name="Sound">The WAV soundtrack.</param>
-/// <param name="BarColor">The colour of the bars beside a picture that does not fill the window.</param>
-/// <param name="SmoothFromFrame">The zero-based frame where smooth scaling begins, if configured.</param>
-internal sealed record DungineSettings(
-    string Frames, double FramesPerSecond, string Sound, Color BarColor, int? SmoothFromFrame = null);
-
 /// <summary>AppData/Game/TitleScreen/TitleScreen.json</summary>
 /// <param name="BackgroundColor">The screen's colour.</param>
 /// <param name="Title">The title, one line centred on the screen.</param>
@@ -1020,8 +1011,6 @@ internal enum SceneId
     StudioLogo,
     /// <summary>The animated studio intro.</summary>
     StudioIntro,
-    /// <summary>The engine splash.</summary>
-    DungineIntro,
     /// <summary>The title screen.</summary>
     Title,
     /// <summary>The card battles.</summary>

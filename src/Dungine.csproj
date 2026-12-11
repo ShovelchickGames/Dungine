@@ -54,14 +54,13 @@
   <!--
     The pack is made from a staged copy of Engine.pak, in which tools/PakImages shrinks the images that
     Engine.pak/Game/Pak.json names. Engine.pak itself keeps them at full size.
-    The Dungine video is the source of the splash's frames and sound. The game does not play it.
   -->
   <Target Name="PackAppData" AfterTargets="Publish">
     <PropertyGroup>
       <PakStaging>$(IntermediateOutputPath)pak/</PakStaging>
     </PropertyGroup>
     <ItemGroup>
-      <PakFile Include="../Engine.pak/**/*;../NonameWorld.cart/**/*" Exclude="../NonameWorld.cart/README.md;../NonameWorld.cart/**/.DS_Store;../Engine.pak/Dungine/Dungine-Intro.mp4;../Engine.pak/Game/Pak.json;../Engine.pak/**/*.bak;../Engine.pak/**/*.saving;../Engine.pak/**/.DS_Store" />
+      <PakFile Include="../Engine.pak/**/*;../NonameWorld.cart/**/*" Exclude="../NonameWorld.cart/README.md;../NonameWorld.cart/**/.DS_Store;../Engine.pak/Game/Pak.json;../Engine.pak/**/*.bak;../Engine.pak/**/*.saving;../Engine.pak/**/.DS_Store" />
     </ItemGroup>
     <!-- Staged afresh, so that a file since removed from Engine.pak does not stay in the pack. -->
     <RemoveDir Directories="$(PakStaging)" />

@@ -45,7 +45,7 @@ public class ReviewFixTests
 
         FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json");
         Assert.Contains("Game/Intro/Flow.json", Assert.Throws<InvalidDataException>(() =>
-            (flow with { Scenes = [SceneId.Title, SceneId.Board], Questions = new() { [SceneId.DungineIntro] = "exit" } }).Validate("Game/Intro/Flow.json")).Message);
+            (flow with { Scenes = [SceneId.Title, SceneId.Board], Questions = new() { [SceneId.Intro] = "exit" } }).Validate("Game/Intro/Flow.json")).Message);
 
         BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
         BoardSettings Sorted(string[] order) => board with
