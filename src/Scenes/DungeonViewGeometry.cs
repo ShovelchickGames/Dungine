@@ -88,10 +88,10 @@ internal readonly record struct DungeonFace(
 
 /// <summary>A door that is swinging open in the view.</summary>
 /// <param name="Face">The door as seen from the square the party stands in: that square and the side of it the door is on.</param>
-/// <param name="Pieces">The door cut into its frame and leaves.</param>
+/// <param name="Layout">Where the door's leaves stand.</param>
 /// <param name="Angle">How far open it is, in radians.</param>
 /// <param name="Swing">Whether it swings away from the party or toward it.</param>
-internal sealed record DoorOpening(DungeonEdgeMark Face, DoorPieces Pieces, float Angle, DoorSwing Swing);
+internal sealed record DoorOpening(DungeonEdgeMark Face, DoorLayout Layout, float Angle, DoorSwing Swing);
 
 /// <summary>
 /// Works out the first-person view of a dungeon floor: the walls, doors, floor and ceiling the party sees, as flat
@@ -329,10 +329,10 @@ internal static class DungeonViewGeometry
             // swings toward the party is in front of it, and is drawn last.
             void AddSwingingDoor(DungeonFace wall, DoorOpening open, int right, float front)
             {
-                DoorPieces pieces = open.Pieces;
+                DoorLayout pieces = open.Layout;
                 bool away = open.Swing == DoorSwing.Away;
                 var leaves = new List<DungeonFace>();
-                for (int leaf = 0; leaf < pieces.Leaves.Length; leaf++)
+                for (int leaf = 0; leaf < pieces.Spans.Length; leaf++)
                 {
                     (float start, float end) = pieces.Spans[leaf];
                     bool hingeAtStart = pieces.HingeAtStart[leaf];

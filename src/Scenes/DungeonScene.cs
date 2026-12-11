@@ -749,7 +749,7 @@ internal sealed partial class DungeonScene : IScene
         float wave = MathF.Sin(MathHelper.TwoPi * (float)(_time % _exitSign.SwingSeconds) / _exitSign.SwingSeconds);
         float swing = wave * MathHelper.ToRadians(_exitSign.SwingDegrees);
         float spin = _exitSign.SpinSeconds > 0 ? MathHelper.TwoPi * (float)(_time % _exitSign.SpinSeconds) / _exitSign.SpinSeconds : 0;
-        DoorOpening? opening = _opening is { } door ? new DoorOpening(door.Face, door.Pieces, OpeningAngle(), door.Swing) : null;
+        DoorOpening? opening = _opening is { } door ? new DoorOpening(door.Face, door.Pieces.Layout, OpeningAngle(), door.Swing) : null;
         foreach (DungeonFace face in DungeonViewGeometry.Build(_floor, _viewPose?.Position ?? _position, area, settings.Depth, settings.NearDistance,
             TakenKeys, _exitSign.LightRadius, swing, spin, _exitSign.UnlitBrightness, opening,
             _viewPose?.Forward ?? 0, _viewPose?.Lateral ?? 0))

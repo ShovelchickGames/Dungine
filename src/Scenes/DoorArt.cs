@@ -210,9 +210,13 @@ internal sealed record DoorShape(int Leaves = 1, string Hinge = "left", float Fr
     }
 }
 
-/// <summary>
-/// A fitted door cut into its frame and its leaves, to swing the leaves open. Positions are in parts of the wall texture.
-/// </summary>
+/// <summary>Where the leaves of a door stand in its wall, in parts of the wall's width and height.</summary>
+/// <param name="Spans">Where each leaf starts and ends across the wall, from 0 to 1, from the left as seen.</param>
+/// <param name="HingeAtStart">Whether each leaf's hinge is at its start, the left as seen, and not at its end.</param>
+/// <param name="Top">Where the leaves' tops are down the wall, from 0 (the top) to 1; they reach the floor.</param>
+internal sealed record DoorLayout((float Start, float End)[] Spans, bool[] HingeAtStart, float Top);
+
+/// <summary>A fitted door cut into its frame and its leaves, to swing the leaves open.</summary>
 internal sealed class DoorPieces : IDisposable
 {
     /// <summary>The frame alone, wall-sized, clear where the leaves stand.</summary>
@@ -221,22 +225,14 @@ internal sealed class DoorPieces : IDisposable
     /// <summary>The leaves, from the left as seen.</summary>
     public Texture2D[] Leaves { get; }
 
-    /// <summary>Where each leaf starts and ends across the wall, from 0 to 1, from the left as seen.</summary>
-    public (float Start, float End)[] Spans { get; }
+    /// <summary>Where the leaves stand in the wall.</summary>
+    public DoorLayout Layout { get; }
 
-    /// <summary>Whether each leaf's hinge is at its start, the left as seen, and not at its end.</summary>
-    public bool[] HingeAtStart { get; }
-
-    /// <summary>Where the leaves' tops are down the wall, from 0 (the top) to 1; they reach the floor.</summary>
-    public float Top { get; }
-
-    private DoorPieces(Texture2D frame, Texture2D[] leaves, (float, float)[] spans, bool[] hinges, float top)
+    private DoorPieces(Texture2D frame, Texture2D[] leaves, DoorLayout layout)
     {
         Frame = frame;
         Leaves = leaves;
-        Spans = spans;
-        HingeAtStart = hinges;
-        Top = top;
+        Layout = layout;
     }
 
     /// <summary>Cuts a door apart.</summary>
@@ -256,7 +252,7 @@ internal sealed class DoorPieces : IDisposable
         int[] edges = shape.Leaves == 2 ? [left, (left + right) / 2, right] : [left, right];
 
         var leaves = new Texture2D[shape.Leaves];
-        var spans = new (float, float)[shape.Leaves];
+        var spans = new (float Start, float End)[shape.Leaves];
         var hinges = new bool[shape.Leaves];
         for (int leaf = 0; leaf < leaves.Length; leaf++)
         {
@@ -272,7 +268,7 @@ internal sealed class DoorPieces : IDisposable
 
         for (int row = top; row < bottom; row++)
             Array.Clear(pixels, row * size + left, right - left);
-        return new DoorPieces(GameData.CreateMipped(device, size, size, pixels), leaves, spans, hinges, top / (float)size);
+        return new DoorPieces(GameData.CreateMipped(device, size, size, pixels), leaves, new DoorLayout(spans, hinges, top / (float)size));
     }
 
     /// <inheritdoc/>
