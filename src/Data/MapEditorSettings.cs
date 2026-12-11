@@ -71,6 +71,8 @@ namespace Dungine.Data;
 /// <param name="GridNumberColor">The numbers.</param>
 /// <param name="ZoomMinCells">The cells across and down the grid shows when zoomed in as far as it goes.</param>
 /// <param name="ZoomStepCells">The cells a notch of the mouse wheel takes from, or adds to, what the grid shows.</param>
+/// <param name="Palette">The palette's tabs, tools and words.</param>
+/// <param name="Inspector">The words of the object inspector.</param>
 internal sealed record MapEditorSettings(
     int WindowWidth, int WindowHeight, string MobsFolder, string Question, string Font, MapEditorText Text,
     float ButtonTextFraction, float LabelTextFraction,

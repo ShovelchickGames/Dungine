@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -217,6 +217,12 @@ internal sealed class MapEditorArt : IDisposable
             sprites.Draw(_pixel, area, color);
     }
 
+    /// <summary>Draws a straight line between two points.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="from">Where it starts.</param>
+    /// <param name="to">Where it ends.</param>
+    /// <param name="thickness">Its width, in pixels.</param>
+    /// <param name="color">The colour.</param>
     private void Line(SpriteBatch sprites, Vector2 from, Vector2 to, float thickness, Color color)
     {
         Vector2 along = to - from;
@@ -260,7 +266,12 @@ internal sealed class MapEditorArt : IDisposable
         }
     }
 
-    // Fills a disc, or a ring when a hole radius is given, with one-pixel rows.
+    /// <summary>Fills a disc, or a ring when a hole radius is given, with one-pixel rows.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="centre">The middle.</param>
+    /// <param name="radius">The radius.</param>
+    /// <param name="color">The colour.</param>
+    /// <param name="hole">The radius of the hole, or 0 for none.</param>
     private void Disc(SpriteBatch sprites, Vector2 centre, float radius, Color color, float hole = 0)
     {
         for (int y = (int)MathF.Floor(centre.Y - radius); y < (int)MathF.Ceiling(centre.Y + radius); y++)
@@ -386,6 +397,9 @@ internal sealed class MapEditorArt : IDisposable
             Rect(sprites, new Rectangle(inner.X + i * chip, inner.Y, chip, chip), BackgroundOf(chips[i]));
     }
 
+    /// <summary>Gives the colour a cell of a kind is filled with.</summary>
+    /// <param name="tile">The kind of cell.</param>
+    /// <returns>The colour.</returns>
     private Color BackgroundOf(EditorTile tile) => tile switch
     {
         EditorTile.StairsUp or EditorTile.StairsDown => _art.StairsColor,
@@ -404,9 +418,19 @@ internal sealed class MapEditorArt : IDisposable
         _ => Color.Black,
     };
 
+    /// <summary>Writes a few letters in the middle of a cell, sized to it.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="text">The letters.</param>
+    /// <param name="area">Where, in window pixels.</param>
+    /// <param name="color">The colour.</param>
     private void Text(SpriteBatch sprites, string text, Rectangle area, Color color) =>
         _font.DrawMiddle(sprites, text, area.Center.ToVector2(), Math.Min(area.Width, area.Height) * _art.SymbolTextFraction, color, area.Width);
 
+    /// <summary>Draws the symbol of a kind of cell, such as the arrow of a stair or the skull of a combat.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="area">Where, in window pixels.</param>
+    /// <param name="tile">The kind of cell.</param>
+    /// <param name="look">How the cell is shown.</param>
     private void DrawSymbol(SpriteBatch sprites, Rectangle area, EditorTile tile, CellLook look)
     {
         float size = Math.Min(area.Width, area.Height);
@@ -472,8 +496,10 @@ internal sealed class MapEditorArt : IDisposable
         }
     }
 
-    // A torch on the wall of a side: a stick standing out from the wall, with an iron ring and a flame (an orange teardrop
-    // with a yellow heart) at its end.
+    /// <summary>Draws a torch on the wall of a side: a stick standing out from the wall, with an iron ring and a flame (an orange teardrop with a yellow heart) at its end.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="area">Where, in window pixels.</param>
+    /// <param name="side">The side whose wall the torch is on.</param>
     private void DrawTorch(SpriteBatch sprites, Rectangle area, Facing side)
     {
         float size = Math.Min(area.Width, area.Height);
@@ -501,7 +527,10 @@ internal sealed class MapEditorArt : IDisposable
         Triangle(sprites, tip + inward * size * 0.14f, tip - across * size * 0.06f, tip + across * size * 0.06f, Color.Lerp(_art.TorchFlameColor, Color.Yellow, 0.7f));
     }
 
-    // A wooden sign bolted to a wall: a board flush against the wall's side of the cell.
+    /// <summary>Draws a wooden sign bolted to a wall: a board flush against the wall's side of the cell.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="area">Where, in window pixels.</param>
+    /// <param name="side">The side whose wall the sign is on.</param>
     private void DrawWallSign(SpriteBatch sprites, Rectangle area, Facing side)
     {
         float size = Math.Min(area.Width, area.Height);
@@ -516,7 +545,9 @@ internal sealed class MapEditorArt : IDisposable
         });
     }
 
-    // A signpost: a post with a sign on top.
+    /// <summary>Draws a signpost: a post with a sign on top.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="area">Where, in window pixels.</param>
     private void DrawSignpost(SpriteBatch sprites, Rectangle area)
     {
         float size = Math.Min(area.Width, area.Height);
@@ -527,7 +558,9 @@ internal sealed class MapEditorArt : IDisposable
         DrawBoard(sprites, new Rectangle((int)(area.Center.X - wide / 2f), area.Y + (int)(size * 0.06f), wide, high));
     }
 
-    // A wooden board with a dark edge, two lines of writing and a bolt at each end.
+    /// <summary>Draws a wooden board with a dark edge, two lines of writing and a bolt at each end.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="board">The board's area, in window pixels.</param>
     private void DrawBoard(SpriteBatch sprites, Rectangle board)
     {
         Rect(sprites, board, _art.SignBorderColor);
@@ -556,7 +589,12 @@ internal sealed class MapEditorArt : IDisposable
     public void DrawLink(SpriteBatch sprites, Vector2 from, Vector2 to) =>
         Line(sprites, from, to, MathF.Max(1, MathF.Round(_art.LinkWidth * _scale)), _art.TeleporterLineColor);
 
-    // An arc of about three quarters of a circle with an arrowhead where it ends.
+    /// <summary>Draws an arc of about three quarters of a circle with an arrowhead where it ends.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="c">The middle of the cell.</param>
+    /// <param name="size">The cell's size, in pixels.</param>
+    /// <param name="stroke">The width of a line, in pixels.</param>
+    /// <param name="turn">1 for clockwise, -1 for counterclockwise.</param>
     private void DrawRotator(SpriteBatch sprites, Vector2 c, float size, float stroke, int turn)
     {
         float radius = size * 0.27f;
@@ -579,7 +617,11 @@ internal sealed class MapEditorArt : IDisposable
         Triangle(sprites, tip, back + across * size * 0.17f, back - across * size * 0.17f, _art.RotatorSymbolColor);
     }
 
-    // A key lying on its side: a ring at the left, a shaft and two teeth.
+    /// <summary>Draws a key lying on its side: a ring at the left, a shaft and two teeth.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="c">The middle of the cell.</param>
+    /// <param name="size">The cell's size, in pixels.</param>
+    /// <param name="stroke">The width of a line, in pixels.</param>
     private void DrawKey(SpriteBatch sprites, Vector2 c, float size, float stroke)
     {
         Vector2 ring = c + new Vector2(-size * 0.2f, 0);
@@ -590,7 +632,10 @@ internal sealed class MapEditorArt : IDisposable
         Rect(sprites, new Rectangle((int)(shaftEnd - stroke * 3), (int)c.Y, (int)MathF.Ceiling(stroke), (int)(size * 0.14f)), _art.KeyIconColor);
     }
 
-    // A skull: a round head with two eye holes, and a jaw with a gap between its teeth.
+    /// <summary>Draws a skull: a round head with two eye holes, and a jaw with a gap between its teeth.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="c">The middle of the cell.</param>
+    /// <param name="size">The cell's size, in pixels.</param>
     private void DrawSkull(SpriteBatch sprites, Vector2 c, float size)
     {
         Color hole = _art.CombatColor;
@@ -601,7 +646,11 @@ internal sealed class MapEditorArt : IDisposable
         Rect(sprites, new Rectangle((int)(c.X - 0.5f), (int)(c.Y + size * 0.18f), 1, (int)(size * 0.12f)), hole);
     }
 
-    // A horizontal zig-zag line across the middle: six strokes, up and down.
+    /// <summary>Draws a horizontal zig-zag line across the middle: six strokes, up and down.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="c">The middle of the cell.</param>
+    /// <param name="size">The cell's size, in pixels.</param>
+    /// <param name="stroke">The width of a line, in pixels.</param>
     private void DrawZigZag(SpriteBatch sprites, Vector2 c, float size, float stroke)
     {
         const int strokes = 6;
@@ -615,7 +664,10 @@ internal sealed class MapEditorArt : IDisposable
         }
     }
 
-    // Spikes: a row of three upright triangles on a base line.
+    /// <summary>Draws spikes: a row of three upright triangles on a base line.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="c">The middle of the cell.</param>
+    /// <param name="size">The cell's size, in pixels.</param>
     private void DrawSpikes(SpriteBatch sprites, Vector2 c, float size)
     {
         float width = size * 0.72f / 3, baseY = c.Y + size * 0.26f, top = c.Y - size * 0.26f;
@@ -626,7 +678,11 @@ internal sealed class MapEditorArt : IDisposable
         }
     }
 
-    // A slide: a ramp running down to the right with a support under its high end and a rail along it.
+    /// <summary>Draws a slide: a ramp running down to the right with a support under its high end and a rail along it.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="c">The middle of the cell.</param>
+    /// <param name="size">The cell's size, in pixels.</param>
+    /// <param name="stroke">The width of a line, in pixels.</param>
     private void DrawSlide(SpriteBatch sprites, Vector2 c, float size, float stroke)
     {
         Vector2 high = c + new Vector2(-size * 0.3f, -size * 0.22f), low = c + new Vector2(size * 0.3f, size * 0.24f);
@@ -635,7 +691,11 @@ internal sealed class MapEditorArt : IDisposable
         Line(sprites, high - new Vector2(0, size * 0.08f), low - new Vector2(0, size * 0.08f), MathF.Max(1, stroke / 2), _art.PitSymbolColor);
     }
 
-    // A chest: a body with a rounded lid, a band along the seam and a clasp.
+    /// <summary>Draws a chest: a body with a rounded lid, a band along the seam and a clasp.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="c">The middle of the cell.</param>
+    /// <param name="size">The cell's size, in pixels.</param>
+    /// <param name="stroke">The width of a line, in pixels.</param>
     private void DrawChest(SpriteBatch sprites, Vector2 c, float size, float stroke)
     {
         var body = new Rectangle((int)(c.X - size * 0.34f), (int)(c.Y - size * 0.04f), (int)(size * 0.68f), (int)(size * 0.32f));

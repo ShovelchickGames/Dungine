@@ -77,6 +77,11 @@ internal sealed class TutorialDemoState
         return state;
     }
 
+    /// <summary>Plays one step of an animation into what it shows: fills, walls, marks and the like.</summary>
+    /// <param name="step">The step.</param>
+    /// <param name="moment">The moment, in seconds into the loop.</param>
+    /// <param name="clickSeconds">How long a click's ring spreads.</param>
+    /// <param name="moves">The <c>move</c> steps, in time order.</param>
     private void Apply(TutorialStep step, double moment, double clickSeconds, IReadOnlyList<TutorialStep> moves)
     {
         (int x, int y) = ((int)Math.Floor(step.X ?? 0), (int)Math.Floor(step.Y ?? 0));
@@ -139,6 +144,8 @@ internal sealed class TutorialDemoState
         }
     }
 
+    /// <summary>Sets the rectangle being dragged out from a step, or clears it for a step with no size.</summary>
+    /// <param name="step">The step.</param>
     private void GhostFrom(TutorialStep step) =>
         Ghost = step.Width is 0 || step.Height is 0
             ? null

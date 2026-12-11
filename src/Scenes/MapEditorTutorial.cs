@@ -224,6 +224,12 @@ internal sealed class MapEditorTutorial
             Math.Max(1, keysRight - keysLeft));
     }
 
+    /// <summary>Dims the window, leaving a hole round the part a page points at.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="art">The map editor's art.</param>
+    /// <param name="window">The window's area.</param>
+    /// <param name="lit">The part left lit, or <see langword="null"/> to dim it all.</param>
+    /// <param name="look">The colours and sizes to draw with.</param>
     private static void DrawDim(SpriteBatch sprites, MapEditorArt art, Rectangle window, Rectangle? lit, TutorialLook look)
     {
         Color dim = look.DimColor * look.DimOpacity;
@@ -241,6 +247,14 @@ internal sealed class MapEditorTutorial
         art.Rect(sprites, new Rectangle(hole.Right, hole.Y, window.Width - hole.Right, hole.Height), dim);
     }
 
+    /// <summary>Draws the offer of the tutorial: its title, its words, and the buttons that refuse and accept it.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="rounded">The rounded shapes to draw with.</param>
+    /// <param name="font">The font.</param>
+    /// <param name="layout">Where the parts of the panel are.</param>
+    /// <param name="pointer">The pointer, in window pixels.</param>
+    /// <param name="titleSize">The title's text size.</param>
+    /// <param name="bodySize">The words' text size.</param>
     private void DrawOffer(SpriteBatch sprites, RoundedShapes rounded, UiFont font, TutorialLayout layout, Point pointer, float titleSize,
         float bodySize)
     {
@@ -264,6 +278,16 @@ internal sealed class MapEditorTutorial
         DrawButton(sprites, rounded, font, layout.Next, text.Yes, pointer, look.PrimaryColor, look.PrimaryHoverColor, look.PrimaryTextColor);
     }
 
+    /// <summary>Draws a button, lighter under the pointer.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="rounded">The rounded shapes to draw with.</param>
+    /// <param name="font">The font.</param>
+    /// <param name="button">The button's area.</param>
+    /// <param name="words">Its words.</param>
+    /// <param name="pointer">The pointer, in window pixels.</param>
+    /// <param name="fill">Its colour.</param>
+    /// <param name="hover">Its colour under the pointer.</param>
+    /// <param name="text">The words' colour.</param>
     private static void DrawButton(SpriteBatch sprites, RoundedShapes rounded, UiFont font, Rectangle button, string words, Point pointer,
         Color fill, Color hover, Color text)
     {
@@ -271,6 +295,14 @@ internal sealed class MapEditorTutorial
         font.DrawMiddle(sprites, words, button.Center.ToVector2(), button.Height * 0.42f, text, button.Width - 12);
     }
 
+    /// <summary>Draws a page's words, with its tip below them.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="rounded">The rounded shapes to draw with.</param>
+    /// <param name="font">The font.</param>
+    /// <param name="area">The space for the words.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="look">The colours and sizes to draw with.</param>
+    /// <param name="size">The text size.</param>
     private void DrawBody(SpriteBatch sprites, RoundedShapes rounded, UiFont font, Rectangle area, TutorialPage page, TutorialLook look,
         float size)
     {
@@ -327,6 +359,15 @@ internal sealed class MapEditorTutorial
         return (lines, breaks, tip);
     }
 
+    /// <summary>Draws a page's animation at this moment: the grid, its squares, walls, marks and links, the pointer and the label.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="rounded">The rounded shapes to draw with.</param>
+    /// <param name="font">The font.</param>
+    /// <param name="art">The map editor's art.</param>
+    /// <param name="area">The animation's area.</param>
+    /// <param name="demo">The animation.</param>
+    /// <param name="look">The colours and sizes to draw with.</param>
+    /// <param name="textSize">The text size.</param>
     private void DrawDemo(SpriteBatch sprites, RoundedShapes rounded, UiFont font, MapEditorArt art, Rectangle area, TutorialDemo demo,
         TutorialDemoLook look, float textSize)
     {
@@ -396,6 +437,12 @@ internal sealed class MapEditorTutorial
         }
     }
 
+    /// <summary>Draws a line of small squares from one place to another, such as from a teleporter to its partner.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="art">The map editor's art.</param>
+    /// <param name="from">Where it starts.</param>
+    /// <param name="to">Where it ends.</param>
+    /// <param name="color">The colour.</param>
     private static void DrawLink(SpriteBatch sprites, MapEditorArt art, Vector2 from, Vector2 to, Color color)
     {
         int dots = Math.Max(1, (int)(Vector2.Distance(from, to) / 3));
@@ -406,6 +453,13 @@ internal sealed class MapEditorTutorial
         }
     }
 
+    /// <summary>Draws the pointer, with a ring spreading out from each recent click.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="rounded">The rounded shapes to draw with.</param>
+    /// <param name="grid">The animation's grid.</param>
+    /// <param name="cell">The size of a cell, in pixels.</param>
+    /// <param name="state">What the animation shows at this moment.</param>
+    /// <param name="look">The colours and sizes to draw with.</param>
     private static void DrawPointer(SpriteBatch sprites, RoundedShapes rounded, Rectangle grid, float cell, TutorialDemoState state,
         TutorialDemoLook look)
     {

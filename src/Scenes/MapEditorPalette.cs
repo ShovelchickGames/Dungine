@@ -233,6 +233,14 @@ internal sealed class MapEditorPalette : IDisposable
         _ => EditorTile.Empty,
     };
 
+    /// <summary>Draws one of the palette's buttons, lighter under the pointer and marked when chosen.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="area">The button's area.</param>
+    /// <param name="words">The words.</param>
+    /// <param name="chosen">Whether it is the one chosen.</param>
+    /// <param name="pointer">The pointer, in window pixels.</param>
+    /// <param name="look">The colours and sizes to draw with.</param>
+    /// <param name="enabled">Whether it can be pressed; a button that cannot is faded.</param>
     private void DrawButton(SpriteBatch sprites, Rectangle area, string words, bool chosen, Point pointer, PaletteLook look, bool enabled = true)
     {
         Color fill = !enabled ? look.ControlColor * 0.45f : chosen ? look.ControlSelectedColor : area.Contains(pointer) ? look.ControlHoverColor : look.ControlColor;
