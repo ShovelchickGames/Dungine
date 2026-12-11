@@ -60,17 +60,16 @@ internal static class DoorArt
         return pixels;
     }
 
-    // How much of a wall's width a fitted door and its frame cover, and how much of its height (the door stands on the floor).
-    private const float FittedWidth = 0.92f, FittedHeight = 0.89f;
+    // The most of a wall's width and height a fitted door and its frame cover (the door stands on the floor).
+    private const float FittedWidth = 0.86f, FittedHeight = 0.89f;
 
-    /// <summary>Fits a portrait sprite onto a transparent, square wall texture.</summary>
+    /// <summary>Fits a door sprite onto a transparent, square wall texture, as large as the wall allows without stretching it.</summary>
     /// <param name="device">The graphics device.</param>
     /// <param name="sprite">The premultiplied door sprite, including its stone frame.</param>
     /// <returns>A mipmapped texture that the caller owns.</returns>
     public static Texture2D FitToWall(GraphicsDevice device, Texture2D sprite)
     {
         const int size = 512;
-        const int width = (int)(FittedWidth * size);
         var source = new Color[sprite.Width * sprite.Height];
         sprite.GetData(source);
         int leftEdge = sprite.Width, rightEdge = -1, topEdge = sprite.Height, bottomEdge = -1;
@@ -89,7 +88,8 @@ internal static class DoorArt
         if (rightEdge >= leftEdge)
         {
             int sourceWidth = rightEdge - leftEdge + 1, sourceHeight = bottomEdge - topEdge + 1;
-            int height = (int)(size * FittedHeight);
+            float scale = Math.Min(FittedWidth * size / sourceWidth, FittedHeight * size / sourceHeight);
+            int width = Math.Max(2, (int)(sourceWidth * scale)), height = Math.Max(2, (int)(sourceHeight * scale));
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
             {

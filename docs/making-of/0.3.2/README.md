@@ -17,7 +17,7 @@ Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 005.
+Numbering starts at 001 for each version. The next free number is 007.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -25,3 +25,5 @@ Numbering starts at 001 for each version. The next free number is 005.
 | 002 | 2026-12-11 | [Retiring the arched door](002-retiring-the-arched-door.md) | The coded arched door is no longer drawn or offered; floors that name it show the oak door. |
 | 003 | 2026-12-11 | [A wispier torch flame](003-torch-flame.md) | The torch flame becomes tall, wispy and layered, with a glowing ember rim. |
 | 004 | 2026-12-11 | [Wider oak and steel doors](004-wider-doors.md) | The oak and steel doors fill 92% of the wall instead of 76%. |
+| 005 | 2026-12-11 | [Redrawn doors with matching frames](005-redrawn-doors.md) | The oak and steel door pictures are redrawn as wider double doors, unstretched, with a wooden and a steel frame. |
+| 006 | 2026-12-11 | [Door pictures A and B](006-door-a-and-b.md) | The redrawn double doors are renamed `_B`, and single-door versions are added as `_A`. |
