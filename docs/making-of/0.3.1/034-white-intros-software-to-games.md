@@ -18,7 +18,11 @@ Make both intro backgrounds white. Then have the Shovelchick image appear readin
 - Both pictures had the cream baked into their pixels, so a background setting alone could not whiten them. `PoweredByDungine.png` was scaled channel by channel so its cream border became white (the artwork is otherwise unchanged); `StudioLogo.json` also sets `backgroundColor` to white.
 - The Shovelchick picture was whitened the same way and its lettering painted out. It is now `ShovelchickGames-Figure.png` (the old `ShovelchickGames-Logo.png` is gone), and the name is drawn in code with the game's UI font.
 - `StudioLogoScene` turns that picture into a mask at load so the drawing can be tinted any colour. Each letter of the old and new wording shares a slot; the slot width and the letters' opacity mix between the two, so the extra letters of "Software" shrink away and the line stays centred. Eased in and out.
-- All timing and colours are data: a new `wordmark` block in `StudioLogo.json` (text, size, position, start 1.5 s, transition 1 s, hold 1.5 s, orange `#F28C1E`). That image's hold is therefore 4 seconds; the others keep `holdSeconds`.
+- All timing and colours are data: a new `wordmark` block in `StudioLogo.json` (text, size, position, start 1.5 s, transition 1 s, hold 1.5 s, orange `#D9640B`). That image's hold is therefore 4 seconds; the others keep `holdSeconds`.
+
+## Follow-up: a darker orange and a narrower dungeon base
+
+The owner asked for a darker orange, so the final colour went from `#F28C1E` to `#D9640B`. They also asked for the dungeon image on the Dungine screen to be less wide at the bottom. `PoweredByDungine.png` now fades to white outside a window that narrows from about 1520 to 960 pixels wide over its lower third (the picture is 1670 wide), so the spread of rubble, water and vines tapers in. The arch, creatures, torches and the lettering are untouched, and the hotspots are above the faded area. This was my reading of "less wide"; a cropped or rescaled picture would be the alternative.
 
 ## Decisions and trade-offs
 
