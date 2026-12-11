@@ -1,5 +1,5 @@
-// 261207_code
-// 261203_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -12,6 +12,21 @@ namespace Dungine.Scenes;
 /// </summary>
 internal static class BoardGeometry
 {
+    /// <summary>Makes a box of a size with its middle on a point, its corner rounded to the nearest pixel.</summary>
+    /// <param name="middle">The box's middle.</param>
+    /// <param name="width">The box's width.</param>
+    /// <param name="height">The box's height.</param>
+    /// <returns>The box.</returns>
+    public static Rectangle CentredBox(Vector2 middle, int width, int height) =>
+        new((int)MathF.Round(middle.X - width / 2f), (int)MathF.Round(middle.Y - height / 2f), width, height);
+
+    /// <summary>Makes the square a circle fits in, rounded to the nearest pixel.</summary>
+    /// <param name="middle">The circle's middle.</param>
+    /// <param name="radius">The circle's radius.</param>
+    /// <returns>The square.</returns>
+    public static Rectangle CircleBox(Vector2 middle, float radius) =>
+        new((int)MathF.Round(middle.X - radius), (int)MathF.Round(middle.Y - radius), (int)MathF.Round(2 * radius), (int)MathF.Round(2 * radius));
+
     /// <summary>Works out how the design-sized board sits in a window: as large as fits without stretching, centred.</summary>
     /// <param name="viewWidth">The window's drawing width in pixels.</param>
     /// <param name="viewHeight">The window's drawing height in pixels.</param>

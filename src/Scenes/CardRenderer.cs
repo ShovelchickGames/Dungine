@@ -1,5 +1,5 @@
-// 261207_code
-// 261203_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -291,8 +291,7 @@ internal sealed class CardRenderer
                 FrameCostDisc costDisc = _frames.CostDisc;
                 float radius = cost.Size * costDisc.RadiusFraction * scale;
                 Vector2 at = new(bounds.X + cost.X * scale, bounds.Y + (cost.Y - cost.Size * costDisc.RiseFraction) * scale);
-                var disc = new Rectangle((int)MathF.Round(at.X - radius), (int)MathF.Round(at.Y - radius),
-                    (int)MathF.Round(2 * radius), (int)MathF.Round(2 * radius));
+                Rectangle disc = BoardGeometry.CircleBox(at, radius);
                 Color fill = _costBlocked ? frame.BlockedCostColor : CastableCostColor(card);
                 _rounded.Fill(_sprites, disc, disc.Width / 2, Multiply(fill, tint));
             }
@@ -498,8 +497,7 @@ internal sealed class CardRenderer
 
         float r = compact.CostRadius * scale;
         Vector2 middle = CompactCostMiddle(bounds);
-        var ring = new Rectangle((int)MathF.Round(middle.X - r), (int)MathF.Round(middle.Y - r),
-            (int)MathF.Round(2 * r), (int)MathF.Round(2 * r));
+        Rectangle ring = BoardGeometry.CircleBox(middle, r);
         // Black when the card cannot be cast; otherwise the card's colour, which is the header's plain colour.
         _rounded.Fill(_sprites, ring, ring.Width / 2, Multiply(_costBlocked ? frame.BlockedCostColor : castable, tint));
 

@@ -1,5 +1,5 @@
-// 261208_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -95,7 +95,7 @@ internal sealed partial class GameBoardScene
         int across = box.TriangleSize;
         int tall = (int)MathF.Round(across * 0.8f);
         Vector2 middle = space.Center.ToVector2();
-        var arrow = new Rectangle((int)MathF.Round(middle.X - across / 2f), (int)MathF.Round(middle.Y - tall / 2f), across, tall);
+        Rectangle arrow = BoardGeometry.CentredBox(middle, across, tall);
         _sprites.Draw(_arrowImage, arrow, null, colors.Text, 0, Vector2.Zero,
             _sortDescending ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
 

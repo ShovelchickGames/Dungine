@@ -1,5 +1,5 @@
-// 261207_code
-// 261203_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -244,5 +244,15 @@ public class BoardPartsTests
             match.StepBattle();
         fades.Advance(match, 1f);
         Assert.Empty(fades.Showing);
+    }
+
+    /// <summary>A centred box and a circle's square sit on their middle, rounded to the nearest pixel.</summary>
+    [Fact]
+    public void CentredBoxesAndCircleSquaresSitOnTheirMiddle()
+    {
+        Assert.Equal(new Rectangle(8, 17, 4, 6), BoardGeometry.CentredBox(new Vector2(10, 20), 4, 6));
+        Assert.Equal(new Rectangle(9, 18, 3, 5), BoardGeometry.CentredBox(new Vector2(10.4f, 20.4f), 3, 5));
+        Assert.Equal(new Rectangle(7, 17, 6, 6), BoardGeometry.CircleBox(new Vector2(10, 20), 3));
+        Assert.Equal(new Rectangle(8, 18, 5, 5), BoardGeometry.CircleBox(new Vector2(10.2f, 20.2f), 2.4f));
     }
 }

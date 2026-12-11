@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261205_documentation
 
 using Dungine.Data;
@@ -43,7 +43,7 @@ internal sealed partial class GameBoardScene
         return Enum.TryParse(name.During, out TurnPhase phase)
             ? phase
             : throw new InvalidDataException(
-                $"Genre/CardBattle/GameBoard/GameBoard.json text.phases \"{name.Label}\" is during \"{name.During}\", which is not a turn state.");
+                $"{BoardSettings.File} text.phases \"{name.Label}\" is during \"{name.During}\", which is not a turn state.");
     }
 
     /// <summary>

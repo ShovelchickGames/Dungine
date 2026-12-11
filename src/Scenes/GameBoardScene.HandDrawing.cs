@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -117,8 +117,7 @@ internal sealed partial class GameBoardScene
             Vector2 middle = Vector2.Lerp(from, rest.Center.ToVector2(), t);
             float grown = MathHelper.Lerp(style.StartScale, 1, t);
             var size = new Point((int)MathF.Round(rest.Width * grown), (int)MathF.Round(rest.Height * grown));
-            var bounds = new Rectangle((int)MathF.Round(middle.X - size.X / 2f), (int)MathF.Round(middle.Y - size.Y / 2f),
-                size.X, size.Y);
+            Rectangle bounds = BoardGeometry.CentredBox(middle, size.X, size.Y);
             // A flip about the card's upright axis, from its back to its face, slowing as it lands: the width shows as
             // the cosine of the flip, and a negative one is the back. A swing about its middle dies away, and it
             // foreshortens in height as if it also pitched.

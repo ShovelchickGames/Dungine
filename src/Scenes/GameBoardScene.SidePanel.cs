@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -27,8 +27,7 @@ internal sealed partial class GameBoardScene
         int size = PortraitSize(side);
         // The portraits sit in the window's corners, the same space from each edge to the farthest of the
         // rings and badges: the left side, and the top for the opponent or the bottom for the player.
-        var frame = new Rectangle((int)MathF.Round(ColumnX() - size / 2f), (int)MathF.Round(PortraitCentreY(side) - size / 2f),
-            size, size);
+        Rectangle frame = BoardGeometry.CentredBox(new Vector2(ColumnX(), PortraitCentreY(side)), size, size);
         Vector2 centre = frame.Center.ToVector2();
 
         DrawPortrait(side, character, portrait, frame);
@@ -167,8 +166,7 @@ internal sealed partial class GameBoardScene
         {
             float angle = middle + PileRow(index) * step;
             var at = new Vector2(centre.X - MathF.Sin(angle) * ringRadius, centre.Y + MathF.Cos(angle) * ringRadius);
-            var area = new Rectangle((int)MathF.Round(at.X - pileRadius), (int)MathF.Round(at.Y - pileRadius),
-                (int)MathF.Round(2 * pileRadius), (int)MathF.Round(2 * pileRadius));
+            Rectangle area = BoardGeometry.CircleBox(at, pileRadius);
             _rounded.Fill(_sprites, area, area.Width / 2, badge.Fill);
             _rounded.Outline(_sprites, area, area.Width / 2, badge.BorderWidth, badge.Border);
             _font.DrawMiddle(_sprites, counts[index], area.Center.ToVector2(), badge.TextSize * piles.SizeFraction,
@@ -254,7 +252,7 @@ internal sealed partial class GameBoardScene
     private Color RingColor(string name, string setting) =>
         Style.PortraitRing.Colors.TryGetValue(name, out Color color)
             ? color
-            : throw new InvalidDataException($"Genre/CardBattle/GameBoard/GameBoard.json portraitRing.colors has no color for \"{name}\" ({setting}).");
+            : throw new InvalidDataException($"{BoardSettings.File} portraitRing.colors has no color for \"{name}\" ({setting}).");
 
     /// <summary>
     /// Draws a circle for each colour in an arc up the left of the player's portrait, in line with the counters' boxes,
@@ -280,8 +278,7 @@ internal sealed partial class GameBoardScene
             string name = circles.Colors[i];
             Color colour = RingColor(name, "shardColorCircles");
             Vector2 middle = row.CentreOf(centre, i, count);
-            var area = new Rectangle((int)MathF.Round(middle.X - row.Diameter / 2f),
-                (int)MathF.Round(middle.Y - row.Diameter / 2f), row.Diameter, row.Diameter);
+            Rectangle area = BoardGeometry.CentredBox(middle, row.Diameter, row.Diameter);
             // A circle that is not lit has no fill (unlitBrightness 0) or a much darker shade of its colour; lighting one
             // is a matter of adding its colour to LitShardColors. The border is the same either way.
             float brightness = lit.Contains(name) ? 1 : circles.UnlitBrightness;
