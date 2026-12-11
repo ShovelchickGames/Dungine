@@ -100,7 +100,10 @@ internal sealed class Lexicon
     }
 }
 
-/// <summary>The pronunciation dictionary as it is written in <c>AppData/Game/Pronunciations.json</c>.</summary>
+/// <summary>
+/// A pronunciation dictionary as it is written in <c>AppData/Game/Audio/Voice/Pronunciation.json</c> (the engine's words) or in
+/// a game's own file laid over it, such as <c>AppData/Audio/Voice/DudeburgIntro-Pronunciation.json</c>.
+/// </summary>
 /// <param name="Words">Each word with its pronunciation (see <see cref="Lexicon"/>).</param>
 internal sealed record PronunciationSettings(Dictionary<string, string> Words)
 {
@@ -109,4 +112,28 @@ internal sealed record PronunciationSettings(Dictionary<string, string> Words)
     /// <returns>The dictionary.</returns>
     /// <exception cref="InvalidDataException">A pronunciation cannot be read.</exception>
     public Lexicon Build(string file) => Lexicon.From(Words, file);
+
+    /// <summary>The engine's words, which every game shares.</summary>
+    public const string EngineFile = "Game/Audio/Voice/Pronunciation.json";
+
+    /// <summary>The words the Dudeburg intro needs, laid over the engine's, so a word in both takes the game's pronunciation.</summary>
+    public const string GameFile = "Audio/Voice/DudeburgIntro-Pronunciation.json";
+
+    /// <summary>Builds the game's dictionary: the engine's words with the game's own laid over them, then any more files in order.</summary>
+    /// <param name="data">The game data.</param>
+    /// <param name="moreFiles">Files whose words are laid over the game's, such as a narrator's.</param>
+    /// <returns>The dictionary.</returns>
+    /// <exception cref="InvalidDataException">A file is missing or a pronunciation cannot be read.</exception>
+    public static Lexicon Load(GameData data, params string[] moreFiles)
+    {
+        string[] files = [EngineFile, GameFile, .. moreFiles];
+        var words = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string file in files)
+        {
+            foreach ((string word, string sounds) in data.Load<PronunciationSettings>(file).Words)
+                words[word] = sounds;
+        }
+
+        return Lexicon.From(words, string.Join(" or ", files));
+    }
 }

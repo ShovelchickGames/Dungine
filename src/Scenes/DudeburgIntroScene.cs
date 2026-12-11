@@ -14,7 +14,6 @@ namespace Dungine.Scenes;
 internal sealed class DudeburgIntroScene : IScene
 {
     private const string SettingsFile = "Game/Intro/Intro.json";
-    private const string PronunciationsFile = "Audio/Voice/DudeburgIntro-Pronunciation.json";
     private static readonly string[] Headings = ["One", "Two"];
     private readonly GraphicsDevice _device;
     private readonly Func<IScene> _next;
@@ -58,13 +57,7 @@ internal sealed class DudeburgIntroScene : IScene
     }
 
     /// <summary>Builds the game's dictionary with the narrator's own words laid over it, so other voices keep theirs.</summary>
-    internal static Lexicon LoadLexicon(GameData data, string narratorFile)
-    {
-        var words = new Dictionary<string, string>(data.Load<PronunciationSettings>(PronunciationsFile).Words, StringComparer.OrdinalIgnoreCase);
-        foreach ((string word, string sounds) in data.Load<PronunciationSettings>(narratorFile).Words)
-            words[word] = sounds;
-        return Lexicon.From(words, $"{PronunciationsFile} or {narratorFile}");
-    }
+    internal static Lexicon LoadLexicon(GameData data, string narratorFile) => PronunciationSettings.Load(data, narratorFile);
 
     /// <summary>
     /// Reads the body text of the two Markdown sections. No heading is ever part of the story: <c>## One</c> and

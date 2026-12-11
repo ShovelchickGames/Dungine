@@ -351,7 +351,7 @@ public class FormantSpeechTests
     public void GameDictionaryLoadsAndSpeaksEveryCharacterLine()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        Lexicon lexicon = data.Load<PronunciationSettings>("Audio/Voice/DudeburgIntro-Pronunciation.json").Build("Game/Intro/Pronunciations.json");
+        Lexicon lexicon = PronunciationSettings.Load(data);
         Assert.True(lexicon.Count > 20);
         foreach (string line in new[] { "Brains. We want brains.", "Hungry. So very hungry.", "Are you coming with us?", "Hello, there! Stay behind me." })
         {

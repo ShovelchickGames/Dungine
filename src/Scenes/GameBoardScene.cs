@@ -151,7 +151,7 @@ internal sealed partial class GameBoardScene : IScene
 
         _voices = VoiceSettings.Load(data);
         _voicePlayer = new BabbleVoicePlayer(_voices,
-            data.Load<PronunciationSettings>(PronunciationsFile).Build(PronunciationsFile));
+            PronunciationSettings.Load(data));
         _setup = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
         _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Genre/CardBattle/Match.json"));
         StartMatch();

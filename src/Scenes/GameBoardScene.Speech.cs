@@ -15,8 +15,6 @@ namespace Dungine.Scenes;
 /// </summary>
 internal sealed partial class GameBoardScene
 {
-    private const string PronunciationsFile = "Audio/Voice/DudeburgIntro-Pronunciation.json";
-
     private readonly VoiceSettings _voices;
     private readonly BabbleVoicePlayer _voicePlayer;
 
