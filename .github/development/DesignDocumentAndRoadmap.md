@@ -19,6 +19,7 @@
 
 - map annd message log
 
+DungeonCrawlerUI.json
 
 I scoped this step to the tabs only. The older OBJECTS-tab options and the door and entrance panels still work beside the new inspector. Retiring them is a bigger change, so I left it until you've used the editor.
 
