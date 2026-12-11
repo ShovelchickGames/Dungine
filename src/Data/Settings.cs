@@ -151,7 +151,29 @@ internal sealed record StudioIntroSettings(
 /// <param name="Hotspots">The places on the images that can be clicked. A click anywhere else does nothing; Space, Enter and the Start button still skip.</param>
 /// <param name="Announcements">What is spoken when a mode is switched on.</param>
 /// <param name="BackgroundColor">The colour that fills the rest of the screen behind every image; each image's top-left pixel when left out.</param>
-internal sealed record StudioLogoSettings(string[] Images, float HoldSeconds, float SlideSeconds, StudioLogoHotspot[] Hotspots, StudioLogoAnnouncements Announcements, Color? BackgroundColor = null);
+/// <param name="Wordmark">The studio name drawn over one image, which changes its wording and colour; none when left out.</param>
+internal sealed record StudioLogoSettings(string[] Images, float HoldSeconds, float SlideSeconds, StudioLogoHotspot[] Hotspots, StudioLogoAnnouncements Announcements, Color? BackgroundColor = null, StudioLogoWordmark? Wordmark = null);
+
+/// <summary>
+/// A line of text drawn over one studio logo image. After <paramref name="StartSeconds"/> its letters morph from
+/// <paramref name="From"/> to <paramref name="To"/>, the line stays centred, and the text and the image's ink fade from
+/// <paramref name="InkColor"/> to <paramref name="ToColor"/>. The image is a dark drawing on white, so it has no lettering of its own.
+/// </summary>
+/// <param name="Image">The place of the image in the list of images.</param>
+/// <param name="Font">The font settings file.</param>
+/// <param name="From">The wording at first.</param>
+/// <param name="To">The wording after the morph.</param>
+/// <param name="Size">The text size, in pixels of the image's file.</param>
+/// <param name="X">The middle of the line across, in pixels of the image's file.</param>
+/// <param name="Y">The middle of the capital letters' height, in pixels of the image's file.</param>
+/// <param name="InkColor">The colour of the drawing and the text at first.</param>
+/// <param name="ToColor">The colour they change to.</param>
+/// <param name="StartSeconds">How long after the image is shown the change begins.</param>
+/// <param name="TransitionSeconds">How long the change takes.</param>
+/// <param name="HoldSeconds">How long the image stays after the change is complete.</param>
+internal sealed record StudioLogoWordmark(
+    int Image, string Font, string From, string To, float Size, float X, float Y,
+    Color InkColor, Color ToColor, float StartSeconds, float TransitionSeconds, float HoldSeconds);
 
 /// <summary>The announcer's lines said when a mode is switched on from a hotspot, by their names in <c>Game/Announcer.json</c>.</summary>
 /// <param name="Debug">Said when debug mode is switched on.</param>
