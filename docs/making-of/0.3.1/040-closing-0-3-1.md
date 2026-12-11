@@ -15,6 +15,7 @@ The owner is ending the 0.3.1 iteration and asked for the version to be confirme
 
 - Confirmed 0.3.1.0 in `src/Dungine.csproj`, `src/app.manifest`, `src/ProjectInfo.cs`, `Game/Game.json` (window title "Dungine 0.3.1"), `TitleScreen.json` (title screen "Dungine v0.3.1") and its test. Nothing needed changing.
 - Reviewed `AGENTS.md`, `CLAUDE.md` and `.github/agents/`. The owner asked for suggestions, so nothing in them was rewritten; the suggestions are listed below.
+- Split the combined 0.3 release notes into [`rn0.3.0.md`](../../rn/rn0.3.0.md) and [`rn0.3.1.md`](../../rn/rn0.3.1.md), and repointed the links to them.
 - Updated the README, manual, changelog, release notes, known issues and the making-of index. Several statements had gone stale: the manual's dungeon screen still had the party portraits, compass and log (removed in chapter 018); New Game still showed the intro placeholder (it now plays the Dudeburg story); the manual and README counted three floors where there are seven; and the test count was from 0.3.0.
 - Added the 0.3.1 features that were missing from the changelog and release notes: the Dudeburg intro (chapters 002 to 017), the zombie and skeleton emergence before combat (chapters 023 to 033), the dirt floors and rock ceilings (chapters 021 and 024), and the map editor's palette, tools, walls, undo, inspector, floor tabs and tutorial (chapters 035 to 039).
 

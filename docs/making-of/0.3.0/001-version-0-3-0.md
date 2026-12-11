@@ -15,7 +15,7 @@ The story so far: [*The Vampire and his Dog*](../0.2.2/README.md) closed its fir
 
 ## What we did
 
-The version is 0.3.0.0 in the project file, the manifest and `ProjectInfo.cs`. The title screen reads "Dungine v0.3.0" and the title bar "Dungine 0.3.0". The documents that give the current version follow, and Aragorn's release notes moved to [`rn0.3.md`](../../rn/rn0.3.md).
+The version is 0.3.0.0 in the project file, the manifest and `ProjectInfo.cs`. The title screen reads "Dungine v0.3.0" and the title bar "Dungine 0.3.0". The documents that give the current version follow, and Aragorn's release notes moved to [`rn0.3.0.md`](../../rn/rn0.3.0.md).
 
 ## Decisions and trade-offs
 

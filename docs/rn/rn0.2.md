@@ -47,4 +47,4 @@ The full story is in the [making-of](../making-of/0.2.3/README.md), starting wit
 
 ## Dungine: Aragorn
 
-The iteration after this one started as 0.2.3.0 and is now 0.3.0.0; see the [0.3 release notes](rn0.3.md).
+The iteration after this one started as 0.2.3.0 and is now 0.3.0.0; see the [0.3.0 release notes](rn0.3.0.md).

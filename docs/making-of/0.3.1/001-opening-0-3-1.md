@@ -17,7 +17,7 @@ The version is 0.3.1.0 in `src/Dungine.csproj`, `src/app.manifest` and `src/Proj
 
 ## Decisions and trade-offs
 
-- **Decision:** 0.3.1 shares the [0.3 release notes](../../rn/rn0.3.md) rather than starting a new file.
+- **Decision:** 0.3.1 started in the shared [0.3 release notes](../../rn/rn0.3.0.md); at closing they were split into one file per version ([chapter 040](040-closing-0-3-1.md)).
 - **Decision:** the known issues and roadmap are unchanged, because what 0.3.0 left open is still open.
 
 ## Pictures and attachments
