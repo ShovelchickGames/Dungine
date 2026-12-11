@@ -292,6 +292,29 @@ public class MapEditorTests
         Assert.Equal("3, 4", MapEditorInfo.Coordinates(null, 24, 3, 4));
     }
 
+    /// <summary>Only the chosen component contributes controls to the right column.</summary>
+    [Fact]
+    public void ComponentOptionsUseTheRightColumn()
+    {
+        var body = new Rectangle(1100, 70, 280, 700);
+        string[] sides = ["N", "E", "S", "W"];
+        PanelWidget Component(string option) => new(PanelWidgetKind.Icon, option, "", new Rectangle(20, 100, 28, 28));
+
+        List<PanelWidget> chest = MapEditorLayout.ComponentOptions(Component(FloorOptions.Chest), body, 28, sides);
+        Assert.Equal(FloorOptions.Chest, Assert.Single(chest).Option);
+
+        List<PanelWidget> combat = MapEditorLayout.ComponentOptions(Component(FloorOptions.Combat), body, 28, sides);
+        Assert.Equal(new[] { PanelWidgetKind.Icon, PanelWidgetKind.Choice }, combat.Select(widget => widget.Kind));
+        Assert.All(combat, widget => Assert.True(body.Contains(widget.Area)));
+
+        var hidden = Component("") with { Compass = FloorOptions.HiddenDoor };
+        List<PanelWidget> compass = MapEditorLayout.ComponentOptions(hidden, body, 28, sides);
+        Assert.Equal(Enum.GetValues<Facing>().Select(side => FloorOptions.ForSide(FloorOptions.HiddenDoor, side)),
+            compass.Select(widget => widget.Option));
+        Assert.All(compass, widget => Assert.True(body.Contains(widget.Area)));
+        Assert.Empty(MapEditorLayout.ComponentOptions(hidden with { Compass = FloorOptions.VisibleDoor }, body, 28, sides));
+    }
+
     /// <summary>The options for a cell fit the area given them, do not overlap, and give each text box a tick box of its own.</summary>
     [Theory]
     [InlineData(1280, 720)]

@@ -48,9 +48,7 @@ internal sealed class MapEditorScene : IScene
     private InsertQuestion? _insert;
     private double _spinHeld;
     private double _nextSpin;
-    private EditorTool? _tool;
-    private bool _doorOptionsOpen;
-    private (bool On, (int X, int Y) At)? _painting;
+    private PanelWidget? _component;
     private (Point From, MapEditorView View)? _panning;
     private DungeonDoorStyle _doorStyle = DungeonDoorStyle.Arched;
     private readonly Texture2D _archedDoor;
@@ -130,7 +128,7 @@ internal sealed class MapEditorScene : IScene
     public Point? OwnWindowSize => new Point(_settings.WindowWidth, _settings.WindowHeight);
 
     /// <inheritdoc/>
-    public bool ClosesOnQuit => Asking || _tool is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null || _edits.Changed().Count > 0;
+    public bool ClosesOnQuit => Asking || _component is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null || _edits.Changed().Count > 0;
 
     /// <summary>Whether a question is on screen, which takes every click until it is answered.</summary>
     private bool Asking => _prompt is not null || _insert is not null;
@@ -145,11 +143,21 @@ internal sealed class MapEditorScene : IScene
         MapEditorLayout.Cell(GridArea, _gridCells, 0, 0).Width, _settings.DoorSideBoxSide, _settings.DoorSideBoxGap);
 
     /// <summary>The entrance's tick boxes in the right column.</summary>
-    private Rectangle[] EntranceBoxes => MapEditorLayout.EntranceBoxes(RightColumn.Body, _settings.CompassBoxSide);
+    private Rectangle[] EntranceBoxes
+    {
+        get
+        {
+            Rectangle body = RightColumn.Body;
+            body.Y += ComponentRowHeight + 12;
+            return MapEditorLayout.EntranceBoxes(body, _settings.CompassBoxSide);
+        }
+    }
 
-    /// <summary>Whether the right column shows the entrance's settings: while the entrance is picked or its square is selected.</summary>
-    private bool ShowsEntranceOptions => !_doorOptionsOpen && _editor is { } editor
-        && (_tool?.Option == FloorOptions.Entrance || _selected == (editor.Start.X, editor.Start.Y));
+    private bool ShowsDoorOptions => _selected is not null && _component?.Compass == FloorOptions.VisibleDoor;
+
+    /// <summary>The entrance controls belong to the selected entrance square.</summary>
+    private bool ShowsEntranceOptions => _component?.Option == FloorOptions.Entrance && _editor is { } editor
+        && _selected == (editor.Start.X, editor.Start.Y);
 
     private int WindowWidth => _device.Viewport.Width;
 
@@ -185,10 +193,16 @@ internal sealed class MapEditorScene : IScene
 
     private float InfoTextSize => WindowHeight * _settings.InfoTextFraction;
 
-    /// <summary>The widgets of the options in the left column, and the height of one line of them.</summary>
-    private (List<PanelWidget> Widgets, int RowHeight) Options => MapEditorLayout.PanelWidgets(
+    /// <summary>The component palette layout in the left column.</summary>
+    private (List<PanelWidget> Widgets, int RowHeight) Palette => MapEditorLayout.PanelWidgets(
         MapEditorLayout.OptionsArea(WindowWidth, WindowHeight, _settings.FloorRowFraction), _settings.CompassPerRow, MapEditorLayout.Cell(GridArea, _gridCells, 0, 0).Width,
         _settings.CompassBoxSide, _settings.CompassBoxGap, _settings.VisibleDoorIconSide);
+
+    private int ComponentRowHeight => Math.Max(28, _settings.CompassBoxSide + 8);
+
+    private List<PanelWidget> ComponentOptions => _selected is not null && _component is { } component
+        ? MapEditorLayout.ComponentOptions(component, RightColumn.Body, ComponentRowHeight, _settings.Text.Sides)
+        : [];
 
     /// <inheritdoc/>
     public IScene Update(TimeSpan elapsed, SceneInput input)
@@ -234,14 +248,14 @@ internal sealed class MapEditorScene : IScene
                     _pairFrom = null;
                 else if (_keyFrom is not null)
                     _keyFrom = null;
-                else if (_tool is not null)
-                    PutAwayTool();
+                else if (_component is not null)
+                    CloseComponent();
                 else if (_selected is not null)
                     Deselect();
                 else
                     GuardUnsaved(() => _closing = true);
-        _pairFrom = null;
-        _keyFrom = null;
+                _pairFrom = null;
+                _keyFrom = null;
 
                 return this;
             }
@@ -255,8 +269,6 @@ internal sealed class MapEditorScene : IScene
             PanGrid(input);
             if (input.Clicked)
                 Click();
-            else
-                Paint(input);
         }
         finally
         {
@@ -271,7 +283,7 @@ internal sealed class MapEditorScene : IScene
     /// <summary>Acts on a click when no question is asked: a button, an option, or a grid cell.</summary>
     private void Click()
     {
-        BoardDiagnostics.Say($"editor click at {_pointer}, viewport {WindowWidth}x{WindowHeight}, tool {_tool?.Option}, selected {_selected}, entrance options {ShowsEntranceOptions}");
+        BoardDiagnostics.Say($"editor click at {_pointer}, viewport {WindowWidth}x{WindowHeight}, component {_component?.Icon?.Key}, selected {_selected}, entrance options {ShowsEntranceOptions}");
         if (_dropdownOpen)
         {
             ClickDropdown();
@@ -303,7 +315,7 @@ internal sealed class MapEditorScene : IScene
         {
             _focus = null;
         }
-        else if (ClickOption() || ClickDoorOptions() || ClickEntranceOptions())
+        else if (ClickComponent() || ClickComponentOption() || ClickDoorOptions() || ClickEntranceOptions())
         {
             return;
         }
@@ -318,8 +330,7 @@ internal sealed class MapEditorScene : IScene
     }
 
     /// <summary>
-    /// Acts on a click on a grid cell: finishes a teleporter or a key that waits for its second square, otherwise puts the
-    /// picked option on the square, or, with none picked, selects it. Clicking the selected square again deselects it.
+    /// Selects a square or finishes an in-progress teleporter or key link.
     /// </summary>
     /// <param name="column">The grid column.</param>
     /// <param name="row">The grid row.</param>
@@ -336,7 +347,7 @@ internal sealed class MapEditorScene : IScene
             _pairFrom = null;
             if ((x, y) != first && editor.InFloor(x, y) && !editor.Pair(first.X, first.Y, x, y))
                 _label = _settings.Text.Refused;
-            _selected = _tool is not null ? null : editor.InFloor(x, y) ? (x, y) : first;
+            _selected = editor.InFloor(x, y) ? (x, y) : first;
         }
         else if (_keyFrom is { } key)
         {
@@ -345,7 +356,7 @@ internal sealed class MapEditorScene : IScene
             if (editor.LinkKey(key.X, key.Y, x, y, side))
             {
                 _keyFrom = null;
-                _selected = _tool is null ? key : null;
+                _selected = key;
             }
             else
                 _label = _settings.Text.NotADoor;
@@ -353,10 +364,6 @@ internal sealed class MapEditorScene : IScene
         else if (!editor.InFloor(x, y))
         {
             Deselect();
-        }
-        else if (_tool is { } tool)
-        {
-            UseTool(editor, tool, (x, y));
         }
         else if (_selected == (x, y))
         {
@@ -368,143 +375,58 @@ internal sealed class MapEditorScene : IScene
         }
     }
 
-    /// <summary>Puts the picked option on a square.</summary>
-    /// <param name="editor">The floor.</param>
-    /// <param name="tool">The picked option.</param>
-    /// <param name="cell">The square.</param>
-    private void UseTool(FloorEditor editor, EditorTool tool, (int X, int Y) cell)
-    {
-        _selected = null;
-        _label = "";
-        if (tool.Option == FloorOptions.Teleporter)
-        {
-            if (editor.IsOn(tool.Option, cell.X, cell.Y))
-                editor.Toggle(tool.Option, cell.X, cell.Y);
-            else
-                _pairFrom = cell;
-            return;
-        }
-
-        ToolResult result = tool.Apply(editor, cell.X, cell.Y, _doorStyle);
-        // The drag that may follow goes on doing what this click did.
-        if (result == ToolResult.Done && !tool.IsCompass && _settings.PaintOptions.Contains(tool.Option))
-            _painting = (editor.IsOn(tool.Option, cell.X, cell.Y), cell);
-
-        switch (result)
-        {
-            case ToolResult.NoSide:
-                _label = _settings.Text.NoSide;
-                break;
-            case ToolResult.Refused:
-                _label = _settings.Text.Refused;
-                break;
-            case ToolResult.Done when FloorOptions.WithText.Contains(tool.Option):
-                // The square is selected so that its words can be typed at once.
-                _selected = cell;
-                Focus(tool.Option, cell);
-                break;
-            case ToolResult.Done when tool.Option == FloorOptions.Key && editor.IsOn(tool.Option, cell.X, cell.Y):
-                _keyFrom = cell;
-                break;
-        }
-    }
-
-    /// <summary>Deselects the square, and puts away what was waiting on it.</summary>
+    /// <summary>Deselects the square and clears its component controls.</summary>
     private void Deselect()
     {
         _selected = null;
+        CloseComponent();
+    }
+
+    /// <summary>Closes the component controls and cancels an unfinished placement.</summary>
+    private void CloseComponent()
+    {
+        _component = null;
         _focus = null;
         _pairFrom = null;
         _keyFrom = null;
-        _doorOptionsOpen &= _tool is not null;
     }
 
-    /// <summary>Puts away the picked option, and with it the door options and anything half done.</summary>
-    private void PutAwayTool()
+    /// <summary>Selects a palette icon. Placement happens through the controls on the right.</summary>
+    private bool ClickComponent()
     {
-        _tool = null;
-        _doorOptionsOpen = false;
-        Deselect();
-    }
-
-    /// <summary>
-    /// Acts on a click on one of the options in the left column. With a square selected, the option changes that square;
-    /// otherwise it is picked, to be put on the squares clicked next, and clicking its icon again puts it away.
-    /// </summary>
-    /// <returns><see langword="true"/> if the click was on an option, whether or not it changed anything.</returns>
-    private bool ClickOption()
-    {
-        PanelWidget? hit = Options.Widgets.FirstOrDefault(widget =>
-            (widget.Kind != PanelWidgetKind.Icon || widget.Option.Length > 0 || widget.Compass.Length > 0) && widget.Area.Contains(_pointer));
+        PanelWidget? hit = Palette.Widgets.FirstOrDefault(widget =>
+            widget.Kind == PanelWidgetKind.Icon && widget.Area.Contains(_pointer));
         if (hit is null)
             return false;
 
-        if (_editor is null)
-            return true;
-
-        // The door options stay open only while the visible door is what is being worked with.
-        _doorOptionsOpen = hit.Compass == FloorOptions.VisibleDoor;
-        if (hit.Kind == PanelWidgetKind.Text)
+        if (_editor is not null && _selected is not null)
         {
-            if (_selected is { } typed && _editor.IsOn(hit.Option, typed.X, typed.Y))
-                Focus(hit.Option, typed);
-        }
-        else if (hit.Kind == PanelWidgetKind.Choice && _tool?.Option == hit.Option)
-        {
-            _dropdownOpen = true;
-        }
-        else if (_tool is null && _selected is { } cell)
-        {
-            ChangeSelected(hit, cell);
-        }
-        else if (hit.Kind != PanelWidgetKind.Choice)
-        {
-            PickTool(hit);
+            bool close = _component?.Icon?.Key == hit.Icon!.Key;
+            CloseComponent();
+            _label = "";
+            if (!close)
+                _component = hit;
         }
 
         return true;
     }
 
-    /// <summary>Picks an option to put on the squares clicked next, or changes or puts away the one picked.</summary>
-    /// <param name="hit">The icon or tick box clicked.</param>
-    private void PickTool(PanelWidget hit)
+    /// <summary>Applies an option for the component to the selected square.</summary>
+    private bool ClickComponentOption()
     {
-        _selected = null;
-        _focus = null;
-        _pairFrom = null;
-        _keyFrom = null;
+        if (_selected is not { } cell ||
+            ComponentOptions.FirstOrDefault(widget => widget.Area.Contains(_pointer)) is not { } hit)
+            return false;
+
         _label = "";
-        if (hit.Compass.Length > 0)
+        if (hit.Kind == PanelWidgetKind.Text)
         {
-            if (_tool?.Option == hit.Compass)
-                PutAwayTool();
-            else
-                _tool = new EditorTool(hit.Compass, true);
-        }
-        else if (CompassSide(hit.Option) is var (kind, side))
-        {
-            _tool = (_tool?.Option == kind ? _tool : new EditorTool(kind, true)).Flip(side);
-        }
-        else if (_tool?.Option == hit.Option)
-        {
-            PutAwayTool();
+            if (ShowsAsSet(hit.Option))
+                Focus(hit.Option, cell);
         }
         else
-        {
-            _tool = new EditorTool(hit.Option, false);
-        }
-    }
-
-    /// <summary>The compass and side a tick box belongs to, if it is a compass's.</summary>
-    /// <param name="option">The tick box's option.</param>
-    /// <returns>The compass's kind and the side, or <see langword="null"/>.</returns>
-    private static (string Kind, Facing Side)? CompassSide(string option)
-    {
-        foreach (string kind in MapEditorLayout.CompassKinds)
-            foreach (Facing side in Enum.GetValues<Facing>())
-                if (option == FloorOptions.ForSide(kind, side))
-                    return (kind, side);
-        return null;
+            ChangeSelected(hit, cell);
+        return true;
     }
 
     /// <summary>Changes the selected square with the option clicked.</summary>
@@ -513,11 +435,7 @@ internal sealed class MapEditorScene : IScene
     private void ChangeSelected(PanelWidget hit, (int X, int Y) cell)
     {
         FloorEditor editor = _editor!;
-        if (hit.Compass.Length > 0)
-        {
-            _focus = null;
-        }
-        else if (hit.Option == FloorOptions.Teleporter)
+        if (hit.Option == FloorOptions.Teleporter)
         {
             // Cut a teleporter the cell has; otherwise start one here, or cancel the one being started.
             _focus = null;
@@ -542,7 +460,7 @@ internal sealed class MapEditorScene : IScene
         else if (hit.Kind == PanelWidgetKind.Choice)
         {
             _focus = null;
-            _dropdownOpen = editor.IsOn(hit.Option, cell.X, cell.Y);
+            _dropdownOpen = true;
         }
         else if (!editor.Toggle(hit.Option, cell.X, cell.Y, _doorStyle))
         {
@@ -563,7 +481,7 @@ internal sealed class MapEditorScene : IScene
     /// <returns><see langword="true"/> if the click was on them.</returns>
     private bool ClickDoorOptions()
     {
-        if (!_doorOptionsOpen || !DoorOptions.Area.Contains(_pointer))
+        if (!ShowsDoorOptions || !DoorOptions.Area.Contains(_pointer))
             return false;
 
         DoorOptionsLayout layout = DoorOptions;
@@ -586,9 +504,7 @@ internal sealed class MapEditorScene : IScene
         {
             var side = (Facing)index;
             _label = "";
-            if (_tool is { } tool)
-                _tool = tool.Flip(side);
-            else if (_selected is { } cell && !editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side), cell.X, cell.Y, _doorStyle))
+            if (_selected is { } cell && !editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side), cell.X, cell.Y, _doorStyle))
                 _label = _settings.Text.Refused;
         }
 
@@ -613,17 +529,16 @@ internal sealed class MapEditorScene : IScene
         return true;
     }
 
-    /// <summary>Whether an option shows as set: held by the picked option, or, with none picked, on the selected square.</summary>
+    /// <summary>Whether the selected square has the option.</summary>
     /// <param name="option">The option's name.</param>
     /// <returns><see langword="true"/> if it shows as set.</returns>
     private bool ShowsAsSet(string option) =>
-        _tool?.Holds(option) ?? (_editor is not null && _selected is { } cell && _editor.IsOn(option, cell.X, cell.Y));
+        _editor is not null && _selected is { } cell && _editor.IsOn(option, cell.X, cell.Y);
 
-    /// <summary>The mob the combat box shows: the picked option's, or the selected square's.</summary>
+    /// <summary>The mob on the selected square.</summary>
     /// <returns>The mob, or <see langword="null"/> if the box has nothing to show.</returns>
     private string? ShownMob() =>
-        _tool is { Option: FloorOptions.Combat } tool ? tool.Mob
-        : _editor is not null && _selected is { } cell && _editor.IsOn(FloorOptions.Combat, cell.X, cell.Y)
+        _editor is not null && _selected is { } cell && _editor.IsOn(FloorOptions.Combat, cell.X, cell.Y)
             ? _editor.TextOf(FloorOptions.Combat, cell.X, cell.Y)
             : null;
 
@@ -631,8 +546,8 @@ internal sealed class MapEditorScene : IScene
     /// <returns>The list's area and the area of each row, or <see langword="null"/> if the options show no combat box.</returns>
     private (Rectangle Panel, Rectangle[] Rows)? DropdownLayout()
     {
-        (List<PanelWidget> widgets, int rowHeight) = Options;
-        if (widgets.FirstOrDefault(widget => widget.Kind == PanelWidgetKind.Choice && widget.Option == FloorOptions.Combat) is not { } box)
+        int rowHeight = ComponentRowHeight;
+        if (ComponentOptions.FirstOrDefault(widget => widget.Kind == PanelWidgetKind.Choice) is not { } box)
             return null;
 
         int count = _mobs.Count + 1;
@@ -661,10 +576,15 @@ internal sealed class MapEditorScene : IScene
             return;
 
         string mob = index == 0 ? FloorOptions.RandomMob : _mobs[index - 1].Id;
-        if (_tool is { Option: FloorOptions.Combat } tool)
-            _tool = tool with { Mob = mob };
-        else if (_editor is not null && _selected is { } cell)
-            _editor.SetText(FloorOptions.Combat, cell.X, cell.Y, mob);
+        if (_editor is not { } editor || _selected is not { } cell)
+            return;
+
+        if (!ShowsAsSet(FloorOptions.Combat) && !editor.Toggle(FloorOptions.Combat, cell.X, cell.Y))
+        {
+            _label = _settings.Text.Refused;
+            return;
+        }
+        editor.SetText(FloorOptions.Combat, cell.X, cell.Y, mob);
     }
 
     /// <summary>Starts typing in an option's text box.</summary>
@@ -766,28 +686,6 @@ internal sealed class MapEditorScene : IScene
             }),
             (words.No, () => { }),
         ]);
-    }
-
-    /// <summary>While the left button is held after painting a square, paints the squares the pointer passes over.</summary>
-    /// <param name="input">The player's input.</param>
-    private void Paint(SceneInput input)
-    {
-        if (!input.Held || _tool is not { } tool || _editor is not { } editor)
-        {
-            _painting = null;
-            return;
-        }
-
-        if (_painting is not { } painting || _view.CellAt(GridArea, _pointer) is not { } at)
-            return;
-
-        (int X, int Y) cell = MapEditorLayout.FloorCell(_gridCells, editor.Width, editor.Height, at.Column, at.Row);
-        if (cell == painting.At)
-            return;
-
-        tool.Paint(editor, painting.At, cell, painting.On);
-        _painting = (painting.On, cell);
-        _canSave = _edits.Changed().Count > 0;
     }
 
     /// <summary>Moves the zoomed grid while it is dragged with the right button.</summary>
@@ -939,11 +837,7 @@ internal sealed class MapEditorScene : IScene
 
         _editor = null;
         _loadedFile = null;
-        _selected = null;
-        _pairFrom = null;
-        _keyFrom = null;
-        _doorOptionsOpen &= _tool is not null;
-        _focus = null;
+        Deselect();
         _label = "";
     }
 
@@ -1040,11 +934,7 @@ internal sealed class MapEditorScene : IScene
     /// <param name="file">The file's path inside AppData.</param>
     private void LoadFile(string file)
     {
-        _selected = null;
-        _pairFrom = null;
-        _keyFrom = null;
-        _doorOptionsOpen &= _tool is not null;
-        _focus = null;
+        Deselect();
         try
         {
             _editor = _edits.Open(_data, file, _limits);
@@ -1153,9 +1043,11 @@ internal sealed class MapEditorScene : IScene
         if (_editor is not null)
             DrawMiniMap(grid, _editor);
         DrawFloors();
-        DrawOptions();
+        (List<PanelWidget> palette, int paletteRowHeight) = Palette;
+        DrawWidgets(palette.Where(widget => widget.Kind == PanelWidgetKind.Icon), paletteRowHeight, palette: true);
         DrawComponentsTitle();
-        if (_doorOptionsOpen)
+        DrawWidgets(ComponentOptions, ComponentRowHeight, palette: false);
+        if (ShowsDoorOptions)
             DrawDoorOptions();
         if (ShowsEntranceOptions)
             DrawEntranceOptions(_editor!);
@@ -1425,10 +1317,9 @@ internal sealed class MapEditorScene : IScene
         _art.Rect(_sprites, new Rectangle(grid.Right + _settings.GridNumberMargin, 0, width, WindowHeight), _settings.ColumnLineColor);
     }
 
-    /// <summary>Draws the options in the left column, showing what is picked or what the selected square has.</summary>
-    private void DrawOptions()
+    /// <summary>Draws the component palette or the active component's options.</summary>
+    private void DrawWidgets(IEnumerable<PanelWidget> widgets, int rowHeight, bool palette)
     {
-        (List<PanelWidget> widgets, int rowHeight) = Options;
         float size = rowHeight * _settings.PanelTextFraction;
         var glowing = new List<Rectangle>();
         foreach (PanelWidget widget in widgets)
@@ -1446,10 +1337,9 @@ internal sealed class MapEditorScene : IScene
 
                     if (widget.Option.Length > 0 || widget.Compass.Length > 0)
                     {
-                        // An icon that is an option itself is outlined while the cell has it, and lightly while the pointer is over it.
-                        bool set = widget.Compass.Length > 0
-                            ? _tool?.Option == widget.Compass || _doorOptionsOpen && widget.Compass == FloorOptions.VisibleDoor
-                            : ShowsAsSet(widget.Option) || (widget.Option == FloorOptions.Teleporter && _pairFrom is not null) || (widget.Option == FloorOptions.Key && _keyFrom is not null);
+                        bool set = palette ? _component?.Icon?.Key == widget.Icon.Key
+                            : ShowsAsSet(widget.Option) || (widget.Option == FloorOptions.Teleporter && _pairFrom is not null)
+                                || (widget.Option == FloorOptions.Key && _keyFrom is not null);
                         if (set)
                             glowing.Add(swatch);
                         else if (!Asking && swatch.Contains(_pointer))
@@ -1461,25 +1351,26 @@ internal sealed class MapEditorScene : IScene
 
                     break;
                 case PanelWidgetKind.Check:
-                    Rectangle box = widget.Area;
+                    var box = new Rectangle(widget.Area.X, widget.Area.Y + 3, rowHeight - 6, rowHeight - 6);
                     if (ShowsAsSet(widget.Option))
+                    {
                         _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
+                        glowing.Add(box);
+                    }
                     _rounded.Outline(_sprites, box, 0, 1, _settings.ButtonBorderColor);
-                    _font.DrawLeft(_sprites, widget.Label, new Vector2(box.Right + 4, textTop), size, _settings.LeftColumnTextColor,
-                        widget.Area.Right - box.Right - 6);
+                    _font.DrawLeft(_sprites, widget.Label, new Vector2(box.Right + 7, textTop), size, _settings.LeftColumnTextColor,
+                        widget.Area.Right - box.Right - 7);
                     break;
                 case PanelWidgetKind.Choice:
                     string? mob = ShownMob();
-                    bool choosable = mob is not null;
                     var choice = new Rectangle(widget.Area.X + 1, widget.Area.Y + 2, widget.Area.Width - 2, widget.Area.Height - 4);
-                    _rounded.Fill(_sprites, choice, 0, _dropdownOpen && choosable ? _settings.FocusColor : _settings.TextBoxColor);
-                    _rounded.Outline(_sprites, choice, 0, 1, choosable ? _settings.ButtonBorderColor : _settings.GridLineColor);
+                    _rounded.Fill(_sprites, choice, 0, _dropdownOpen ? _settings.FocusColor : _settings.TextBoxColor);
+                    _rounded.Outline(_sprites, choice, 0, 1, _settings.ButtonBorderColor);
+                    _font.DrawLeft(_sprites, MobLabel(mob ?? FloorOptions.RandomMob), new Vector2(choice.X + 3, textTop), size,
+                        _settings.TextColor, choice.Width - 6 - size);
+                    _font.DrawMiddle(_sprites, "v", new Vector2(choice.Right - size * 0.7f, choice.Center.Y), size, _settings.DimTextColor);
                     if (mob is not null)
-                    {
-                        _font.DrawLeft(_sprites, MobLabel(mob), new Vector2(choice.X + 3, textTop), size,
-                            _settings.TextColor, choice.Width - 6 - size);
-                        _font.DrawMiddle(_sprites, "v", new Vector2(choice.Right - size * 0.7f, choice.Center.Y), size, _settings.DimTextColor);
-                    }
+                        glowing.Add(choice);
 
                     break;
                 default:
@@ -1490,6 +1381,8 @@ internal sealed class MapEditorScene : IScene
                     _rounded.Outline(_sprites, field, 0, 1, enabled ? _settings.ButtonBorderColor : _settings.GridLineColor);
                     string text = focused ? _buffer + "_" : enabled ? _editor!.TextOf(widget.Option, _selected!.Value.X, _selected.Value.Y) : "";
                     _font.DrawLeft(_sprites, text, new Vector2(field.X + 3, textTop), size, _settings.TextColor, field.Width - 6);
+                    if (focused)
+                        glowing.Add(field);
                     break;
             }
         }
@@ -1516,9 +1409,9 @@ internal sealed class MapEditorScene : IScene
     /// <summary>Draws the tooltip of the icon under the pointer, to the left of the pointer so it stays over the grid, not off the window.</summary>
     private void DrawTooltip()
     {
-        List<PanelWidget> widgets = Options.Widgets;
-        string? key = widgets.FirstOrDefault(widget => widget.Icon is not null && widget.Area.Contains(_pointer))?.Icon!.Key
-            ?? (_doorOptionsOpen ? DoorOptions.Styles.Where(item => item.Area.Contains(_pointer))
+        string? key = Palette.Widgets.Concat(ComponentOptions)
+            .FirstOrDefault(widget => widget.Icon is not null && widget.Area.Contains(_pointer))?.Icon!.Key
+            ?? (ShowsDoorOptions ? DoorOptions.Styles.Where(item => item.Area.Contains(_pointer))
                 .Select(item => DoorStyleTooltip(item.Style)).FirstOrDefault() : null);
         if (key is null || !_settings.Text.Tooltips.TryGetValue(key, out string? words))
             return;
@@ -1680,7 +1573,9 @@ internal sealed class MapEditorScene : IScene
     private void DrawComponentsTitle()
     {
         (Rectangle title, Rectangle rule, _) = RightColumn;
-        _font.DrawLeft(_sprites, _settings.Text.Components, title.Location.ToVector2(), title.Height / _font.LineHeightFraction,
+        string heading = _component?.Icon is { } icon && _settings.Text.Tooltips.TryGetValue(icon.Key, out string? name)
+            ? name : _settings.Text.Components;
+        _font.DrawLeft(_sprites, heading, title.Location.ToVector2(), title.Height / _font.LineHeightFraction,
             _settings.LeftColumnTextColor, title.Width);
         _art.Rect(_sprites, rule, _settings.IconOutlineColor);
     }
@@ -1694,13 +1589,16 @@ internal sealed class MapEditorScene : IScene
         for (int i = 0; i < boxes.Length; i++)
         {
             Rectangle box = boxes[i];
-            if (editor.IsOn((EntranceSetting)i))
+            bool enabled = editor.IsOn((EntranceSetting)i);
+            if (enabled)
                 _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
             _rounded.Outline(_sprites, box, 0, 1, _settings.ButtonBorderColor);
             float size = box.Height * 0.85f;
             _controlFont.DrawLeft(_sprites, _settings.Text.EntranceOptions[i],
                 new Vector2(box.Right + 8, box.Center.Y - size * _controlFont.LineHeightFraction / 2), size,
                 _settings.LeftColumnTextColor, body.Right - box.Right - 8);
+            if (enabled)
+                DrawGlow(box);
         }
     }
 
@@ -1712,10 +1610,13 @@ internal sealed class MapEditorScene : IScene
         for (int i = 0; i < layout.Boxes.Length; i++)
         {
             Rectangle box = layout.Boxes[i];
-            if (ShowsAsSet(FloorOptions.ForSide(FloorOptions.VisibleDoor, (Facing)i)))
+            bool enabled = ShowsAsSet(FloorOptions.ForSide(FloorOptions.VisibleDoor, (Facing)i));
+            if (enabled)
                 _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
             _rounded.Outline(_sprites, box, 0, 2, _settings.ButtonBorderColor);
             _font.DrawMiddle(_sprites, _settings.Text.Sides[i], box.Center.ToVector2(), size, _settings.LeftColumnTextColor, box.Width);
+            if (enabled)
+                DrawGlow(box);
         }
 
         _art.Rect(_sprites, layout.Line, _settings.IconOutlineColor);
@@ -2061,6 +1962,27 @@ internal static class MapEditorLayout
         Rectangle column = LeftColumn(width, height);
         int top = FloorBar(width, height, rowFraction).Plus.Bottom + 8;
         return new Rectangle(column.X, top, column.Width, Math.Max(1, ButtonsTop(height, rowFraction) - 4 - top));
+    }
+
+    /// <summary>Lays out the existing options for the selected component in the right column.</summary>
+    internal static List<PanelWidget> ComponentOptions(PanelWidget component, Rectangle body, int rowHeight, string[] sides)
+    {
+        if (component.Compass == FloorOptions.VisibleDoor)
+            return []; // The visible door has a dedicated panel for its sides and styles.
+        if (component.Compass.Length > 0)
+            return [.. Enum.GetValues<Facing>().Select(side => new PanelWidget(PanelWidgetKind.Check,
+                FloorOptions.ForSide(component.Compass, side), sides[(int)side],
+                new Rectangle(body.X, body.Y + (int)side * (rowHeight + 5), body.Width, rowHeight)))];
+
+        int swatch = Math.Min(body.Width, rowHeight);
+        var placement = component with { Area = new Rectangle(body.X, body.Y, swatch, swatch) };
+        var options = new List<PanelWidget> { placement };
+        if (component.Option == FloorOptions.Combat || FloorOptions.WithText.Contains(component.Option))
+        {
+            PanelWidgetKind kind = component.Option == FloorOptions.Combat ? PanelWidgetKind.Choice : PanelWidgetKind.Text;
+            options.Add(new PanelWidget(kind, component.Option, "", new Rectangle(body.X, body.Y + rowHeight + 8, body.Width, rowHeight)));
+        }
+        return options;
     }
 
     /// <summary>The kinds of the compass blocks: the four kinds of door and the light source.</summary>
