@@ -1,26 +1,25 @@
-// 261207_code
+// 261211_code
 // 261206_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
 using Xunit;
+using Dungine.Scenes;
 
 namespace Dungine.Tests;
 
 /// <summary>Tests the list of mobs a combat square picks from.</summary>
 public class MobChoicesTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
-
     /// <summary>Every folder of mobs is listed with its name, in order of name, and the editor's settings point at them.</summary>
     [Fact]
     public void EveryMobIsListedByName()
     {
-        using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Validate("editor");
+        using var data = new GameData(TestAppData.Root);
+        MapEditorSettings settings = data.Load<MapEditorSettings>(MapEditorScene.SettingsFile).Validate("editor");
         List<MobChoice> mobs = MobChoices.List(data, settings.MobsFolder);
 
-        string[] folders = [.. Directory.GetDirectories(Path.Combine(AppData, settings.MobsFolder)).Select(Path.GetFileName).OfType<string>()];
+        string[] folders = [.. Directory.GetDirectories(Path.Combine(TestAppData.Root, settings.MobsFolder)).Select(Path.GetFileName).OfType<string>()];
         Assert.Equal(folders.Order(), mobs.Select(mob => mob.Id).Order());
         Assert.Contains(new MobChoice("SlimeBlue", "Blue Slime"), mobs);
         Assert.Contains(mobs, mob => mob.Id == "Bats");
@@ -33,7 +32,7 @@ public class MobChoicesTests
     [Fact]
     public void ANoSuchFolderGivesNoMobs()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
 
         Assert.Empty(MobChoices.List(data, "No/Such/Folder"));
     }

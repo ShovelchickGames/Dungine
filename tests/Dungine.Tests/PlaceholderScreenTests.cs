@@ -1,4 +1,4 @@
-// 261208_code
+// 261211_code
 // 261208_documentation
 
 using Dungine.Audio;
@@ -15,19 +15,19 @@ public class PlaceholderScreenTests
     [Fact]
     public void PlaceholderHasItsWordsAndAContinueButton()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         PlaceholderSettings settings = data.Load<PlaceholderSettings>("Genre/DungeonCrawler/Dudeburg/DungeonIntro.json");
 
         Assert.Equal("DUNGEON INTRO PLACEHOLDER", settings.Message);
         Assert.Equal("[CONTINUE]", settings.ButtonText);
-        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", settings.Font)));
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, settings.Font)));
     }
 
     /// <summary>The game reads both story sections in the order the narrator delivers them.</summary>
     [Fact]
     public void DudeburgIntroLoadsBothChapters()
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "AppData", "World", "Dudeburg", "Intro", "Narrator.md");
+        string path = Path.Combine(TestAppData.Root, "World", "Dudeburg", "Intro", "Narrator.md");
 
         string[] chapters = DudeburgIntroScene.ReadChapters(path);
 
@@ -59,7 +59,7 @@ public class PlaceholderScreenTests
     [Fact]
     public void NarratorPronunciationsAreLaidOverTheGameDictionary()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
 
         Lexicon lexicon = DudeburgIntroScene.LoadLexicon(data, "World/Dudeburg/Intro/Pronunciations.json");
 
@@ -74,7 +74,7 @@ public class PlaceholderScreenTests
     [Fact]
     public void NarratedTwoPartVowelsAreOneShortSyllable()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         VoiceSettings voices = VoiceSettings.Load(data);
         VoiceProfile narrator = voices.Find("DudeburgNarrator", "the voice files");
         int Length(string sounds) => DudeburgIntroScene.RenderNarration("day", narrator, voices,
@@ -87,8 +87,8 @@ public class PlaceholderScreenTests
     [Fact]
     public void TownHasAWellAndTheFlowHasAnIntro()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        TownSettings town = data.Load<TownSettings>("World/Dudeburg/Town.json");
+        using var data = new GameData(TestAppData.Root);
+        TownSettings town = data.Load<TownSettings>(TownSettings.File);
         FlowSettings flow = FlowSettings.Load(data);
 
         ButtonBox well = Assert.IsType<ButtonBox>(town.Well);

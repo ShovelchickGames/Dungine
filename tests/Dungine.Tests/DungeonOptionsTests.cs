@@ -10,6 +10,7 @@ namespace Dungine.Tests;
 /// <summary>Tests for the dungeon's Options: the remembered smooth movement choice.</summary>
 public class DungeonOptionsTests
 {
+    /// <summary>The dungeon style is unchosen until the player chooses one, and is then remembered.</summary>
     [Fact]
     public void TheDungeonStyleIsUnchosenUntilThePlayerChoosesAndThenIsRemembered()
     {
@@ -33,6 +34,7 @@ public class DungeonOptionsTests
         }
     }
 
+    /// <summary>Saving the player's style keeps their other preferences.</summary>
     [Fact]
     public void ThePlayersStyleDoesNotLoseTheOtherPreferences()
     {
@@ -59,6 +61,7 @@ public class DungeonOptionsTests
         }
     }
 
+    /// <summary>The shipped styles are Classic, Classic Plus and Modern.</summary>
     [Fact]
     public void TheShippedStylesAreClassicClassicPlusAndModern()
     {
@@ -73,6 +76,7 @@ public class DungeonOptionsTests
         Assert.False(options.Styles[1].SyncTorches);
     }
 
+    /// <summary>A style is found by its name, and an unknown name gets the default.</summary>
     [Fact]
     public void AStyleIsFoundByNameAndAnUnknownNameGetsTheDefault()
     {

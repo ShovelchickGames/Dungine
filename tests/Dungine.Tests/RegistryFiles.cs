@@ -1,4 +1,4 @@
-// 261210_code
+// 261211_code
 // 261210_documentation
 
 using Dungine.Rules;
@@ -15,7 +15,7 @@ internal static class RegistryFiles
     {
         string target = Path.Combine(root, FloorRegistry.Folder);
         Directory.CreateDirectory(target);
-        foreach (string file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AppData", FloorRegistry.Folder), "*.json"))
+        foreach (string file in Directory.GetFiles(Path.Combine(TestAppData.Root, FloorRegistry.Folder), "*.json"))
             File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
         return root;
     }

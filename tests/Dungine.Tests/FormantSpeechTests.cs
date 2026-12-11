@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261205_documentation
 
 using Dungine.Audio;
@@ -202,7 +202,7 @@ public class FormantSpeechTests
     public void ProfileAndDataAreValid()
     {
         Assert.Throws<InvalidDataException>(() => (Robot with { FormantScale = 3 }).Validate("Robot", "Voices.json"));
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         VoiceSettings voices = VoiceSettings.Load(data);
         Assert.Contains(voices.Voices.Values, voice => voice.Engine == VoiceEngine.Formant);
         Assert.Contains(voices.Voices.Values, voice => voice.Engine == VoiceEngine.Babble);
@@ -212,7 +212,7 @@ public class FormantSpeechTests
     [Fact]
     public void StartOfStayIsNotHarsh()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         VoiceProfile voice = VoiceSettings.Load(data).Find("LadyLight", "the voice files");
         short[] samples = Say("Stay", voice);
         int window = Rate / 20;
@@ -350,7 +350,7 @@ public class FormantSpeechTests
     [Fact]
     public void GameDictionaryLoadsAndSpeaksEveryCharacterLine()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         Lexicon lexicon = PronunciationSettings.Load(data);
         Assert.True(lexicon.Count > 20);
         foreach (string line in new[] { "Brains. We want brains.", "Hungry. So very hungry.", "Are you coming with us?", "Hello, there! Stay behind me." })

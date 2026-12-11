@@ -8,8 +8,6 @@ namespace Dungine.Tests;
 /// <summary>Checks that the shipped AppData files load.</summary>
 public class GameDataTests
 {
-    private static readonly string Root = Path.Combine(AppContext.BaseDirectory, "AppData");
-
     /// <summary>Both modes start off, even if old marker files are in the AppData folder, and are turned on only in the session.</summary>
     [Fact]
     public void ModesStartOffAndIgnoreMarkerFiles()
@@ -36,7 +34,7 @@ public class GameDataTests
     [Fact]
     public void ModesAreAnnouncedOnlyWhenSwitchedOn()
     {
-        using var data = new GameData(Root);
+        using var data = new GameData(TestAppData.Root);
         Assert.True(data.EnableDebugMode());
         Assert.False(data.EnableDebugMode());
         Assert.True(data.DebugMode && !data.DesignMode);
@@ -65,7 +63,7 @@ public class GameDataTests
     [Fact]
     public void InputAndMessageFilesLoadFromTheirNamedPaths()
     {
-        using var data = new GameData(Root);
+        using var data = new GameData(TestAppData.Root);
 
         Assert.Equal("Game/Input.json", InputSettings.File);
         Assert.Equal("Game/Messages.json", DialogSettings.File);
@@ -77,19 +75,19 @@ public class GameDataTests
     [Fact]
     public void ShippedFilesLoadAndTheirAssetsExist()
     {
-        using var data = new GameData(Root);
+        using var data = new GameData(TestAppData.Root);
 
-        data.Load<GameSettings>("Game/Game.json");
-        data.Load<InputSettings>("Game/Input.json");
+        data.Load<GameSettings>(GameSettings.File);
+        data.Load<InputSettings>(InputSettings.File);
         FlowSettings.Load(data);
         StudioIntroSettings intro = data.Load<StudioIntroSettings>("Game/Intro/SGIntro/SGIntro.json");
         FontFile introFont = data.Load<FontFile>(intro.Ident.WordmarkFont);
         TitleSettings title = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");
-        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
+        BoardSettings board = data.Load<BoardSettings>(BoardSettings.File);
         FontFile font = data.Load<FontFile>(board.Font);
         FontFile cardFont = data.Load<FontFile>(board.CardFont);
         FontFile shardFont = data.Load<FontFile>(board.ShardFont);
-        MatchSettings match = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
+        MatchSettings match = data.Load<MatchSettings>(MatchSettings.File);
 
         string[] assets =
         [
@@ -104,7 +102,7 @@ public class GameDataTests
             shardFont.File,
             .. board.Style.Sleep.Pieces.Select(piece => piece.Image),
         ];
-        Assert.All(assets, asset => Assert.True(File.Exists(Path.Combine(Root, asset)), asset));
+        Assert.All(assets, asset => Assert.True(File.Exists(Path.Combine(TestAppData.Root, asset)), asset));
     }
 
     /// <summary>A colour is read only as #RRGGBB, and a bad one is reported with its file and line.</summary>

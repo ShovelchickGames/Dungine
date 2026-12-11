@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261206_documentation
 
 using Dungine.Data;
@@ -33,7 +33,7 @@ public class SetDataTests
     [Fact]
     public void AlphaHasItsOwnCards()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         SetFile alpha = data.Load<SetFile>("Genre/CardBattle/Set/Alpha/Alpha.json").Validate("Genre/CardBattle/Set/Alpha/Alpha.json");
         Assert.Equal(("Alpha", "ALPH"), (alpha.Name, alpha.Code));
         Assert.Equal(276, alpha.Cards.Length);
@@ -41,7 +41,7 @@ public class SetDataTests
         Assert.Contains(alpha.Cards, card => card.Color == "Purple");
 
         var others = new HashSet<string>(
-            Directory.GetDirectories(Path.Combine(AppContext.BaseDirectory, "AppData", "Genre", "CardBattle", "Set"))
+            Directory.GetDirectories(Path.Combine(TestAppData.Root, "Genre", "CardBattle", "Set"))
                 .Select(Path.GetFileName)
                 .Where(name => name is not ("Alpha" or "Beta" or "Unlimited"))
                 .SelectMany(name => data.Load<SetFile>($"Genre/CardBattle/Set/{name}/{name}.json").Cards)
@@ -56,7 +56,7 @@ public class SetDataTests
     [Fact]
     public void BetaReprintsAlphaWithOneNewCardAndRarities()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         SetFile alpha = data.Load<SetFile>("Genre/CardBattle/Set/Alpha/Alpha.json");
         SetFile beta = data.Load<SetFile>("Genre/CardBattle/Set/Beta/Beta.json").Validate("Genre/CardBattle/Set/Beta/Beta.json");
         Assert.Equal(("Beta", "BETA"), (beta.Name, beta.Code));
@@ -80,12 +80,12 @@ public class SetDataTests
     [Fact]
     public void CountVorheesPlaysAPurpleAndWhiteUnlimitedDeck()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         GameRules rules = data.Load<GameRules>("Genre/CardBattle/Rules.json");
-        MatchSettings setup = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
+        MatchSettings setup = data.Load<MatchSettings>(MatchSettings.File);
         Assert.Equal("Actor/Character/CountVorhees/CountVorhees.json", setup.Player.Character);
         Assert.Equal(["Purple", "White"], Assert.IsType<string[]>(data.Load<CharacterData>(setup.Player.Character).Colors));
-        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", setup.Player.Portrait)));
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, setup.Player.Portrait)));
         List<CardDefinition> deck = data.LoadDeck(setup.Player, rules);
         Assert.Equal(40, deck.Count);
         Assert.All(deck, card => Assert.StartsWith("UNLT-", card.Id));
@@ -199,7 +199,7 @@ public class SetDataTests
     [Fact]
     public void TheShippedSetAndDecksAreAsDesigned()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         GameRules rules = data.Load<GameRules>("Genre/CardBattle/Rules.json");
         CardSet library = data.LoadSets();
         Assert.Equal(1320, library.Cards.Length);
@@ -322,7 +322,7 @@ public class SetDataTests
     [Fact]
     public void MobColorsNameFrames()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         string[] frames = [.. data.Load<CardFrameSettings>("Genre/CardBattle/Card/Frames.json").Frames.Keys];
         foreach ((string name, string[] colors) in new (string, string[])[]
             {
@@ -336,9 +336,9 @@ public class SetDataTests
             Assert.Equal(colors, data.Load<CharacterData>(file).Validate(file, frames).Colors);
         }
 
-        foreach (string file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AppData", "Actor", "Character"), "*.json", SearchOption.AllDirectories))
+        foreach (string file in Directory.GetFiles(Path.Combine(TestAppData.Root, "Actor", "Character"), "*.json", SearchOption.AllDirectories))
         {
-            string relative = Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "AppData"), file);
+            string relative = Path.GetRelativePath(TestAppData.Root, file);
             data.Load<CharacterData>(relative).Validate(relative, frames);
         }
 
@@ -354,8 +354,8 @@ public class SetDataTests
     [Fact]
     public void EveryFrameColorHasARingColor()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
+        using var data = new GameData(TestAppData.Root);
+        BoardSettings board = data.Load<BoardSettings>(BoardSettings.File);
         string[] frames = [.. data.Load<CardFrameSettings>(board.CardFrames).Frames.Keys];
         Assert.All(frames, color => Assert.Contains(color, board.Style.PortraitRing.Colors.Keys));
     }
@@ -364,7 +364,7 @@ public class SetDataTests
     [Fact]
     public void ShippedSpellEffectsLoad()
     {
-        string root = Path.Combine(AppContext.BaseDirectory, "AppData");
+        string root = TestAppData.Root;
         using var data = new GameData(root);
         var cards = data.LoadSets().Cards;
         string[] files = [.. cards.Select(card => card.Effect).OfType<string>()];
@@ -425,12 +425,12 @@ public class SetDataTests
     [Fact]
     public void AWrongLibraryFileIsRefused()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         LibrarySettings library = data.LoadLibrary();
         Assert.Equal("Genre/CardBattle/Set", library.SetFolder);
         Assert.Contains("Library.json", Assert.Throws<InvalidDataException>(
-            () => (library with { SetFolder = " " }).Validate("Genre/CardBattle/Card/Library.json")).Message);
-        Assert.Throws<InvalidDataException>(() => (library with { ArtExtension = "png" }).Validate("Genre/CardBattle/Card/Library.json"));
+            () => (library with { SetFolder = " " }).Validate(LibrarySettings.File)).Message);
+        Assert.Throws<InvalidDataException>(() => (library with { ArtExtension = "png" }).Validate(LibrarySettings.File));
     }
 }
 

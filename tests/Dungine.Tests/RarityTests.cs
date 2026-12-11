@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261203_documentation
 
 using Dungine.Data;
@@ -15,7 +15,7 @@ public class RarityTests
     [Fact]
     public void RaritiesComeFromDataAndACardMayOnlyNameOne()
     {
-        using (var shipped = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData")))
+        using (var shipped = new GameData(TestAppData.Root))
         {
             Assert.Equal(["Common", "Uncommon", "Rare", "Epic"], shipped.LoadRarities().Rarities.Select(style => style.Name));
         }
@@ -54,7 +54,7 @@ public class RarityTests
     [Fact]
     public void ARarityPaintsTheSetIconInItsColours()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         RaritySettings rarities = data.LoadRarities();
         Assert.Equal(
             [new Color(0x2B, 0x2B, 0x2B), new Color(0xB8, 0xC4, 0xCC), new Color(0xD4, 0xA6, 0x3A), new Color(0xE2, 0x57, 0x2B)],

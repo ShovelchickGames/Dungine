@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261205_documentation
 
 using Dungine.Data;
@@ -16,7 +16,7 @@ public class BoardDataTests
     [Fact]
     public void LargeCardsHaveBiggerRulesTextThatStaysOnTheFrame()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         CardFrameSettings frames = data.Load<CardFrameSettings>("Genre/CardBattle/Card/Frames.json");
         Assert.True(frames.LargeRules.Scale > 1);
         FrameRules rules = frames.Rules;
@@ -32,9 +32,9 @@ public class BoardDataTests
     [Fact]
     public void ThePlayWindowHasTheBoardsShape()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        GameSettings game = data.Load<GameSettings>("Game/Game.json");
-        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
+        using var data = new GameData(TestAppData.Root);
+        GameSettings game = data.Load<GameSettings>(GameSettings.File);
+        BoardSettings board = data.Load<BoardSettings>(BoardSettings.File);
         Assert.Equal((double)board.DesignWidth / board.DesignHeight, (double)game.WindowWidth / game.WindowHeight, 3);
         Assert.Equal((board.DesignWidth, board.DesignHeight), (game.WindowWidth, game.WindowHeight));
         Assert.Equal((board.DesignWidth, board.DesignHeight), (game.MinWindowWidth, game.MinWindowHeight));
@@ -60,13 +60,13 @@ public class BoardDataTests
     [Fact]
     public void TheQuestionsTheGameAsksAreInData()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        DialogSettings dialog = data.Load<DialogSettings>("Game/Messages.json");
+        using var data = new GameData(TestAppData.Root);
+        DialogSettings dialog = data.Load<DialogSettings>(DialogSettings.File);
         FlowSettings flow = FlowSettings.Load(data);
         Assert.All(flow.Questions!.Values, name => Assert.True(dialog.Dialogs.ContainsKey(name), name));
         Assert.Equal(SceneId.Intro, flow.Scenes[Array.IndexOf(flow.Scenes, SceneId.Title) + 1]);
         Assert.Equal(SceneId.Town, flow.Scenes[Array.IndexOf(flow.Scenes, SceneId.Intro) + 1]);
-        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", "World", "Dudeburg", "Town.png")));
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, "World", "Dudeburg", "Town.png")));
         Assert.Equal(DialogAction.ReturnToTitle, dialog.Dialogs[flow.Questions[SceneId.Town]].OnConfirm);
         Assert.Equal(DialogAction.ReturnToTitle, dialog.Dialogs["forfeit"].OnConfirm);
         Assert.Equal(DialogAction.ExitGame, dialog.Dialogs[flow.Questions[SceneId.Title]].OnConfirm);
@@ -81,7 +81,7 @@ public class BoardDataTests
         Assert.Contains("title screen", dialog.Dialogs["forfeit"].Message, StringComparison.OrdinalIgnoreCase);
         Assert.True(dialog.Panel.Width > 2 * dialog.Button.Width + dialog.Button.Gap);
 
-        InputSettings input = data.Load<InputSettings>("Game/Input.json");
+        InputSettings input = data.Load<InputSettings>(InputSettings.File);
         Assert.Contains(Microsoft.Xna.Framework.Input.Keys.Enter, input.Confirm.Keys);
         Assert.Contains(Microsoft.Xna.Framework.Input.Keys.Escape, input.Cancel.Keys);
         Assert.Contains(Microsoft.Xna.Framework.Input.Keys.Escape, input.Quit.Keys);

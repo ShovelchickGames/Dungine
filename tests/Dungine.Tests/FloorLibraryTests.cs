@@ -1,4 +1,4 @@
-// 261210_code
+// 261211_code
 // 261208_documentation
 
 using Dungine.Data;
@@ -217,7 +217,7 @@ public class FloorLibraryTests
                 Assert.Throws<InvalidDataException>(() => FloorLibrary.Insert(data, Folder, 1, 32, 32, limits));
                 Assert.Equal([1, 2], FloorLibrary.List(data, Folder).Select(floor => floor.Number));
                 Assert.Throws<InvalidDataException>(() => FloorLibrary.Blank(3, "Floor 3", 4, 4).Validate("Floor03.json", limits));
-                using var shipped = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+                using var shipped = new GameData(TestAppData.Root);
                 Assert.Equal(99, DungeonLimits.Load(shipped).MaxFloorNumber);
             }
         }

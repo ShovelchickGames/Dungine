@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261207_documentation
 
 using Dungine.Audio;
@@ -14,7 +14,7 @@ public class AnnouncerTests
 
     private static AnnouncerSettings Load(GameData data) => data.Load<AnnouncerSettings>(File).Validate(File);
 
-    private static GameData ShippedData() => new(Path.Combine(AppContext.BaseDirectory, "AppData"));
+    private static GameData ShippedData() => new(TestAppData.Root);
 
     /// <summary>The lines the studio screens name are made, are loud enough to hear and never louder than the volume.</summary>
     [Fact]
@@ -22,7 +22,7 @@ public class AnnouncerTests
     {
         using GameData data = ShippedData();
         AnnouncerSettings announcer = Load(data);
-        StudioLogoAnnouncements lines = data.Load<StudioLogoSettings>("Game/Intro/StudioLogo/StudioLogo.json").Announcements;
+        StudioLogoAnnouncements lines = data.Load<StudioLogoSettings>(StudioLogoSettings.File).Announcements;
 
         foreach (string line in new[] { lines.Debug, lines.Design })
         {

@@ -9,7 +9,6 @@ namespace Dungine.Tests;
 /// <summary>Tests the keywords: their data, how a card lists them, and what the engine does for each one it does.</summary>
 public class KeywordTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
     private static readonly string[] Colors = ["Red", "Blue"];
 
     private static CardDefinition Creature(string name, int attack, int defense, string? color = null, params CardKeyword[] keywords) =>
@@ -30,7 +29,7 @@ public class KeywordTests
     [Fact]
     public void TheShippedKeywordsAreDefinedForEveryBehaviour()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
         KeywordSettings keywords = data.LoadKeywords();
         Assert.Equal(Enum.GetNames<KeywordRule>().Order(), keywords.Keywords.Select(k => k.Name).Order());
         Assert.Equal(KeywordParameter.Color, keywords.Find("Ward")!.Parameter);
@@ -55,7 +54,7 @@ public class KeywordTests
     [Fact]
     public void ACardsKeywordsAreChecked()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
         KeywordSettings keywords = data.LoadKeywords();
         void Check(CardDefinition card) => keywords.CheckCard(card, Colors, "Genre/CardBattle/Set/X/X.json");
 
@@ -87,7 +86,7 @@ public class KeywordTests
     [Fact]
     public void KeywordTextComesFromTheData()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
         string text = data.LoadKeywords().TextFor(Creature("T", 1, 1, "Red", new CardKeyword("Ward", "Blue"), new CardKeyword("Revive", null, 2)));
         Assert.StartsWith("Ward Blue (", text);
         Assert.Contains("Revive 2 (", text);

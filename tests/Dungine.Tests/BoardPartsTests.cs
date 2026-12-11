@@ -12,8 +12,7 @@ namespace Dungine.Tests;
 /// <summary>Tests the parts of the board that need no graphics device: text layout, geometry, life changes and sleep fades.</summary>
 public class BoardPartsTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
-
+    /// <summary>The phase light traces both closed loops of a mask and skips its open stroke.</summary>
     [Fact]
     public void PhaseLightTracesBothClosedLoopsAndSkipsTheOpenStroke()
     {
@@ -28,8 +27,8 @@ public class BoardPartsTests
 
     private static BoardSettings Board()
     {
-        using var data = new GameData(AppData);
-        return data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
+        using var data = new GameData(TestAppData.Root);
+        return data.Load<BoardSettings>(BoardSettings.File);
     }
 
     /// <summary>Every character is as wide as the text size, so widths are easy to count.</summary>
@@ -67,8 +66,8 @@ public class BoardPartsTests
         Assert.False(binding.IsDown(Keyboard(Microsoft.Xna.Framework.Input.Keys.LeftControl, Microsoft.Xna.Framework.Input.Keys.F), none));
         Assert.True(binding.IsDown(Keyboard(Microsoft.Xna.Framework.Input.Keys.LeftControl, Microsoft.Xna.Framework.Input.Keys.LeftWindows,
             Microsoft.Xna.Framework.Input.Keys.F), none));
-        using var data = new GameData(AppData);
-        Assert.NotEmpty(data.Load<InputSettings>("Game/Input.json").FullScreen.Chords!);
+        using var data = new GameData(TestAppData.Root);
+        Assert.NotEmpty(data.Load<InputSettings>(InputSettings.File).FullScreen.Chords!);
     }
 
     /// <summary>The player's row sits as low as leaves the hand its clearance.</summary>

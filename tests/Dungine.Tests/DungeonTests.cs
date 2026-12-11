@@ -12,8 +12,6 @@ namespace Dungine.Tests;
 /// <summary>Tests the dungeon crawler's data, its movement on a floor and the shape of its first-person view.</summary>
 public class DungeonTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
-
     // A corridor one cell wide and three long, running north from (0, 2) to (0, 0), walled on both sides and at the far end.
     private static readonly DungeonFloor Corridor = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 2, Facing.North), 1, 3,
         ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+#+"]).Validate("test.json");
@@ -119,38 +117,39 @@ public class DungeonTests
     [Fact]
     public void ShippedDungeonLoads()
     {
-        using var data = new GameData(AppData);
-        DungeonSettings settings = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json");
-        Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
-        Assert.True(File.Exists(Path.Combine(AppData, settings.View.StoneTexture)));
+        using var data = new GameData(TestAppData.Root);
+        DungeonSettings settings = data.Load<DungeonSettings>(DungeonScene.SettingsFile).Validate(DungeonScene.SettingsFile);
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, settings.Font)));
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, settings.View.StoneTexture)));
         string[] stones = Assert.IsType<string[]>(settings.View.StoneVariants);
         Assert.Equal(3, stones.Length);
-        Assert.All(stones, stone => Assert.True(File.Exists(Path.Combine(AppData, stone))));
-        Assert.True(File.Exists(Path.Combine(AppData, settings.View.OakDoorTexture)));
-        Assert.True(File.Exists(Path.Combine(AppData, settings.View.SteelDoorTexture)));
-        Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Messages.json").Dialogs.Keys);
-        Assert.Equal(DialogAction.ReturnToTitle, data.Load<DialogSettings>("Game/Messages.json").Dialogs[settings.Question].OnConfirm);
+        Assert.All(stones, stone => Assert.True(File.Exists(Path.Combine(TestAppData.Root, stone))));
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, settings.View.OakDoorTexture)));
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, settings.View.SteelDoorTexture)));
+        Assert.Contains(settings.Question, data.Load<DialogSettings>(DialogSettings.File).Dialogs.Keys);
+        Assert.Equal(DialogAction.ReturnToTitle, data.Load<DialogSettings>(DialogSettings.File).Dialogs[settings.Question].OnConfirm);
     }
 
     /// <summary>The map sits inside the design area.</summary>
     [Fact]
     public void TheMapFitsTheDesignArea()
     {
-        using var data = new GameData(AppData);
-        DungeonSettings settings = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json");
+        using var data = new GameData(TestAppData.Root);
+        DungeonSettings settings = data.Load<DungeonSettings>(DungeonScene.SettingsFile);
         var design = new Rectangle(0, 0, settings.DesignWidth, settings.DesignHeight);
 
         Assert.True(design.Contains(settings.Map.Bounds), $"{settings.Map.Bounds} is outside the design area");
     }
 
+    /// <summary>The view fills the window's height and sits at its right edge.</summary>
     [Theory]
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
     [InlineData(1500, 500)]
     public void TheViewFillsTheWindowsHeightAndSitsAtItsRightEdge(int width, int height)
     {
-        using var data = new GameData(AppData);
-        DungeonViewSettings view = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json").View;
+        using var data = new GameData(TestAppData.Root);
+        DungeonViewSettings view = data.Load<DungeonSettings>(DungeonScene.SettingsFile).View;
 
         Rectangle area = view.AreaIn(new Point(width, height));
 
@@ -160,6 +159,7 @@ public class DungeonTests
         Assert.Equal(width, area.Right);
     }
 
+    /// <summary>The view is flush right at full height, for several window sizes.</summary>
     [Theory]
     [InlineData(1280, 720, 128, 0, 1152, 720)]
     [InlineData(1920, 1080, 192, 0, 1728, 1080)]
@@ -167,6 +167,7 @@ public class DungeonTests
     public void TheViewIsFlushRightAtFullHeight(int width, int height, int x, int y, int viewWidth, int viewHeight) =>
         Assert.Equal(new Rectangle(x, y, viewWidth, viewHeight), DungeonLayout.ViewArea(new Point(width, height), 832, 520));
 
+    /// <summary>A window too narrow for the view limits it by width, and the view keeps its shape.</summary>
     [Fact]
     public void ATooNarrowWindowLimitsTheViewByWidthAndKeepsItsShape()
     {
@@ -179,6 +180,7 @@ public class DungeonTests
         Assert.Equal((900 - 250) / 2, area.Y);
     }
 
+    /// <summary>A window with no size leaves no view.</summary>
     [Fact]
     public void AWindowWithNoSizeLeavesNoView() =>
         Assert.Equal(Rectangle.Empty, DungeonLayout.ViewArea(new Point(0, 600), 832, 520));
@@ -187,8 +189,8 @@ public class DungeonTests
     [Fact]
     public void MapFitsItsAreaAndMarksThePartyAndItsFacing()
     {
-        using var data = new GameData(AppData);
-        DungeonSettings settings = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json");
+        using var data = new GameData(TestAppData.Root);
+        DungeonSettings settings = data.Load<DungeonSettings>(DungeonScene.SettingsFile);
         DungeonFloor floor = FloorLibrary.Blank(1, "Floor 1", settings.BlankFloor.Width, settings.BlankFloor.Height).Validate("blank");
 
         (Point origin, int cell) = DungeonLayout.MapCells(settings.Map, floor.Width, floor.Height);

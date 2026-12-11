@@ -126,7 +126,7 @@ public class BabbleSynthesizerTests
     [Fact]
     public void GameVoicesAndTheirSpeakersAreValid()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         VoiceSettings voices = VoiceSettings.Load(data);
         Assert.NotEmpty(voices.Voices);
         string[] files = ["Actor/Character/LadyLight/LadyLight.json", "Actor/Mob/Zombies/Zombies.json", "Actor/Mob/Rats/Rats.json", "Actor/Mob/Bats/Bats.json"];

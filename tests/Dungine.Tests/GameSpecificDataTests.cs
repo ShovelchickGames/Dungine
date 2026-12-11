@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261206_documentation
 
 using Dungine.Data;
@@ -9,14 +9,12 @@ namespace Dungine.Tests;
 /// <summary>Tests that values that belong to this game are read from AppData, not fixed in the source.</summary>
 public class GameSpecificDataTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
-
     /// <summary>The words on the board's buttons come from data.</summary>
     [Fact]
     public void ButtonWordsComeFromData()
     {
-        using var data = new GameData(AppData);
-        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
+        using var data = new GameData(TestAppData.Root);
+        BoardSettings board = data.Load<BoardSettings>(BoardSettings.File);
 
         Assert.False(string.IsNullOrWhiteSpace(board.Text.NextPhase));
     }
@@ -25,8 +23,8 @@ public class GameSpecificDataTests
     [Fact]
     public void PhaseStripAndEndTurnLightAreTunedInData()
     {
-        using var data = new GameData(AppData);
-        BoardStyle style = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").Style;
+        using var data = new GameData(TestAppData.Root);
+        BoardStyle style = data.Load<BoardSettings>(BoardSettings.File).Style;
 
         Assert.InRange(style.Phases.IconFillFraction, 0.01f, 1f);
         Assert.True(style.Phases.SeparatorEdgeDistance > 1);

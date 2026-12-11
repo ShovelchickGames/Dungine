@@ -66,6 +66,7 @@ public class MatchTests
         Assert.Equal(1, match[Side.Player].ShardWell);
     }
 
+    /// <summary>With stepped phases, the player's turn waits for combat and cleanup before passing.</summary>
     [Fact]
     public void SteppedPlayerTurnWaitsForCombatAndCleanupBeforePassing()
     {
@@ -169,6 +170,7 @@ public class MatchTests
         Assert.Null(SimpleOpponent.ChooseShard(match, behavior));
     }
 
+    /// <summary>With stepped phases, a game where the opponent goes first opens at the start phase.</summary>
     [Fact]
     public void SteppedGameOpensAtStartWhenOpponentGoesFirst()
     {
@@ -579,9 +581,9 @@ public class MatchTests
     [Fact]
     public void TheShippedDataPlaysComputerAgainstComputerToTheEnd()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         GameRules rules = data.Load<GameRules>("Genre/CardBattle/Rules.json");
-        MatchSettings setup = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
+        MatchSettings setup = data.Load<MatchSettings>(MatchSettings.File);
         Assert.Equal("Count Vorhees", data.Load<CharacterData>(setup.Player.Character).Name);
         Assert.Equal(["Zombies", "Rats", "Bats"],
             setup.Opponents.Select(side => data.Load<CharacterData>(side.Character).Name));
@@ -697,11 +699,11 @@ public class MatchTests
     [Fact]
     public void ImpossibleOrdersAreRefused()
     {
-        Assert.Contains("Genre/CardBattle/Match.json", Assert.Throws<InvalidDataException>(() =>
-            new CampaignRules(CampaignStep.Next, CampaignStep.Next, CampaignStep.Restart).Validate("Genre/CardBattle/Match.json"))
+        Assert.Contains(MatchSettings.File, Assert.Throws<InvalidDataException>(() =>
+            new CampaignRules(CampaignStep.Next, CampaignStep.Next, CampaignStep.Restart).Validate(MatchSettings.File))
             .Message);
-        Assert.Contains("Game/Intro/Flow.json", Assert.Throws<InvalidDataException>(() =>
-            new FlowSettings([SceneId.Board, SceneId.Title]).Validate("Game/Intro/Flow.json")).Message);
+        Assert.Contains(FlowSettings.EngineFile, Assert.Throws<InvalidDataException>(() =>
+            new FlowSettings([SceneId.Board, SceneId.Title]).Validate(FlowSettings.EngineFile)).Message);
     }
 
     /// <summary>A defense bonus ends at its side's next turn unless the rules make it permanent.</summary>

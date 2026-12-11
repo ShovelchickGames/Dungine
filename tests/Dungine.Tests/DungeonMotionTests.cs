@@ -14,6 +14,7 @@ public class DungeonMotionTests
     private static readonly DungeonMovementSettings Smooth = new(0.25f, 0.2f);
     private const float Near = 0.6f;
 
+    /// <summary>A forward step starts at the old square and ends at the new one.</summary>
     [Fact]
     public void ForwardStepStartsAtTheOldSquareAndEndsAtTheNew()
     {
@@ -30,6 +31,7 @@ public class DungeonMotionTests
         Assert.Equal((stop, 0f, 0f), (origin, forward, lateral));
     }
 
+    /// <summary>The viewpoint changes square where it leaves the old one.</summary>
     [Fact]
     public void TheViewpointChangesSquareWhereItLeavesTheOldOne()
     {
@@ -46,6 +48,7 @@ public class DungeonMotionTests
         }
     }
 
+    /// <summary>Sideways and backward steps are animated too.</summary>
     [Theory]
     [InlineData((int)DungeonMove.Back, 5, 6)]
     [InlineData((int)DungeonMove.StrafeLeft, 4, 5)]
@@ -56,6 +59,7 @@ public class DungeonMotionTests
         Assert.NotNull(DungeonMotion.For(start, start with { X = x, Y = y }, (DungeonMove)moveNumber, Smooth));
     }
 
+    /// <summary>A move that did not happen, or went somewhere else, is not animated.</summary>
     [Fact]
     public void AMoveThatDidNotHappenOrWentElsewhereIsNotAnimated()
     {
@@ -65,6 +69,7 @@ public class DungeonMotionTests
         Assert.Null(DungeonMotion.For(start, start with { Y = 4, Facing = Facing.East }, DungeonMove.Forward, Smooth));
     }
 
+    /// <summary>A turn swings a quarter turn the right way.</summary>
     [Fact]
     public void ATurnSwingsAQuarterTheRightWay()
     {
@@ -80,6 +85,7 @@ public class DungeonMotionTests
         Assert.Null(DungeonMotion.For(start, start with { Facing = Facing.South }, DungeonMove.TurnRight, Smooth));
     }
 
+    /// <summary>A turn shows the old view at the start and the new one at the end.</summary>
     [Fact]
     public void ATurnShowsTheOldViewAtTheStartAndTheNewOneAtTheEnd()
     {
@@ -95,6 +101,7 @@ public class DungeonMotionTests
         Assert.Equal(1, scale, 3);
     }
 
+    /// <summary>Halfway through a right turn, the left of the view is the old view and the right is the new one.</summary>
     [Fact]
     public void MidTurnTheLeftOfTheViewIsOldAndTheRightIsNewWhenTurningRight()
     {
@@ -103,6 +110,7 @@ public class DungeonMotionTests
         Assert.True(DungeonMotion.Column(width, width, focal, MathF.PI / 4).UseNew);
     }
 
+    /// <summary>The movement settings have defaults, and bad values are refused.</summary>
     [Fact]
     public void TheMovementSettingsHaveDefaultsAndAreChecked()
     {
@@ -111,6 +119,7 @@ public class DungeonMotionTests
         Smooth.Validate("x.json");
     }
 
+    /// <summary>At a set frame rate, the view only changes that often.</summary>
     [Fact]
     public void AtASetFrameRateTheViewOnlyChangesThatOften()
     {

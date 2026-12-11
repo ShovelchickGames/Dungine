@@ -1,5 +1,5 @@
-// 261210_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -12,20 +12,18 @@ namespace Dungine.Tests;
 /// <summary>Tests the Dungeon Crawler Map Editor's settings and the arithmetic of its layout.</summary>
 public class MapEditorTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
-
     /// <summary>The shipped settings load, name a real question, and the blank floor fits the grid.</summary>
     [Fact]
     public void ShippedEditorSettingsLoadAndTheBlankFloorFitsTheGrid()
     {
-        using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Validate("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        using var data = new GameData(TestAppData.Root);
+        MapEditorSettings settings = data.Load<MapEditorSettings>(MapEditorScene.SettingsFile).Validate(MapEditorScene.SettingsFile);
 
         int most = DungeonLimits.Load(data).MaxFloorSize;
         Assert.Equal(32, most);
-        Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
-        Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Messages.json").Dialogs.Keys);
-        BlankFloorSettings blank = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json").BlankFloor;
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, settings.Font)));
+        Assert.Contains(settings.Question, data.Load<DialogSettings>(DialogSettings.File).Dialogs.Keys);
+        BlankFloorSettings blank = data.Load<DungeonSettings>(DungeonScene.SettingsFile).BlankFloor;
         Assert.Equal((32, 32), (blank.Width, blank.Height));
         Assert.True(blank.Width <= most && blank.Height <= most, "the blank floor does not fit the grid");
     }
@@ -34,8 +32,8 @@ public class MapEditorTests
     [Fact]
     public void EditorWindowIsItsSizeWhereTheDesktopHasRoom()
     {
-        using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        using var data = new GameData(TestAppData.Root);
+        MapEditorSettings settings = data.Load<MapEditorSettings>(MapEditorScene.SettingsFile);
         var wanted = new Point(settings.WindowWidth, settings.WindowHeight);
 
         Assert.Equal(new Point(1440, 920), wanted);
@@ -60,11 +58,12 @@ public class MapEditorTests
         Assert.InRange(grid.X - (width - grid.Right), -1, 1);
     }
 
+    /// <summary>The number strips fit between the grid and the columns, inside the window.</summary>
     [Fact]
     public void NumberStripsFitBetweenTheGridAndTheColumnsInTheWindow()
     {
-        using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        using var data = new GameData(TestAppData.Root);
+        MapEditorSettings settings = data.Load<MapEditorSettings>(MapEditorScene.SettingsFile);
         Rectangle grid = MapEditorLayout.Grid(settings.WindowWidth, settings.WindowHeight, settings.GridNumberMargin);
         Rectangle outer = MapEditorLayout.Grid(settings.WindowWidth, settings.WindowHeight);
 
@@ -341,8 +340,8 @@ public class MapEditorTests
     [InlineData(1440, 920)]
     public void OptionsPanelFitsItsAreaAndPairsTextBoxesWithTickBoxes(int width, int height)
     {
-        using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        using var data = new GameData(TestAppData.Root);
+        MapEditorSettings settings = data.Load<MapEditorSettings>(MapEditorScene.SettingsFile);
         Rectangle area = MapEditorLayout.OptionsArea(width, height, settings.FloorRowFraction);
         (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.CompassPerRow, IconSideAt(width, height, settings), settings.CompassBoxSide, settings.CompassBoxGap, settings.VisibleDoorIconSide);
 
@@ -408,8 +407,8 @@ public class MapEditorTests
     [Fact]
     public void StairsStandRightOfTheHiddenDoorBlocks()
     {
-        using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        using var data = new GameData(TestAppData.Root);
+        MapEditorSettings settings = data.Load<MapEditorSettings>(MapEditorScene.SettingsFile);
         (List<PanelWidget> widgets, _) = MapEditorLayout.PanelWidgets(new Rectangle(0, 0, 236, 616), settings.CompassPerRow, 32, settings.CompassBoxSide, settings.CompassBoxGap, settings.VisibleDoorIconSide);
         Rectangle Of(string option) => widgets.Single(widget => widget.Option == option).Area;
 

@@ -1,4 +1,4 @@
-// 261210_code
+// 261211_code
 // 261208_documentation
 
 using Dungine.Data;
@@ -10,7 +10,6 @@ namespace Dungine.Tests;
 /// <summary>Tests the opponents of the dungeon's combat squares.</summary>
 public class DungeonCombatTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
     private const string Mobs = "Actor/Mob";
 
     /// <summary>A floor tells which cells hold a combat, and what each names.</summary>
@@ -28,7 +27,7 @@ public class DungeonCombatTests
     [Fact]
     public void EveryMobCanBeFought()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
         GameRules rules = data.Load<GameRules>("Genre/CardBattle/Rules.json");
         CardSet library = data.LoadSets();
 
@@ -46,7 +45,7 @@ public class DungeonCombatTests
     [Fact]
     public void ARandomSquarePicksAMob()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
         var random = new Random(1);
 
         var picked = Enumerable.Range(0, 20)
@@ -60,7 +59,7 @@ public class DungeonCombatTests
     [Fact]
     public void AnUnknownMobIsRefused()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(
             () => DungeonCombat.Opponent(data, Mobs, "Dragons", new Random(1)));

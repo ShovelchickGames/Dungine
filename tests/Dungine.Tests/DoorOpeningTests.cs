@@ -12,8 +12,6 @@ namespace Dungine.Tests;
 /// <summary>Tests the swing of a door: choosing which way it opens, saving that, and the pieces drawn while it swings.</summary>
 public class DoorOpeningTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
-
     // A door on the east side of (1, 1), seen from (1, 1) and, from the other side, from (2, 1).
     private static (FloorEditor Editor, DungeonEdgeMark Near, DungeonEdgeMark Far) WithDoor()
     {
@@ -197,13 +195,13 @@ public class DoorOpeningTests
     [Fact]
     public void EveryDoorPictureHasAShapeAndTheSwingIsSet()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
         foreach (string door in new[] { "OakDoor", "SteelDoor" })
         {
             foreach (char letter in "ABCDEF")
             {
                 string picture = $"Genre/DungeonCrawler/Asset/{door}_{letter}.png";
-                Assert.True(File.Exists(Path.Combine(AppData, picture)));
+                Assert.True(File.Exists(Path.Combine(TestAppData.Root, picture)));
                 string file = Path.ChangeExtension(picture, ".json");
                 DoorShape shape = data.Load<DoorShape>(file).Validate(file);
                 Assert.Equal(letter is 'C' or 'F' ? 2 : 1, shape.Leaves);
@@ -211,7 +209,7 @@ public class DoorOpeningTests
             }
         }
 
-        DungeonSettings settings = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json");
+        DungeonSettings settings = data.Load<DungeonSettings>(DungeonScene.SettingsFile).Validate(DungeonScene.SettingsFile);
         Assert.True(settings.View.DoorOpenSeconds > 0 && settings.View.DoorOpenDegrees is > 0 and < 90);
         Assert.Throws<InvalidDataException>(() => (settings with { View = settings.View with { DoorOpenDegrees = 90 } }).Validate("x"));
         Assert.Throws<InvalidDataException>(() => (settings with { View = settings.View with { DoorOpenSeconds = -1 } }).Validate("x"));

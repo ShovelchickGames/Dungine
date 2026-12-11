@@ -1,4 +1,4 @@
-// 261208_code
+// 261211_code
 // 261207_documentation
 
 using Dungine.Data;
@@ -13,7 +13,7 @@ public class TitleMenuTests
 {
     private static MenuButtonsSettings LoadMenu()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         return data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json").MenuButtons;
     }
 
@@ -21,10 +21,10 @@ public class TitleMenuTests
     [Fact]
     public void TitleIsTextInTheStandardFont()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         TitleSettings title = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");
 
-        Assert.Equal("Dungine v0.3.2", data.Load<GameSettings>("Game/Game.json").TitleText);
+        Assert.Equal("Dungine v0.3.2", data.Load<GameSettings>(GameSettings.File).TitleText);
         Assert.Equal("Game/Fonts/UiFont.json", title.TitleFont);
         Assert.InRange(title.TitleHeightFraction, 0.05f, 0.3f);
         Assert.InRange(title.MaxTitleWidthFraction, 0.5f, 1f);
@@ -43,7 +43,7 @@ public class TitleMenuTests
         Assert.Equal(["New Game", "Load Game", "Settings", "Quit"], menu.Buttons.Select(button => button.Text));
         Assert.Equal([TitleAction.Play, TitleAction.None, TitleAction.None, TitleAction.Quit],
             menu.Buttons.Select(button => button.Action));
-        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", menu.Font)));
+        Assert.True(File.Exists(Path.Combine(TestAppData.Root, menu.Font)));
         Assert.InRange(menu.MaxRowWidthFraction, 0.5f, 1f);
     }
 
@@ -51,10 +51,10 @@ public class TitleMenuTests
     [Fact]
     public void QuitAsksTheTitleScreensExitQuestion()
     {
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         FlowSettings flow = FlowSettings.Load(data);
         string question = Assert.IsType<string>(flow.Questions?[SceneId.Title]);
-        Assert.Equal(DialogAction.ExitGame, data.Load<DialogSettings>("Game/Messages.json").Dialogs[question].OnConfirm);
+        Assert.Equal(DialogAction.ExitGame, data.Load<DialogSettings>(DialogSettings.File).Dialogs[question].OnConfirm);
     }
 
     /// <summary>All four buttons get an area, in one row from left to right, inside the window, without overlapping.</summary>

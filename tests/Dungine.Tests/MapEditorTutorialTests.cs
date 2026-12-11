@@ -12,7 +12,6 @@ namespace Dungine.Tests;
 public class MapEditorTutorialTests
 {
     private const string File = "Genre/DungeonCrawler/MapEditor/Tutorial.json";
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
 
     private static TutorialStep Move(double at, double x, double y) => new(at, "move", x, y);
 
@@ -20,7 +19,7 @@ public class MapEditorTutorialTests
     [Fact]
     public void TheShippedTutorialIsValid()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
         TutorialSettings settings = data.Load<TutorialSettings>(File).Validate(File);
         Assert.True(settings.Pages.Length >= 20);
         Assert.All(settings.Pages, page => Assert.Contains(page.Anchor, TutorialSettings.Anchors));
@@ -77,7 +76,7 @@ public class MapEditorTutorialTests
     [Fact]
     public void TheWizardTurnsPagesAndClosesAfterTheLast()
     {
-        using var data = new GameData(AppData);
+        using var data = new GameData(TestAppData.Root);
         TutorialSettings settings = data.Load<TutorialSettings>(File).Validate(File);
         var tutorial = new MapEditorTutorial(settings);
         Assert.False(tutorial.IsActive);

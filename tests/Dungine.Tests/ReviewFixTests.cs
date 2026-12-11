@@ -10,8 +10,6 @@ namespace Dungine.Tests;
 /// <summary>Tests the checks on settings, the hand sort, and the rule edges found in review.</summary>
 public class ReviewFixTests
 {
-    private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
-
     private static readonly GameRules Rules = new(
         StartingLife: 20, BoardSlots: 5, OpeningHandSize: 7, MaxHandSize: 99, DeckSize: 40, MaxCopies: 40, ShardWellStart: 1,
         ShardCardsPerPhase: 0, ShardsPerCard: 1, CardsDrawnPerTurn: 1, CastingSpendsShards: false, FirstSide: FirstSide.Player,
@@ -23,10 +21,10 @@ public class ReviewFixTests
     [Fact]
     public void TheShippedSettingsPassTheirChecks()
     {
-        using var data = new GameData(AppData);
-        data.Load<GameSettings>("Game/Game.json").Validate("Game/Game.json");
-        data.Load<DialogSettings>("Game/Messages.json").Validate("Game/Messages.json");
-        data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").Validate("Genre/CardBattle/GameBoard/GameBoard.json");
+        using var data = new GameData(TestAppData.Root);
+        data.Load<GameSettings>(GameSettings.File).Validate(GameSettings.File);
+        data.Load<DialogSettings>(DialogSettings.File).Validate(DialogSettings.File);
+        data.Load<BoardSettings>(BoardSettings.File).Validate(BoardSettings.File);
 
         CardFrameSettings frames = data.Load<CardFrameSettings>("Genre/CardBattle/Card/Frames.json");
         Assert.All(frames.Frames.Keys, color => Assert.True(frames.GlowColors.ContainsKey(color), color));
@@ -38,16 +36,16 @@ public class ReviewFixTests
     [Fact]
     public void SettingsThatWouldBreakTheGameAreRefused()
     {
-        using var data = new GameData(AppData);
-        GameSettings game = data.Load<GameSettings>("Game/Game.json");
+        using var data = new GameData(TestAppData.Root);
+        GameSettings game = data.Load<GameSettings>(GameSettings.File);
         Assert.Contains("Game.json", Assert.Throws<InvalidDataException>(
             () => (game with { WindowHeight = 0 }).Validate("Game.json")).Message);
 
         FlowSettings flow = FlowSettings.Load(data);
-        Assert.Contains("Game/Intro/Flow.json", Assert.Throws<InvalidDataException>(() =>
-            (flow with { Scenes = [SceneId.Title, SceneId.Board], Questions = new() { [SceneId.Intro] = "exit" } }).Validate("Game/Intro/Flow.json")).Message);
+        Assert.Contains(FlowSettings.EngineFile, Assert.Throws<InvalidDataException>(() =>
+            (flow with { Scenes = [SceneId.Title, SceneId.Board], Questions = new() { [SceneId.Intro] = "exit" } }).Validate(FlowSettings.EngineFile)).Message);
 
-        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
+        BoardSettings board = data.Load<BoardSettings>(BoardSettings.File);
         BoardSettings Sorted(string[] order) => board with
         {
             Layout = board.Layout with { HandSortButton = board.Layout.HandSortButton with { Order = order } }

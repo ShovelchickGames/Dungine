@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -54,6 +54,7 @@ public class FloorFormatTests
         }
         """;
 
+    /// <summary>A door's details are saved and read back on the face that was edited.</summary>
     [Fact]
     public void DoorDetailsRoundTripOnTheEditedFace()
     {
@@ -216,7 +217,7 @@ public class FloorFormatTests
     public void TheShippedFloorIsVersion2()
     {
         const string file = "Genre/DungeonCrawler/Dudeburg/DungeonMap/Floor01.json";
-        using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
+        using var data = new GameData(TestAppData.Root);
         string text = File.ReadAllText(data.AssetPath(file));
 
         Assert.Contains("\"version\": 2", text);
