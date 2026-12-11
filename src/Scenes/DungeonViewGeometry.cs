@@ -350,6 +350,7 @@ internal static class DungeonViewGeometry
                     (frame.X + frame.AlongX * along + turnX * turned, down, Math.Max(ClipDistance, frame.Z + frame.AlongZ * along + turnZ * turned));
                 Vector2 Corner(float u, float v) { (float x, float y, float z) = At(u, 0, -0.5f + v); return Project(x, y, z); }
                 var leaves = new List<DungeonFace>();
+                var leafDepths = new List<float>();
                 for (int leaf = 0; leaf < pieces.Spans.Length; leaf++)
                 {
                     (float start, float end) = pieces.Spans[leaf];
@@ -366,6 +367,7 @@ internal static class DungeonViewGeometry
                     float top = -0.5f + pieces.Top;
                     (float sx, _, float sz) = At(startAt.Item1, startAt.Item2, top);
                     (float ex, _, float ez) = At(endAt.Item1, endAt.Item2, top);
+                    leafDepths.Add((sz + ez) / 2);
                     leaves.Add(wall with
                     {
                         Kind = DungeonFaceKind.DoorLeaf, Leaf = leaf, HeightCells = 1 - pieces.Top, Fog = Fog((sz + ez) / 2), DoorFace = mark,
@@ -373,6 +375,9 @@ internal static class DungeonViewGeometry
                     });
                 }
 
+                // Leaves swung out of a side wall are one behind the other: the farther is drawn first.
+                int[] order = [.. Enumerable.Range(0, leaves.Count).OrderByDescending(i => leafDepths[i])];
+                leaves = [.. order.Select(i => leaves[i])];
                 if (away)
                     faces.AddRange(leaves);
                 // The stone round the doorway, cut out of the wall's picture; a wall nearer than the picture starts has less of it.

@@ -17,7 +17,7 @@ Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 015.
+Numbering starts at 001 for each version. The next free number is 016.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -35,3 +35,4 @@ Numbering starts at 001 for each version. The next free number is 015.
 | 012 | 2026-12-11 | [Options window](012-options-window.md) | An Options button at the bottom of the left column opens a half-size window with a smooth movement tick box, remembered between runs, and a Close button. |
 | 013 | 2026-12-11 | [Doors stay open](013-doors-stay-open.md) | A door that has swung open stays open, from both faces, until the floor is entered anew. |
 | 014 | 2026-12-11 | [Graphics style slider](014-graphics-style-slider.md) | The Options tick box becomes a slider: Classic (instant moves, torches at 3 fps and in step), Classic + (15 fps) and Modern (60 fps). |
+| 015 | 2026-12-11 | [Open door leaf order](015-open-door-leaf-order.md) | The two leaves of an open double door in a side wall are drawn far one first, so the near one is no longer covered. |

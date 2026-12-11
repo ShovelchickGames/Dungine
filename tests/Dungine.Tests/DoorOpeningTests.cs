@@ -111,6 +111,26 @@ public class DoorOpeningTests
         Assert.Contains(faces, face => face.Kind == DungeonFaceKind.DoorLeaf);
     }
 
+    /// <summary>The two leaves of a double door in a side wall are drawn the farther first, so the nearer is not hidden by it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheFartherLeafOfASideDoorIsDrawnFirst(bool toward)
+    {
+        DoorSwing swing = toward ? DoorSwing.Toward : DoorSwing.Away;
+        FloorEditor editor = FloorEditor.From(FloorLibrary.Blank(1, "Test", 5, 4));
+        var side = new DungeonEdgeMark(2, 1, Facing.South);
+        Assert.True(editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side.Side), side.X, side.Y, DungeonDoorStyle.Oak));
+        var open = new Dictionary<DungeonEdgeMark, DoorOpening> { [side] = new DoorOpening(side, new DoorLayout([(0.04f, 0.48f), (0.52f, 0.96f)], [true, false], 0.1f), 1.3f, swing) };
+
+        List<DungeonFace> leaves = DungeonViewGeometry.Build(Saved(editor), new DungeonPosition(0, 1, Facing.East), new Rectangle(0, 0, 400, 300), 4, 0.6f, openings: open)
+            .Where(face => face.Kind == DungeonFaceKind.DoorLeaf).ToList();
+
+        Assert.Equal(2, leaves.Count);
+        float Height(DungeonFace face) => face.Corners[3].Y - face.Corners[0].Y + face.Corners[2].Y - face.Corners[1].Y;
+        Assert.True(Height(leaves[0]) < Height(leaves[1]));
+    }
+
     // The height on screen of the left or right edge of a leaf.
     private static float EdgeHeight(DungeonFace face, bool left) => left ? face.Corners[3].Y - face.Corners[0].Y : face.Corners[2].Y - face.Corners[1].Y;
 
