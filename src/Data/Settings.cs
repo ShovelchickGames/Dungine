@@ -190,6 +190,30 @@ internal sealed record StudioLogoAnnouncements(string Debug, string Design);
 /// <param name="Height">The height, in pixels of the image's own file.</param>
 internal sealed record StudioLogoHotspot(int Image, string Action, int X, int Y, int Width, int Height);
 
+/// <summary>
+/// The game's own dungeon, in <c>Genre/DungeonCrawler/DungeonGame.json</c>, a file of the game's cart: where its floors are.
+/// The engine's dungeon and map editor files hold only what every game of the genre shares.
+/// </summary>
+/// <param name="Floor">The first floor, a floor file in <see cref="FloorsFolder"/>: the one the dungeon opens on, and the one a blank 32 by 32 floor is made as if it is missing.</param>
+/// <param name="FloorsFolder">The folder inside AppData whose floor files the dungeon plays, the floor drop-down lists, and Save, the + and - buttons write to.</param>
+internal sealed record DungeonGameSettings(string Floor, string FloorsFolder)
+{
+    /// <summary>The file, inside AppData.</summary>
+    public const string File = "Genre/DungeonCrawler/DungeonGame.json";
+
+    /// <summary>Reads and checks the game's dungeon file.</summary>
+    /// <param name="data">The game data.</param>
+    /// <returns>The settings.</returns>
+    /// <exception cref="InvalidDataException">A file is missing, or the floor is not in the floors folder.</exception>
+    public static DungeonGameSettings Load(GameData data)
+    {
+        DungeonGameSettings game = data.Load<DungeonGameSettings>(File);
+        return string.IsNullOrWhiteSpace(game.FloorsFolder) || !game.Floor.Replace('\\', '/').StartsWith(game.FloorsFolder.TrimEnd('/') + "/", StringComparison.Ordinal)
+            ? throw new InvalidDataException($"{File}: \"floorsFolder\" must name a folder and \"floor\" a file in it.")
+            : game;
+    }
+}
+
 /// <summary>AppData/Game/TitleScreen/TitleScreen.json</summary>
 /// <param name="BackgroundColor">The screen's colour.</param>
 /// <param name="TitleFont">The font file of the title.</param>
@@ -253,7 +277,6 @@ internal sealed record PlaceholderSettings(
     string ButtonText, float ButtonHeightFraction, float ButtonBottomFraction);
 
 /// <summary>AppData/DungeonCrawler/UI/DungeonCrawlerUI.json: the dungeon crawler's screen. Positions and sizes are in design pixels.</summary>
-/// <param name="Floor">The floor file the party starts on.</param>
 /// <param name="BlankFloor">The floor made if floor 1's file is the one to start on and is not there.</param>
 /// <param name="EntranceQuestion">The question in Game/Dialog.json asked on walking back onto an entrance that allows leaving.</param>
 /// <param name="Question">The question in Game/Dialog.json that Esc and the window's Close button ask here.</param>
@@ -270,7 +293,7 @@ internal sealed record PlaceholderSettings(
 /// <param name="Keys">The keys and gamepad buttons that move the party.</param>
 /// <param name="Movement">How the party's steps and turns are shown (<c>movement</c>); left out, they happen at once.</param>
 internal sealed record DungeonSettings(
-    string Floor, BlankFloorSettings BlankFloor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
+    BlankFloorSettings BlankFloor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
     Color PanelColor, Color PanelBorderColor, DungeonViewSettings View,
     bool ShowMap, DungeonMapSettings Map, DungeonOverlaySettings Overlays, DungeonKeys Keys, string EntranceQuestion, DungeonCombatSettings Combat,
     DungeonMovementSettings? Movement = null)
@@ -492,7 +515,6 @@ internal sealed record DungeonKeys(
 /// <summary>AppData/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json: the Dungeon Crawler Map Editor shown in Design Mode. Sizes are fractions of the window.</summary>
 /// <param name="WindowWidth">The width the window takes while the editor is open, if the desktop has room.</param>
 /// <param name="WindowHeight">The height the window takes while the editor is open, if the desktop has room.</param>
-/// <param name="FloorsFolder">The folder inside AppData whose floor files the floor drop-down lists, and Save, the + and - buttons write to.</param>
 /// <param name="MobsFolder">The folder inside AppData with a folder for each mob, which a combat square picks from.</param>
 /// <param name="Question">The question in Game/Dialog.json that Esc and the window's Close button ask here.</param>
 /// <param name="Font">The font settings file for the words.</param>
@@ -558,7 +580,7 @@ internal sealed record DungeonKeys(
 /// <param name="ZoomMinCells">The cells across and down the grid shows when zoomed in as far as it goes.</param>
 /// <param name="ZoomStepCells">The cells a notch of the mouse wheel takes from, or adds to, what the grid shows.</param>
 internal sealed record MapEditorSettings(
-    int WindowWidth, int WindowHeight, string FloorsFolder, string MobsFolder, string Question, string Font, MapEditorText Text,
+    int WindowWidth, int WindowHeight, string MobsFolder, string Question, string Font, MapEditorText Text,
     float ButtonTextFraction, float LabelTextFraction,
     float InfoTextFraction, float FloorRowFraction, float FloorScrollBarFraction, float PromptWidthFraction, float PanelTextFraction,
     Color BackgroundColor, Color GridColor, Color GridLineColor, MapEditorArtSettings Art,
@@ -604,8 +626,8 @@ internal sealed record MapEditorSettings(
         if (Art.ReferenceHeight < 1 || Art.LineWidth < 1 || Art.DoorWhiteFraction is < 0 or > 0.5f
             || Art.ChipFraction is <= 0 or > 0.5f || Art.SymbolTextFraction is <= 0 or > 1)
             throw new InvalidDataException($"{file}: \"art\" has a size or fraction out of range.");
-        if (string.IsNullOrWhiteSpace(FloorsFolder) || string.IsNullOrWhiteSpace(MobsFolder))
-            throw new InvalidDataException($"{file}: \"floorsFolder\" and \"mobsFolder\" must name folders.");
+        if (string.IsNullOrWhiteSpace(MobsFolder))
+            throw new InvalidDataException($"{file}: \"mobsFolder\" must name a folder.");
         Palette.Validate(file);
         if (Inspector.Sides.Length != 4)
             throw new InvalidDataException($"{file}: \"inspector.sides\" needs four entries.");

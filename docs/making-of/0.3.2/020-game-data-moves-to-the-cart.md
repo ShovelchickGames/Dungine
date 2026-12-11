@@ -28,6 +28,10 @@ An audit of `Engine.pak/` and `NonameWorld.cart/` found game-specific data in th
 
 `dotnet build` has no warnings and `dotnet test` passes, 451 of 451, from a clean `AppData` in the test output. Every file a JSON file names exists in the two folders joined. The game was not launched.
 
+## The dungeon's floors
+
+The starting floor and the floors folder were named in the engine's dungeon UI and map editor files. They are now `floor` and `floorsFolder` in the cart's `Genre/DungeonCrawler/DungeonGame.json`, read by the dungeon and the editor through `DungeonGameSettings`.
+
 ## What's next
 
-The starting floor and the floors folder are still named in the engine's dungeon UI and map editor files; the cart should name them.
+Tidy the remaining file names, and load a chosen cart at run time.

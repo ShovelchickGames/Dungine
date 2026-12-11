@@ -47,6 +47,7 @@ internal sealed class MapEditorScene : IScene
     private readonly MapEditorPalette _palette;
     private readonly MapEditorTutorial _tutorial;
     private readonly PaletteLook _paletteLook;
+    private readonly string _floorsFolder;
     private PaletteTab _tab = PaletteTab.Floor;
     private PaintTool _tool = PaintTool.Select;
     private FloorTile? _floorBrush;
@@ -135,13 +136,14 @@ internal sealed class MapEditorScene : IScene
             _settings.LeftColumnTextColor, _settings.ControlColor, _settings.ControlHoverColor, _settings.ControlSelectedColor,
             _settings.ControlTextColor, _settings.GlowColor, _settings.HoverColor, _settings.IconOutlineColor, _settings.IconBorderWidth,
             _settings.GridColor, _settings.GridLineColor);
-        data.KeepInSource(_settings.FloorsFolder);
-        _floors = FloorLibrary.List(data, _settings.FloorsFolder);
+        _floorsFolder = DungeonGameSettings.Load(data).FloorsFolder;
+        data.KeepInSource(_floorsFolder);
+        _floors = FloorLibrary.List(data, _floorsFolder);
         _mobs = MobChoices.List(data, _settings.MobsFolder);
         if (_floors.FirstOrDefault(floor => floor.Number > 0) is { } first)
             LoadFile(first.File);
         // Without a source tree, as in a copy of the published game, say at once that saves go no further than this game.
-        if (_label.Length == 0 && !data.IsKeptInSource(_settings.FloorsFolder))
+        if (_label.Length == 0 && !data.IsKeptInSource(_floorsFolder))
             _label = _settings.Text.NoSource;
         _tutorial = new MapEditorTutorial(data.Load<TutorialSettings>(TutorialFile).Validate(TutorialFile));
         OfferTutorialOnce(data);
@@ -1730,14 +1732,14 @@ internal sealed class MapEditorScene : IScene
         try
         {
             _histories.Clear();
-            FloorLibrary.Insert(_data, _settings.FloorsFolder, after, question.Width, question.Height, _limits);
+            FloorLibrary.Insert(_data, _floorsFolder, after, question.Width, question.Height, _limits);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             _label = $"{_settings.Text.Prompt.Failed} {problem.Message}";
         }
 
-        _floors = FloorLibrary.List(_data, _settings.FloorsFolder);
+        _floors = FloorLibrary.List(_data, _floorsFolder);
         if (shown is { } number)
             Reopen(FloorLibrary.AfterInsert(number, after));
     }
@@ -1750,14 +1752,14 @@ internal sealed class MapEditorScene : IScene
         try
         {
             _histories.Clear();
-            FloorLibrary.Remove(_data, _settings.FloorsFolder, entry.Number);
+            FloorLibrary.Remove(_data, _floorsFolder, entry.Number);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             _label = $"{_settings.Text.Prompt.Failed} {problem.Message}";
         }
 
-        _floors = FloorLibrary.List(_data, _settings.FloorsFolder);
+        _floors = FloorLibrary.List(_data, _floorsFolder);
         if (shown is { } number)
             Reopen(_floors.Any(floor => floor.Number == FloorLibrary.AfterRemove(number, entry.Number)) ? FloorLibrary.AfterRemove(number, entry.Number) : null);
     }

@@ -25,6 +25,7 @@ internal sealed partial class DungeonScene : IScene
 
     private readonly GraphicsDevice _device;
     private readonly DungeonSettings _settings;
+    private readonly string _firstFloor;
     private readonly DungeonLimits _limits;
     private readonly GameData _data;
     private readonly Func<IScene> _leave;
@@ -142,12 +143,13 @@ internal sealed partial class DungeonScene : IScene
         _movement = _settings.MovementOrDefault;
         _limits = DungeonLimits.Load(data);
         // The floors are the source's own where there is a source, as in the editor.
-        data.KeepInSource(Path.GetDirectoryName(_settings.Floor)!);
-        FloorLibrary.EnsureFirst(data, _settings.Floor, _settings.BlankFloor);
-        _floor = data.LoadDungeonFloor(_settings.Floor, _limits);
+        _firstFloor = DungeonGameSettings.Load(data).Floor;
+        data.KeepInSource(Path.GetDirectoryName(_firstFloor)!);
+        FloorLibrary.EnsureFirst(data, _firstFloor, _settings.BlankFloor);
+        _floor = data.LoadDungeonFloor(_firstFloor, _limits);
         if (resume is { } back)
         {
-            string folder = Path.GetDirectoryName(_settings.Floor)!.Replace('\\', '/');
+            string folder = Path.GetDirectoryName(_firstFloor)!.Replace('\\', '/');
             string file = $"{folder}/{FloorLibrary.FileName(back.Floor)}";
             // The floor may have been removed in the editor; then the party starts where the settings say.
             if (File.Exists(data.AssetPath(file)))
@@ -665,7 +667,7 @@ internal sealed partial class DungeonScene : IScene
             return;
 
         bool down = cell == DungeonCell.DownStairs;
-        string folder = Path.GetDirectoryName(_settings.Floor)!.Replace('\\', '/');
+        string folder = Path.GetDirectoryName(_firstFloor)!.Replace('\\', '/');
         string file = $"{folder}/{FloorLibrary.FileName(_floorNumber + (down ? 1 : -1))}";
         if (!File.Exists(_data.AssetPath(file)))
         {

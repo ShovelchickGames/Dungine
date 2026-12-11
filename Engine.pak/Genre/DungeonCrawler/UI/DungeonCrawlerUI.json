@@ -1,5 +1,4 @@
 {
-  "floor": "Genre/DungeonCrawler/Dudeburg/DungeonMap/Floor01.json",
   "blankFloor": { "name": "Floor 1", "width": 32, "height": 32 },
   "question": "leaveDungeon",
   "entranceQuestion": "returnToTown",
