@@ -1,5 +1,5 @@
-// 261210_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Rules;
 using Microsoft.Xna.Framework;
@@ -536,7 +536,8 @@ internal sealed record MapEditorSettings(
     Color ControlTextColor, Color ControlScrollColor, Color DisabledColor, Color DisabledTextColor, Color ReadyColor,
     Color ReadyHoverColor, Color ReadyTextColor, Color MiniMapViewColor, int MiniMapViewWidth,
     float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth, string[] PaintOptions,
-    float ComponentsTextFraction, int VisibleDoorIconSide, int DoorSideBoxSide, int DoorSideBoxGap)
+    float ComponentsTextFraction, int VisibleDoorIconSide, int DoorSideBoxSide, int DoorSideBoxGap,
+    MapEditorPaletteSettings Palette)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -571,7 +572,35 @@ internal sealed record MapEditorSettings(
             throw new InvalidDataException($"{file}: \"art\" has a size or fraction out of range.");
         if (string.IsNullOrWhiteSpace(FloorsFolder) || string.IsNullOrWhiteSpace(MobsFolder))
             throw new InvalidDataException($"{file}: \"floorsFolder\" and \"mobsFolder\" must name folders.");
+        Palette.Validate(file);
         return this;
+    }
+}
+
+/// <summary>The palette of the Dungeon Crawler Map Editor: tabs for the tile layers and the tools that paint them.</summary>
+/// <param name="Tabs">The words on the tab buttons, in the order floor, ceiling, objects.</param>
+/// <param name="Tools">The words on the tool buttons, in the order select, paint, erase.</param>
+/// <param name="LayerNames">The layers' names in a message, in the order of the tabs.</param>
+/// <param name="SwatchSide">The side of a tile's picture in pixels.</param>
+/// <param name="SwatchGap">The space between tiles in pixels.</param>
+/// <param name="HintTextFraction">The size of the line under the tools as a part of the line's height.</param>
+/// <param name="Selecting">What the line says while the select tool is in use.</param>
+/// <param name="PickTile">What it says while the paint tool is in use and no tile is picked.</param>
+/// <param name="Painting">What it says while a tile is being painted; <c>{0}</c> stands for the tile's name.</param>
+/// <param name="Erasing">What it says while the erase tool is in use; <c>{0}</c> stands for the layer's name.</param>
+internal sealed record MapEditorPaletteSettings(
+    string[] Tabs, string[] Tools, string[] LayerNames, int SwatchSide, int SwatchGap, float HintTextFraction,
+    string Selecting, string PickTile, string Painting, string Erasing)
+{
+    /// <summary>Checks the counts and sizes the palette cannot work without.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <exception cref="InvalidDataException">A list has the wrong length or a size is out of range.</exception>
+    public void Validate(string file)
+    {
+        if (Tabs.Length != 3 || Tools.Length != 3 || LayerNames.Length != 3)
+            throw new InvalidDataException($"{file}: \"palette\" needs three \"tabs\", three \"tools\" and three \"layerNames\".");
+        if (SwatchSide is < 16 or > 120 || SwatchGap is < 0 or > 20 || HintTextFraction is <= 0 or > 1)
+            throw new InvalidDataException($"{file}: \"palette\" has a size out of range.");
     }
 }
 

@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine.Rules;
 
@@ -157,7 +157,7 @@ internal sealed class FloorEditor
 {
     private readonly FloorRegistry _registry;
     private readonly char[][] _floor;
-    private readonly char[][]? _ceiling;
+    private char[][]? _ceiling;
     private readonly char[][] _edges;
     private readonly HashSet<DungeonEdgeMark> _hidden = [];
     private readonly Dictionary<DungeonEdgeMark, DoorDetails> _doorDetails = [];
@@ -280,6 +280,94 @@ internal sealed class FloorEditor
     /// <param name="y">The row.</param>
     /// <returns>The tile of the floor layer.</returns>
     public FloorTile TileAt(int x, int y) => _registry.Tile(_legend.Floor[_floor[y][x]]);
+
+    /// <summary>Gives the tile a cell's ceiling is made of.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The tile of the ceiling layer; the "no ceiling" tile where the floor has no ceiling grid.</returns>
+    public FloorTile CeilingTileAt(int x, int y) =>
+        _registry.Tile(_ceiling is null ? FloorRegistry.NoCeilingId : _legend.Ceiling[_ceiling[y][x]]);
+
+    /// <summary>Paints a cell's floor with a tile of the floor layer, keeping what lies on the cell.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="tile">The tile; it must be of the floor layer.</param>
+    /// <returns>
+    /// <see langword="false"/> if it cannot go there: rock or an exit on the entrance, or a cell that is not on the floor.
+    /// Nothing is changed then. Rock walls the cell in as the rock option does, and a rotator tile has a clockwise rotator.
+    /// </returns>
+    public bool SetFloorTile(int x, int y, FloorTile tile)
+    {
+        if (!InFloor(x, y) || tile.Layer != FloorLayer.Floor)
+            return false;
+
+        if (TileAt(x, y).Id == tile.Id)
+            return true;
+
+        bool entrance = (x, y) == (_start.X, _start.Y);
+        if (tile.Cell is DungeonCell.Rock or DungeonCell.Exit && entrance)
+            return false;
+
+        if (tile.Cell == DungeonCell.Rock)
+            SetKind(x, y, DungeonCell.Rock, false);
+        else if (CellAt(x, y) == DungeonCell.Rock)
+            SetKind(x, y, DungeonCell.Rock, true);
+
+        CellMarks marks = MarksFor(x, y);
+        if (tile.Cell != DungeonCell.TurnTable)
+            marks.Rotator = null;
+        else
+            marks.Rotator ??= "CW";
+        if (tile.Cell != DungeonCell.Key)
+            marks.KeyDoor = null;
+
+        _floor[y][x] = _legend.CharFor(tile);
+        Drop(x, y);
+        return true;
+    }
+
+    /// <summary>Puts a cell's floor back to a plain open floor, a dirt tile if the floor has dirt in it.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns><see langword="false"/> if the cell is not on the floor.</returns>
+    public bool EraseFloorTile(int x, int y)
+    {
+        if (!InFloor(x, y))
+            return false;
+
+        IReadOnlyList<FloorTile> dirt = _registry.DirtTiles;
+        bool hasDirt = _floor.Any(row => row.Any(character => dirt.Any(tile => tile.Id == _legend.Floor[character])));
+        return SetFloorTile(x, y, hasDirt ? dirt[Random.Shared.Next(dirt.Count)] : _registry.Tile(FloorRegistry.PlainFloorId));
+    }
+
+    /// <summary>Paints a cell's ceiling with a tile of the ceiling layer; the floor gets a ceiling grid if it had none.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="tile">The tile; it must be of the ceiling layer.</param>
+    /// <returns><see langword="false"/> if the cell is not on the floor or the tile is not a ceiling.</returns>
+    public bool SetCeilingTile(int x, int y, FloorTile tile)
+    {
+        if (!InFloor(x, y) || tile.Layer != FloorLayer.Ceiling)
+            return false;
+
+        if (_ceiling is null)
+        {
+            if (tile.Id == FloorRegistry.NoCeilingId)
+                return true;
+
+            char none = _legend.CharFor(_registry.Tile(FloorRegistry.NoCeilingId));
+            _ceiling = [.. Enumerable.Range(0, Height).Select(_ => Enumerable.Repeat(none, Width).ToArray())];
+        }
+
+        _ceiling[y][x] = _legend.CharFor(tile);
+        return true;
+    }
+
+    /// <summary>Takes a cell's ceiling away.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns><see langword="false"/> if the cell is not on the floor.</returns>
+    public bool EraseCeilingTile(int x, int y) => SetCeilingTile(x, y, _registry.Tile(FloorRegistry.NoCeilingId));
 
     /// <summary>Tells what lies on one side of a cell.</summary>
     /// <param name="x">The column.</param>

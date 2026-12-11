@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 
@@ -119,6 +119,8 @@ internal sealed class FloorRegistry
     public const string PlainWallId = "wall.plain";
     /// <summary>The id of a plain open floor.</summary>
     public const string PlainFloorId = "floor.plain";
+    /// <summary>The id of the ceiling tile that means no ceiling.</summary>
+    public const string NoCeilingId = "ceiling.none";
 
     private static readonly Lazy<FloorRegistry> DefaultRegistry = new(() =>
     {

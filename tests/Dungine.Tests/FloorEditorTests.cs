@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -430,5 +430,71 @@ public class FloorEditorTests
         Assert.Throws<InvalidDataException>(() => bad.Validate("Test.json", new DungeonLimits(24, 99)));
         Assert.Throws<InvalidDataException>(() => (good with { Objects = [FloorObject.Of("key", 0, 0, null, ("opens", new DungeonEdgeMark(2, 0, Facing.West)))] }).Validate("Test.json", new DungeonLimits(24, 99)));
         good.Validate("Test.json", new DungeonLimits(24, 99));
+    }
+
+    /// <summary>A floor tile can be painted on a cell and is written back; erasing puts a plain floor back.</summary>
+    [Fact]
+    public void PaintingAFloorTileChangesTheCellAndErasingRestoresIt()
+    {
+        FloorEditor editor = Open();
+        FloorTile pit = FloorRegistry.Default.Tile("floor.pit");
+
+        Assert.True(editor.SetFloorTile(1, 0, pit));
+        Assert.Equal(DungeonCell.Pit, editor.CellAt(1, 0));
+        Assert.Equal("floor.pit", FloorEditor.From(editor.ToFile()).TileAt(1, 0).Id);
+
+        Assert.True(editor.EraseFloorTile(1, 0));
+        Assert.Equal(DungeonCell.Floor, editor.CellAt(1, 0));
+    }
+
+    /// <summary>Rock and an exit cannot be painted on the entrance, and a tile of another layer is refused.</summary>
+    [Fact]
+    public void PaintingRefusesTheEntranceAndWrongLayers()
+    {
+        FloorEditor editor = Open();
+        FloorRegistry registry = FloorRegistry.Default;
+
+        Assert.False(editor.SetFloorTile(0, 0, registry.Tile("floor.rock")));
+        Assert.False(editor.SetFloorTile(0, 0, registry.Tile("floor.exit")));
+        Assert.False(editor.SetFloorTile(1, 0, registry.Tile("ceiling.stone")));
+        Assert.False(editor.SetCeilingTile(1, 0, registry.Tile("floor.pit")));
+        Assert.False(editor.SetFloorTile(9, 9, registry.Tile("floor.pit")));
+        Assert.Equal(DungeonCell.Floor, editor.CellAt(0, 0));
+    }
+
+    /// <summary>Painting rock walls the cell in and painting open floor on rock opens it again.</summary>
+    [Fact]
+    public void PaintingRockWallsTheCellAndFloorReopensIt()
+    {
+        FloorEditor editor = Open();
+        FloorRegistry registry = FloorRegistry.Default;
+
+        Assert.True(editor.SetFloorTile(2, 1, registry.Tile("floor.rock")));
+        Assert.Equal(DungeonCell.Rock, editor.CellAt(2, 1));
+        Assert.Equal(DungeonEdge.Wall, editor.EdgeAt(2, 1, Facing.West));
+
+        Assert.True(editor.SetFloorTile(2, 1, registry.Tile("floor.dirt.b")));
+        Assert.Equal(DungeonCell.Floor, editor.CellAt(2, 1));
+        Assert.Equal("floor.dirt.b", editor.TileAt(2, 1).Id);
+    }
+
+    /// <summary>A ceiling painted on a floor that had none creates the ceiling grid, and erasing takes it away again.</summary>
+    [Fact]
+    public void PaintingACeilingCreatesTheGridAndSavesIt()
+    {
+        FloorEditor editor = Open();
+        FloorRegistry registry = FloorRegistry.Default;
+        Assert.Equal("ceiling.none", editor.CeilingTileAt(0, 0).Id);
+
+        Assert.True(editor.SetCeilingTile(1, 1, registry.Tile("ceiling.rock.c")));
+        Assert.Equal("ceiling.rock.c", editor.CeilingTileAt(1, 1).Id);
+        Assert.Equal("ceiling.none", editor.CeilingTileAt(0, 1).Id);
+
+        FloorDocument saved = FloorDocument.Parse(editor.ToFile().ToJson(), "test.json", registry);
+        saved.Validate("test.json", null, registry);
+        Assert.Equal("ceiling.rock.c", FloorEditor.From(saved, registry).CeilingTileAt(1, 1).Id);
+
+        Assert.True(editor.EraseCeilingTile(1, 1));
+        Assert.Equal("ceiling.none", editor.CeilingTileAt(1, 1).Id);
     }
 }

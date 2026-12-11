@@ -55,3 +55,4 @@ Numbering starts at 001 for each version. The next free number is 034.
 | 032 | 2026-12-09 | [Rigging the front-view skeleton](032-skeleton-front-view-rig.md) | The skeleton uses the front-view artwork as the color and silhouette source for a jointed mesh. |
 | 033 | 2026-12-10 | [The skeleton climbs hand over hand](033-skeleton-climbs-hand-over-hand.md) | The skeleton grips the dirt with each hand, then plants a foot before pulling itself free. |
 | 034 | 2026-12-11 | [White intros, and Shovelchick Software becomes Shovelchick Games](034-white-intros-software-to-games.md) | Both intro images sit on white, and the Shovelchick intro turns orange as Software morphs into Games. |
+| 035 | 2026-12-11 | [A palette and painting for the map editor](035-map-editor-palette-and-paint.md) | Floor and ceiling tabs fill themselves from the registry, with select, paint and erase tools. |

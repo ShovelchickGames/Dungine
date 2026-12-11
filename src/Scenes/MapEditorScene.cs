@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -43,6 +43,15 @@ internal sealed class MapEditorScene : IScene
     private readonly UiFont _font;
     private readonly UiFont _controlFont;
     private readonly MapEditorArt _art;
+    private readonly MapEditorPalette _palette;
+    private readonly PaletteLook _paletteLook;
+    private PaletteTab _tab = PaletteTab.Floor;
+    private PaintTool _tool = PaintTool.Select;
+    private FloorTile? _floorBrush;
+    private FloorTile? _ceilingBrush;
+    // Whether a drag that paints is under way, and the square it last painted.
+    private bool _painting;
+    private (int X, int Y)? _lastPainted;
     private List<FloorEntry> _floors = [];
     private Prompt? _prompt;
     private InsertQuestion? _insert;
@@ -111,6 +120,11 @@ internal sealed class MapEditorScene : IScene
         _font = new UiFont(device, data, _settings.Font);
         _controlFont = new UiFont(device, data, _settings.ControlFont);
         _art = new MapEditorArt(device, _font, _settings.Art);
+        _palette = new MapEditorPalette(device, data, data.FloorRegistry, _settings.Palette);
+        _paletteLook = new PaletteLook(_art, _rounded, _font, _controlFont, _settings.Palette.HintTextFraction, _settings.ControlTextFraction,
+            _settings.LeftColumnTextColor, _settings.ControlColor, _settings.ControlHoverColor, _settings.ControlSelectedColor,
+            _settings.ControlTextColor, _settings.GlowColor, _settings.HoverColor, _settings.IconOutlineColor, _settings.IconBorderWidth,
+            _settings.GridColor, _settings.GridLineColor);
         data.KeepInSource(_settings.FloorsFolder);
         _floors = FloorLibrary.List(data, _settings.FloorsFolder);
         _mobs = MobChoices.List(data, _settings.MobsFolder);
@@ -131,7 +145,7 @@ internal sealed class MapEditorScene : IScene
     public Point? OwnWindowSize => new Point(_settings.WindowWidth, _settings.WindowHeight);
 
     /// <inheritdoc/>
-    public bool ClosesOnQuit => Asking || _component is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null || _edits.Changed().Count > 0;
+    public bool ClosesOnQuit => Asking || _component is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null || Brushing || _edits.Changed().Count > 0;
 
     /// <summary>Whether a question is on screen, which takes every click until it is answered.</summary>
     private bool Asking => _prompt is not null || _insert is not null;
@@ -200,9 +214,32 @@ internal sealed class MapEditorScene : IScene
     private float InfoTextSize => WindowHeight * _settings.InfoTextFraction;
 
     /// <summary>The component palette layout in the left column.</summary>
-    private (List<PanelWidget> Widgets, int RowHeight) Palette => MapEditorLayout.PanelWidgets(
-        MapEditorLayout.OptionsArea(WindowWidth, WindowHeight, _settings.FloorRowFraction), _settings.CompassPerRow, MapEditorLayout.Cell(GridArea, _gridCells, 0, 0).Width,
+    private (List<PanelWidget> Widgets, int RowHeight) Palette => _tab != PaletteTab.Objects ? ([], 0) : MapEditorLayout.PanelWidgets(
+        ObjectsArea, _settings.CompassPerRow, MapEditorLayout.Cell(GridArea, _gridCells, 0, 0).Width,
         _settings.CompassBoxSide, _settings.CompassBoxGap, _settings.VisibleDoorIconSide);
+
+    /// <summary>The space for the palette's tabs, tools and tiles, and for the options under the tabs.</summary>
+    private Rectangle OptionsSpace => MapEditorLayout.OptionsArea(WindowWidth, WindowHeight, _settings.FloorRowFraction);
+
+    /// <summary>Where the palette's parts are for the tab shown.</summary>
+    private PaletteLayout PaletteNow => _palette.Layout(OptionsSpace, _tab, _palette.TilesOf(_tab).Count, FloorBar.Plus.Height);
+
+    /// <summary>The space the options of the objects tab take, under the tabs.</summary>
+    private Rectangle ObjectsArea
+    {
+        get
+        {
+            Rectangle space = OptionsSpace;
+            int below = PaletteNow.Below;
+            return new Rectangle(space.X, below, space.Width, Math.Max(1, space.Bottom - below));
+        }
+    }
+
+    /// <summary>The tile picked on the tab shown, if it is a tile tab.</summary>
+    private FloorTile? Brush => _tab switch { PaletteTab.Floor => _floorBrush, PaletteTab.Ceiling => _ceilingBrush, _ => null };
+
+    /// <summary>Whether a tool other than select is in use, so a click on the grid paints instead of selecting.</summary>
+    private bool Brushing => _tab != PaletteTab.Objects && (_tool == PaintTool.Erase || _tool == PaintTool.Paint && Brush is not null);
 
     private int ComponentRowHeight => Math.Max(28, _settings.CompassBoxSide + 8);
 
@@ -254,6 +291,8 @@ internal sealed class MapEditorScene : IScene
                     _pairFrom = null;
                 else if (_keyFrom is not null)
                     _keyFrom = null;
+                else if (Brushing)
+                    StopBrushing();
                 else if (_component is not null)
                     CloseComponent();
                 else if (_selected is not null)
@@ -275,6 +314,7 @@ internal sealed class MapEditorScene : IScene
             PanGrid(input);
             if (input.Clicked)
                 Click();
+            PaintDrag(input);
         }
         finally
         {
@@ -321,18 +361,139 @@ internal sealed class MapEditorScene : IScene
         {
             _focus = null;
         }
-        else if (ClickComponent() || ClickComponentOption() || ClickDoorOptions() || ClickEntranceOptions())
+        else if (ClickPalette() || ClickComponent() || ClickComponentOption() || ClickDoorOptions() || ClickEntranceOptions())
         {
             return;
         }
         else if (_view.CellAt(GridArea, _pointer) is { } at)
         {
-            ClickGrid(at.Column, at.Row);
+            if (Brushing)
+                StartPainting(at.Column, at.Row);
+            else
+                ClickGrid(at.Column, at.Row);
         }
         else
         {
             _focus = null;
         }
+    }
+
+    /// <summary>Acts on a click on the palette's tabs, tools and tiles.</summary>
+    /// <returns><see langword="true"/> if the click was on one.</returns>
+    private bool ClickPalette()
+    {
+        PaletteLayout layout = PaletteNow;
+        int tab = Array.FindIndex(layout.Tabs, area => area.Contains(_pointer));
+        int tool = Array.FindIndex(layout.Tools, area => area.Contains(_pointer));
+        int swatch = Array.FindIndex(layout.Swatches, area => area.Contains(_pointer));
+        if (tab < 0 && tool < 0 && swatch < 0)
+            return false;
+
+        _focus = null;
+        _label = "";
+        if (tab >= 0)
+        {
+            CloseComponent();
+            StopBrushing(false);
+            _tab = (PaletteTab)tab;
+        }
+        else if (tool >= 0)
+        {
+            _painting = false;
+            _tool = (PaintTool)tool;
+        }
+        else
+        {
+            // Picking the tile that is picked puts it down again.
+            FloorTile tile = _palette.TilesOf(_tab)[swatch];
+            bool putDown = Brush?.Id == tile.Id && _tool == PaintTool.Paint;
+            if (_tab == PaletteTab.Floor)
+                _floorBrush = putDown ? null : tile;
+            else
+                _ceilingBrush = putDown ? null : tile;
+            _tool = putDown ? PaintTool.Select : PaintTool.Paint;
+        }
+
+        return true;
+    }
+
+    /// <summary>Goes back to selecting squares, and, unless told not to, forgets the tile picked.</summary>
+    /// <param name="keepTile">Whether the tile picked stays picked.</param>
+    private void StopBrushing(bool keepTile = true)
+    {
+        _tool = PaintTool.Select;
+        _painting = false;
+        _lastPainted = null;
+        if (!keepTile)
+        {
+            _floorBrush = null;
+            _ceilingBrush = null;
+        }
+    }
+
+    /// <summary>Puts the tool's tile on the square clicked, and goes on painting while the button is held.</summary>
+    /// <param name="column">The grid column.</param>
+    /// <param name="row">The grid row.</param>
+    private void StartPainting(int column, int row)
+    {
+        _focus = null;
+        if (_editor is not { } editor)
+            return;
+
+        (int x, int y) = MapEditorLayout.FloorCell(_gridCells, editor.Width, editor.Height, column, row);
+        if (!editor.InFloor(x, y))
+            return;
+
+        _painting = true;
+        _lastPainted = (x, y);
+        PaintSquare(editor, x, y);
+    }
+
+    /// <summary>Paints each square the pointer crosses while the left button is held after a click that began on the grid.</summary>
+    /// <param name="input">The player's input.</param>
+    private void PaintDrag(SceneInput input)
+    {
+        if (!input.Held)
+        {
+            _painting = false;
+            _lastPainted = null;
+            return;
+        }
+
+        if (!_painting || !Brushing || _editor is not { } editor || _lastPainted is not { } from || _view.CellAt(GridArea, _pointer) is not { } at)
+            return;
+
+        (int toX, int toY) = MapEditorLayout.FloorCell(_gridCells, editor.Width, editor.Height, at.Column, at.Row);
+        if (!editor.InFloor(toX, toY) || (toX, toY) == from)
+            return;
+
+        // A fast drag skips squares between updates, so the line between is filled in.
+        int steps = Math.Max(Math.Abs(toX - from.X), Math.Abs(toY - from.Y));
+        for (int i = 1; i <= steps; i++)
+        {
+            int x = from.X + (int)MathF.Round((toX - from.X) * (float)i / steps);
+            int y = from.Y + (int)MathF.Round((toY - from.Y) * (float)i / steps);
+            PaintSquare(editor, x, y);
+        }
+
+        _lastPainted = (toX, toY);
+    }
+
+    /// <summary>Applies the tool to a square of the layer on show.</summary>
+    /// <param name="editor">The floor.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    private void PaintSquare(FloorEditor editor, int x, int y)
+    {
+        bool done = (_tab, _tool) switch
+        {
+            (PaletteTab.Floor, PaintTool.Paint) => Brush is { } tile && editor.SetFloorTile(x, y, tile),
+            (PaletteTab.Floor, PaintTool.Erase) => editor.EraseFloorTile(x, y),
+            (PaletteTab.Ceiling, PaintTool.Paint) => Brush is { } tile && editor.SetCeilingTile(x, y, tile),
+            (PaletteTab.Ceiling, PaintTool.Erase) => editor.EraseCeilingTile(x, y),
+            _ => true,
+        };
+        _label = done ? "" : _settings.Text.Refused;
     }
 
     /// <summary>
@@ -1074,7 +1235,7 @@ internal sealed class MapEditorScene : IScene
         _sprites.Begin(samplerState: SamplerState.LinearClamp, rasterizerState: _clipped);
         DrawGrid(grid);
         if (_editor is not null)
-            DrawFloor(grid, _editor, _view, DungeonBorderWidth);
+            DrawFloor(grid, _editor, _view, DungeonBorderWidth, true);
         if (_selected is { } link && _editor is not null)
         {
             DrawTeleporterLink(grid, _editor, link);
@@ -1105,9 +1266,11 @@ internal sealed class MapEditorScene : IScene
         if (_editor is not null)
             DrawMiniMap(grid, _editor);
         DrawFloors();
+        _palette.Draw(_sprites, PaletteNow, _tab, _tool, Brush, Asking ? new Point(-1, -1) : _pointer, _paletteLook);
         (List<PanelWidget> palette, int paletteRowHeight) = Palette;
         DrawWidgets(palette.Where(widget => widget.Kind == PanelWidgetKind.Icon), paletteRowHeight, palette: true);
-        DrawComponentsTitle();
+        if (_tab == PaletteTab.Objects)
+            DrawComponentsTitle();
         DrawWidgets(ComponentOptions, ComponentRowHeight, palette: false);
         if (ShowsDoorOptions)
             DrawDoorOptions();
@@ -1207,15 +1370,25 @@ internal sealed class MapEditorScene : IScene
     /// <param name="editor">The floor.</param>
     /// <param name="view">The part of the grid's cells that the area shows.</param>
     /// <param name="borderWidth">The width of the blue perimeter in pixels.</param>
-    private void DrawFloor(Rectangle grid, FloorEditor editor, MapEditorView view, int borderWidth)
+    /// <param name="showLayer">Whether the layer of the tab shown (the floor's tiles or the ceiling's) is drawn with its pictures.</param>
+    private void DrawFloor(Rectangle grid, FloorEditor editor, MapEditorView view, int borderWidth, bool showLayer = false)
     {
         for (int y = 0; y < editor.Height; y++)
         {
             for (int x = 0; x < editor.Width; x++)
             {
                 (int column, int row) = MapEditorLayout.GridCell(_gridCells, editor.Width, editor.Height, x, y);
-                if (view.Shows(column, row))
-                    _art.DrawCell(_sprites, view.Cell(grid, column, row), CellLook.Of(editor, x, y));
+                if (!view.Shows(column, row))
+                    continue;
+
+                Rectangle area = view.Cell(grid, column, row);
+                Rectangle inner = new(area.X + _art.LineWidth, area.Y + _art.LineWidth, area.Width - _art.LineWidth, area.Height - _art.LineWidth);
+                // On the floor tab, open floor shows its picture under its marks; on the ceiling tab, the ceiling's picture lies over the cell.
+                if (showLayer && _tab == PaletteTab.Floor && editor.CellAt(x, y) == DungeonCell.Floor && _palette.TextureOf(editor.TileAt(x, y)) is { } floor)
+                    _sprites.Draw(floor, inner, Color.White);
+                _art.DrawCell(_sprites, area, CellLook.Of(editor, x, y));
+                if (showLayer && _tab == PaletteTab.Ceiling && _palette.TextureOf(editor.CeilingTileAt(x, y)) is { } ceiling)
+                    _sprites.Draw(ceiling, inner, Color.White * 0.85f);
             }
         }
 

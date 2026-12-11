@@ -100,6 +100,18 @@
       "doorStyleSteel": "STEEL PLATE DOOR"
     }
   },
+  "palette": {
+    "tabs": ["FLOOR", "CEILING", "OBJECTS"],
+    "tools": ["SELECT", "PAINT", "ERASE"],
+    "layerNames": ["FLOOR", "CEILING", "OBJECTS"],
+    "swatchSide": 52,
+    "swatchGap": 6,
+    "hintTextFraction": 0.7,
+    "selecting": "CLICK A SQUARE TO SELECT IT",
+    "pickTile": "PICK A TILE TO PAINT WITH",
+    "painting": "PAINTING {0}",
+    "erasing": "ERASING THE {0}"
+  },
   "buttonTextFraction": 0.5,
   "labelTextFraction": 0.03,
   "infoTextFraction": 0.0145,

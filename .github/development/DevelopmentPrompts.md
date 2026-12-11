@@ -40,14 +40,15 @@ We are coming the end of this development iteration.
 Let's do a code review!
 
 - Ensure DRY principles are adhered to
+- Ensure that classes and methods are focused and manageable
 - Ensure .NET 11 and C# best practices are adhered to
 - Ensure MonoGame best practices are adhered to
 - Ensure that the source code is performant
 - Make sure that all classes/methods/variables/etc. have detailed names
-- Make sure that the source code is formmatted correctly, is easily understandable, and maintainable
+- Make sure that the source code is formatted correctly, is easily understandable, and maintainable
 - Create necessary/missing tests
 - Verify all XML documentation is complete and accurate
-- Remove any uncessary/unused code
+- Remove any unnecessary/unused code
 ```
 
 > Eventually we should have formatting be part of refactoring.
