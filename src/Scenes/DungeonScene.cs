@@ -39,6 +39,13 @@ internal sealed class DungeonScene : IScene
     private readonly BasicEffect _effect;
     private readonly RasterizerState _clipped = new() { CullMode = CullMode.None, ScissorTestEnable = true };
     private DungeonPosition _position;
+    // Smooth movement: the step or turn being shown, and the one key press kept for when it ends.
+    private readonly DungeonMovementSettings _movement;
+    private DungeonMotion? _motion;
+    private DungeonMove? _queuedMove;
+    private DungeonTurnBlend? _turnBlend;
+    // Where the next view built is seen from, when it is not from the party's own square.
+    private (DungeonPosition Position, float Forward, float Lateral)? _viewPose;
     private DungeonPosition _drawnPosition;
     private Rectangle _drawnArea;
     private VertexPositionColorTexture[] _viewTriangles = [];
@@ -49,6 +56,10 @@ internal sealed class DungeonScene : IScene
     private readonly Texture2D[] _torchFrames;
     private readonly Dictionary<DungeonDoorStyle, Texture2D> _doors;
     private readonly Dictionary<DungeonEdgeMark, RenderTarget2D> _letteredDoors = [];
+    private readonly Dictionary<DungeonDoorStyle, (DoorShape Shape, Rectangle Bounds)> _doorParts;
+    // The door the party is waiting for to swing open before it steps through, and for how long it has swung.
+    private (DungeonEdgeMark Face, DungeonMove Move, DoorSwing Swing, DoorPieces Pieces)? _opening;
+    private double _openingTime;
     private readonly Texture2D _glow;
     private readonly Texture2D _exitHalo;
     private readonly DungeonExitSignSettings _exitSign;
@@ -120,6 +131,7 @@ internal sealed class DungeonScene : IScene
         _openEditor = openEditor;
         _data = data;
         _settings = data.Load<DungeonSettings>(SettingsFile).Validate(SettingsFile);
+        _movement = _settings.MovementOrDefault;
         _limits = DungeonLimits.Load(data);
         // The floors are the source's own where there is a source, as in the editor.
         data.KeepInSource(Path.GetDirectoryName(_settings.Floor)!);
@@ -176,13 +188,21 @@ internal sealed class DungeonScene : IScene
         DungeonViewSettings view = _settings.View;
         Texture2D oak = data.LoadTexture(device, view.OakDoorTexture);
         Texture2D steel = data.LoadTexture(device, view.SteelDoorTexture);
-        Texture2D oakDoor = DoorArt.FitToWall(device, oak);
+        FittedDoor oakFit = DoorArt.Fit(device, oak);
+        FittedDoor steelFit = DoorArt.Fit(device, steel);
         _doors = new()
         {
-            [DungeonDoorStyle.Oak] = oakDoor,
+            [DungeonDoorStyle.Oak] = oakFit.Texture,
             // The coded arched door is retired for now; floors that still name it show the oak door.
-            [DungeonDoorStyle.Arched] = oakDoor,
-            [DungeonDoorStyle.Steel] = DoorArt.FitToWall(device, steel),
+            [DungeonDoorStyle.Arched] = oakFit.Texture,
+            [DungeonDoorStyle.Steel] = steelFit.Texture,
+        };
+        var oakParts = (ShapeOf(data, view.OakDoorTexture), oakFit.Bounds);
+        _doorParts = new()
+        {
+            [DungeonDoorStyle.Oak] = oakParts,
+            [DungeonDoorStyle.Arched] = oakParts,
+            [DungeonDoorStyle.Steel] = (ShapeOf(data, view.SteelDoorTexture), steelFit.Bounds),
         };
         _glow = new Texture2D(device, 64, 64);
         _glow.SetData(TorchArt.PaintGlow(64));
@@ -199,6 +219,56 @@ internal sealed class DungeonScene : IScene
         _exitSign = view.ExitSign ?? DungeonExitSignSettings.Default;
         _exitLettering = PrepareExitLettering();
         PrepareSigns();
+    }
+
+    /// <summary>Reads what a door picture is made of from the <c>.json</c> file beside it.</summary>
+    /// <param name="data">The loader for the AppData files.</param>
+    /// <param name="texture">The picture's path inside AppData.</param>
+    /// <returns>The shape.</returns>
+    /// <exception cref="InvalidDataException">The file is missing or is not a door's shape.</exception>
+    private static DoorShape ShapeOf(GameData data, string texture)
+    {
+        string file = Path.ChangeExtension(texture, ".json");
+        return data.Load<DoorShape>(file).Validate(file);
+    }
+
+    /// <summary>
+    /// Starts a door swinging open if the party's forward step goes through a visible door that it can open, cutting the door
+    /// into its frame and leaves; the step is taken when the door has opened.
+    /// </summary>
+    /// <param name="move">The move.</param>
+    /// <returns><see langword="true"/> if a door started to open and the step waits for it.</returns>
+    private bool StartOpening(DungeonMove move)
+    {
+        DungeonPosition at = _position;
+        if (move != DungeonMove.Forward || _settings.View.DoorOpenSeconds <= 0 || _opening is not null
+            || _floor.EdgeToward(at.X, at.Y, at.Facing) != DungeonEdge.Door || !_floor.CanStep(at.X, at.Y, at.Facing, TakenKeys))
+            return false;
+
+        var face = new DungeonEdgeMark(at.X, at.Y, at.Facing);
+        DungeonDoorStyle style = _floor.DoorStyleAt(at.X, at.Y, at.Facing);
+        (DoorShape shape, Rectangle bounds) = _doorParts[style];
+        // A door with writing on it swings with its writing.
+        Texture2D picture = _letteredDoors.TryGetValue(face, out RenderTarget2D? lettered) ? lettered : _doors[style];
+        _opening = (face, move, _floor.SwingOf(face), DoorPieces.Cut(_device, picture, bounds, shape));
+        _openingTime = 0;
+        return true;
+    }
+
+    /// <summary>Lets go of the door that has swung open.</summary>
+    private void EndOpening()
+    {
+        _opening?.Pieces.Dispose();
+        _opening = null;
+        // The view built for the half-open door is built again.
+        _drawnArea = Rectangle.Empty;
+    }
+
+    /// <summary>How far open the swinging door is, in radians; it eases in and out.</summary>
+    private float OpeningAngle()
+    {
+        float done = Math.Clamp((float)(_openingTime / _settings.View.DoorOpenSeconds), 0, 1);
+        return MathHelper.ToRadians(_settings.View.DoorOpenDegrees) * done * done * (3 - 2 * done);
     }
 
     /// <summary>Draws one repeat of the lettering and the red shade that wraps around the sign.</summary>
@@ -346,6 +416,27 @@ internal sealed class DungeonScene : IScene
         }
 
         _time += elapsed.TotalSeconds;
+        if (_motion is not null)
+        {
+            _motion.Advance(elapsed.TotalSeconds);
+            if (_motion.Finished)
+                _motion = null;
+        }
+
+        if (_opening is { } swinging)
+        {
+            // Keys pressed while the door swings do not wait to be played afterwards.
+            _keyboardBefore = Keyboard.GetState();
+            _gamePadBefore = GamePad.GetState(PlayerIndex.One);
+            _openingTime += elapsed.TotalSeconds;
+            if (_openingTime >= _settings.View.DoorOpenSeconds)
+            {
+                EndOpening();
+                Move(swinging.Move, doorOpen: true);
+            }
+
+            return _leaving ? _leave() : this;
+        }
 
         if (_openEditor is not null && input.Clicked)
         {
@@ -368,10 +459,23 @@ internal sealed class DungeonScene : IScene
         foreach ((DungeonMove move, InputBinding binding) in _settings.Keys.All)
         {
             if (binding.IsDown(keyboard, gamePad) && !binding.IsDown(_keyboardBefore, _gamePadBefore))
-                Move(move);
+            {
+                // A move made while another is still being shown waits for it to end.
+                if (_motion is not null)
+                    _queuedMove = move;
+                else
+                    Move(move);
+            }
+
             // A combat square stops movement as soon as its encounter begins.
             if (_fight is not null)
                 break;
+        }
+
+        if (_motion is null && _queuedMove is { } queued && _fight is null)
+        {
+            _queuedMove = null;
+            Move(queued);
         }
 
         _keyboardBefore = keyboard;
@@ -381,8 +485,12 @@ internal sealed class DungeonScene : IScene
 
     /// <summary>Moves or turns the party, teleports it if it steps onto a teleporter, takes a stair or exit it steps onto, and starts the fight of a combat square.</summary>
     /// <param name="move">The move.</param>
-    private void Move(DungeonMove move)
+    /// <param name="doorOpen"><see langword="true"/> if a door in the way has just swung open, so the step is taken at once.</param>
+    private void Move(DungeonMove move, bool doorOpen = false)
     {
+        if (!doorOpen && StartOpening(move))
+            return;
+
         DungeonPosition before = _position;
         int floorBefore = _floorNumber;
         (DungeonPosition next, bool blocked) = _position.Apply(_floor, move, TakenKeys);
@@ -404,6 +512,12 @@ internal sealed class DungeonScene : IScene
             else if (_floorNumber == floorBefore && _floor.OffersExit(_position.X, _position.Y))
                 _asks = _settings.EntranceQuestion;
         }
+
+        // Smooth movement shows a plain step or turn on its way; anything else (a wall, a stair, a teleporter, a fight) is shown at once.
+        _motion = _movement.Mode == DungeonMovementMode.Smooth && _fight is null && !_leaving && _floorNumber == floorBefore
+            ? DungeonMotion.For(before, _position, move, _movement)
+            : null;
+        _queuedMove = null;
     }
 
     private HashSet<DungeonPoint> BeatenOn(int floorNumber)
@@ -519,9 +633,25 @@ internal sealed class DungeonScene : IScene
         }
 
         Matrix transform = DesignToScreen;
-        _device.Clear(_settings.BackgroundColor);
         Rectangle area = ViewArea;
-        DrawView(area);
+        DungeonMotion? motion = _motion;
+        // A turn is drawn from two pictures made before anything goes to the window.
+        Rectangle turnArea = Rectangle.Intersect(area, _device.Viewport.Bounds);
+        bool turning = motion is { IsTurn: true } && turnArea.Width > 0 && turnArea.Height > 0;
+        if (turning)
+        {
+            _turnBlend ??= new DungeonTurnBlend(_device);
+            _turnBlend.Render(turnArea.Size, _settings.BackgroundColor,
+                inside => DrawView(inside, (motion!.From, 0, 0)), inside => DrawView(inside, (motion!.To, 0, 0)));
+        }
+
+        _device.Clear(_settings.BackgroundColor);
+        if (turning)
+            _turnBlend!.Draw(turnArea, turnArea.Height * _settings.View.NearDistance, motion!.TurnRadians);
+        else if (motion is not null)
+            DrawView(area, motion.StepPose(_settings.View.NearDistance));
+        else
+            DrawView(area);
 
         _font.SetTransform(transform);
         _rounded.SetTransform(transform);
@@ -539,7 +669,8 @@ internal sealed class DungeonScene : IScene
 
     /// <summary>Draws the first-person view, clipped to its area, with its walls fading into the distance.</summary>
     /// <param name="viewArea">The view's area in the window.</param>
-    private void DrawView(Rectangle viewArea)
+    /// <param name="pose">Where to see it from, if not from the party's own square: a square, and how far ahead and to the right of its usual viewpoint.</param>
+    private void DrawView(Rectangle viewArea, (DungeonPosition Position, float Forward, float Lateral)? pose = null)
     {
         DungeonViewSettings settings = _settings.View;
         Rectangle area = Rectangle.Intersect(viewArea, _device.Viewport.Bounds);
@@ -549,13 +680,16 @@ internal sealed class DungeonScene : IScene
         // Torchlight flickers, so a view with any is built again at each tick of the flame.
         int tick = (int)(_time * FlickerRate);
         int exitTick = (int)(_time * 30);
-        if (area != _drawnArea || _position != _drawnPosition || (_animated && tick != _drawnTick)
+        if (pose is not null || area != _drawnArea || _position != _drawnPosition || _opening is not null || (_animated && tick != _drawnTick)
             || (_exitAnimated && exitTick != _drawnExitTick))
         {
             _drawnTick = tick;
             _drawnExitTick = exitTick;
+            _viewPose = pose;
             _viewTriangles = BuildViewTriangles(area, settings);
-            _drawnArea = area;
+            _viewPose = null;
+            // A view seen from elsewhere is not kept: the next one is built again.
+            _drawnArea = pose is null ? area : Rectangle.Empty;
             _drawnPosition = _position;
         }
 
@@ -574,7 +708,8 @@ internal sealed class DungeonScene : IScene
         {
             // Torches and doorways have clear surrounds: their pictures blend over the wall behind them, which is already drawn.
             _device.BlendState = texture == _glow || texture == _exitHalo ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
-                : texture is not null && (_doors.ContainsValue(texture) || texture is RenderTarget2D lettered && _letteredDoors.ContainsValue(lettered)) ? BlendState.AlphaBlend : BlendState.Opaque;
+                : texture is not null && (_doors.ContainsValue(texture) || texture is RenderTarget2D lettered && _letteredDoors.ContainsValue(lettered)
+                    || _opening is { } open && (texture == open.Pieces.Frame || Array.IndexOf(open.Pieces.Leaves, texture) >= 0)) ? BlendState.AlphaBlend : BlendState.Opaque;
             bool textured = texture is not null;
             _effect.Texture = texture ?? _stone[0];
             _effect.TextureEnabled = textured;
@@ -603,8 +738,10 @@ internal sealed class DungeonScene : IScene
         float wave = MathF.Sin(MathHelper.TwoPi * (float)(_time % _exitSign.SwingSeconds) / _exitSign.SwingSeconds);
         float swing = wave * MathHelper.ToRadians(_exitSign.SwingDegrees);
         float spin = _exitSign.SpinSeconds > 0 ? MathHelper.TwoPi * (float)(_time % _exitSign.SpinSeconds) / _exitSign.SpinSeconds : 0;
-        foreach (DungeonFace face in DungeonViewGeometry.Build(_floor, _position, area, settings.Depth, settings.NearDistance,
-            TakenKeys, _exitSign.LightRadius, swing, spin, _exitSign.UnlitBrightness))
+        DoorOpening? opening = _opening is { } door ? new DoorOpening(door.Face, door.Pieces, OpeningAngle(), door.Swing) : null;
+        foreach (DungeonFace face in DungeonViewGeometry.Build(_floor, _viewPose?.Position ?? _position, area, settings.Depth, settings.NearDistance,
+            TakenKeys, _exitSign.LightRadius, swing, spin, _exitSign.UnlitBrightness, opening,
+            _viewPose?.Forward ?? 0, _viewPose?.Lateral ?? 0))
         {
             Vector2[] corners = face.Corners;
             // A board is painted with its own picture; walls share the stone; the rest is flat colour.
@@ -613,6 +750,8 @@ internal sealed class DungeonScene : IScene
                 DungeonFaceKind.Floor when face.FloorStyle >= 0 && face.FloorStyle < _dirt.Length => _dirt[face.FloorStyle],
                 DungeonFaceKind.Ceiling when face.CeilingTexture is { } ceiling => _ceilings.GetValueOrDefault(ceiling),
                 DungeonFaceKind.Front or DungeonFaceKind.Side => _stone[face.WallStyle],
+                DungeonFaceKind.DoorFrame => _opening?.Pieces.Frame,
+                DungeonFaceKind.DoorLeaf => _opening?.Pieces.Leaves[face.Leaf],
                 DungeonFaceKind.Door or DungeonFaceKind.SideDoor => face.DoorFace is { } doorFace
                     && _letteredDoors.TryGetValue(doorFace, out RenderTarget2D? lettered) ? lettered : _doors[face.DoorStyle],
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
@@ -641,7 +780,9 @@ internal sealed class DungeonScene : IScene
             if (face.Kind is DungeonFaceKind.Glow or DungeonFaceKind.GlowSide)
                 surface = Color.White * Math.Clamp(0.3f + 0.75f * FlickerOf(face.TorchSeed), 0, 1.2f);
             Vector4 depths;
-            float endU = 1, topV = 0, bottomV = 1;
+            float startU = face.StartU, endU = 1, topV = 0, bottomV = 1;
+            if (face.Uv is { } part)
+                (startU, topV, endU, bottomV) = (part.X, part.Y, part.Z, part.W);
             if (wall && face.Kind is DungeonFaceKind.Floor or DungeonFaceKind.Ceiling)
             {
                 // A horizontal tile spans one cell and uses the actual corner depths for perspective.
@@ -690,7 +831,7 @@ internal sealed class DungeonScene : IScene
                 bool left = corner is 0 or 3;
                 float depth = AtCorner(depths, corner);
                 var position = new Vector3(corners[corner] * depth, -depth);
-                float u = left ? face.StartU : endU;
+                float u = left ? startU : endU;
                 var uv = new Vector2(mirrorWriting ? 1 - u : u, corner < 2 ? topV : bottomV);
                 vertices.Add(new VertexPositionColorTexture(position, surface, uv));
             }
@@ -722,7 +863,7 @@ internal sealed class DungeonScene : IScene
             DungeonFaceKind.Ceiling => settings.CeilingColor,
             DungeonFaceKind.Floor => settings.FloorColor,
             // A doorway's picture has its own colours, so it takes the same tint and light as the wall it is in.
-            DungeonFaceKind.Front or DungeonFaceKind.Door => settings.WallColor,
+            DungeonFaceKind.Front or DungeonFaceKind.Door or DungeonFaceKind.DoorFrame or DungeonFaceKind.DoorLeaf => settings.WallColor,
             DungeonFaceKind.Side or DungeonFaceKind.SideDoor => Color.Lerp(Color.Black, settings.WallColor, settings.SideShadeFraction),
             DungeonFaceKind.SignBoard => Color.White,
             DungeonFaceKind.SignBoardSide => Color.Lerp(Color.Black, Color.White, settings.SideShadeFraction + 0.3f),
@@ -810,6 +951,7 @@ internal sealed class DungeonScene : IScene
     /// <inheritdoc/>
     public void Dispose()
     {
+        EndOpening();
         _fight?.Dispose();
         foreach (RenderTarget2D sign in _signs.Values)
             sign.Dispose();
@@ -826,6 +968,7 @@ internal sealed class DungeonScene : IScene
         _rounded.Dispose();
         _font.Dispose();
         _effect.Dispose();
+        _turnBlend?.Dispose();
         _clipped.Dispose();
     }
 }

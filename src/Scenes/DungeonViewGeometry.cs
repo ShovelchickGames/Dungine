@@ -23,6 +23,10 @@ internal enum DungeonFaceKind
     Door,
     /// <summary>A door, of any kind, in a wall that runs away from the party.</summary>
     SideDoor,
+    /// <summary>The frame of a door that is swinging open, wall-sized and clear where the leaves are.</summary>
+    DoorFrame,
+    /// <summary>A leaf of a door that is swinging open.</summary>
+    DoorLeaf,
     /// <summary>A message's board that looks straight at the party, on a wall ahead or on a signpost, painted with its text.</summary>
     SignBoard,
     /// <summary>A message's board on a wall that runs away from the party, painted with its text.</summary>
@@ -73,11 +77,21 @@ internal enum DungeonFaceKind
 /// <param name="FloorStyle">For a floor, the index of its dirt texture, or -1 for a flat colour.</param>
 /// <param name="SurfaceDepths">For a floor or ceiling, the distances of its far and near edges.</param>
 /// <param name="TorchSeed">For a torch or its glow, which torch it is (<see cref="DungeonFloor.TorchSeed"/>), so each flickers on its own.</param>
+/// <param name="Uv">The part of its picture the face shows, as left, top, right and bottom from 0 to 1, or <see langword="null"/> for all of it.</param>
+/// <param name="Leaf">For a leaf of a swinging door, which leaf it is, from the left as seen.</param>
 /// <param name="CeilingTexture">The asset name of a ceiling texture, when assigned.</param>
 internal readonly record struct DungeonFace(
     DungeonFaceKind Kind, Vector2[] Corners, float Fog, float StartU = 0, (int X, int Y)? Sign = null, float HeightCells = 1, float Light = 0,
     bool Dark = false, DungeonDoorStyle DoorStyle = DungeonDoorStyle.Arched,
-    ExitSignSurface? ExitSurface = null, int WallStyle = 0, int FloorStyle = -1, Vector2 SurfaceDepths = default, string? CeilingTexture = null, DungeonEdgeMark? DoorFace = null, int TorchSeed = 0);
+    ExitSignSurface? ExitSurface = null, int WallStyle = 0, int FloorStyle = -1, Vector2 SurfaceDepths = default, string? CeilingTexture = null, DungeonEdgeMark? DoorFace = null, int TorchSeed = 0,
+    Vector4? Uv = null, int Leaf = 0);
+
+/// <summary>A door that is swinging open in the view.</summary>
+/// <param name="Face">The door as seen from the square the party stands in: that square and the side of it the door is on.</param>
+/// <param name="Pieces">The door cut into its frame and leaves.</param>
+/// <param name="Angle">How far open it is, in radians.</param>
+/// <param name="Swing">Whether it swings away from the party or toward it.</param>
+internal sealed record DoorOpening(DungeonEdgeMark Face, DoorPieces Pieces, float Angle, DoorSwing Swing);
 
 /// <summary>
 /// Works out the first-person view of a dungeon floor: the walls, doors, floor and ceiling the party sees, as flat
@@ -89,6 +103,9 @@ internal static class DungeonViewGeometry
 {
     /// <summary>Nothing nearer than this distance is drawn, so the walls beside the party stay finite.</summary>
     private const float ClipDistance = 0.05f;
+
+    /// <summary>A door leaf swinging toward the party stops this far from them, in cells.</summary>
+    private const float OpenLeafClip = 0.2f;
 
     /// <summary>A key on the floor is this wide, as a part of a cell, and twice this long.</summary>
     private const float KeySize = 0.12f;
@@ -149,15 +166,22 @@ internal static class DungeonViewGeometry
     /// <param name="exitSwing">The current pendulum angle in radians of the signs that swing.</param>
     /// <param name="exitSpin">How far the signs' lettering has turned, in radians.</param>
     /// <param name="unlitGlow">How bright a sign that is not lit is drawn.</param>
+    /// <param name="opening">The door that is swinging open straight ahead, drawn in pieces, or <see langword="null"/> for none.</param>
+    /// <param name="forward">How far ahead of its usual place in the party's square the viewpoint is, in cells, for smooth movement; it should stay inside the square.</param>
+    /// <param name="lateral">How far to the right of the square's middle the viewpoint is, in cells, from -0.5 to 0.5.</param>
     /// <returns>The pieces, to be drawn in order.</returns>
     public static List<DungeonFace> Build(DungeonFloor floor, DungeonPosition position, Rectangle view, int depth, float near, IReadOnlySet<DungeonPoint>? taken = null,
-        float exitLightRadius = 2, float exitSwing = 0, float exitSpin = 0, float unlitGlow = 1)
+        float exitLightRadius = 2, float exitSwing = 0, float exitSpin = 0, float unlitGlow = 1, DoorOpening? opening = null,
+        float forward = 0, float lateral = 0)
     {
         var faces = new List<DungeonFace>();
         Vector2 centre = view.Center.ToVector2();
         float focal = view.Height * near;
-        Vector2 Project(float x, float y, float z) => centre + new Vector2(x, y) * (focal / z);
-        float Fog(float z) => Math.Clamp((z - near) / depth, 0, 1);
+        Vector2 Project(float x, float y, float z) => centre + new Vector2(x - lateral, y) * (focal / z);
+        // Fog is measured from the real near distance; the cells' distances below move with the viewpoint.
+        float fogStart = near;
+        float Fog(float z) => Math.Clamp((z - fogStart) / depth, 0, 1);
+        near -= forward;
 
         (int originX, int originY) = position.Relative(0, 0);
         (int rightX, int rightY) = position.Relative(0, 1);
@@ -172,13 +196,16 @@ internal static class DungeonViewGeometry
 
         // The far darkness, then the floor and ceiling of each cell from the far end towards the party.
         float far = depth + near;
-        int reach = (int)MathF.Ceiling(view.Width / 2f / focal * far + 0.5f);
+        int reach = (int)MathF.Ceiling(view.Width / 2f / focal * far + 0.5f + MathF.Abs(lateral));
         faces.Add(Quad(DungeonFaceKind.Far, 1,
             new(view.Left, Project(0, -0.5f, far).Y), new(view.Right, Project(0, -0.5f, far).Y),
             new(view.Right, Project(0, 0.5f, far).Y), new(view.Left, Project(0, 0.5f, far).Y)));
         for (int ahead = depth; ahead >= 0; ahead--)
         {
             float back = ahead + near, front = Math.Max(ClipDistance, ahead - 1 + near);
+            // A row wholly behind the viewpoint is not drawn.
+            if (back <= ClipDistance)
+                continue;
             float fog = Fog((back + front) / 2);
             for (int right = -reach; right <= reach; right++)
             {
@@ -248,13 +275,19 @@ internal static class DungeonViewGeometry
                     Project(right - 0.5f, -0.5f, front), Project(right + 0.5f, -0.5f, front),
                     Project(right + 0.5f, 0.5f, front), Project(right - 0.5f, 0.5f, front), light: WallLight(floor, x, y, position.Facing), dark: floor.IsDark(x, y));
                 wall = wall with { WallStyle = floor.WallStyleAt(x, y, position.Facing) };
-                faces.Add(wall);
+                var doorMark = new DungeonEdgeMark(x, y, position.Facing);
+                bool swinging = edge == DungeonEdge.Door && opening is not null && opening.Face == doorMark;
+                if (swinging)
+                    AddSwingingDoor(wall, opening!, right, front);
+                else
+                    faces.Add(wall);
                 // A door stands in the wall: its doorway is drawn over the stone.
                 if (edge != DungeonEdge.Wall)
                 {
-                    var face = new DungeonEdgeMark(x, y, position.Facing);
+                    var face = doorMark;
                     DoorDetails? details = floor.DetailsAt(face);
-                    faces.Add(wall with { Kind = DungeonFaceKind.Door, DoorStyle = floor.DoorStyleAt(x, y, position.Facing), DoorFace = face });
+                    if (!swinging)
+                        faces.Add(wall with { Kind = DungeonFaceKind.Door, DoorStyle = floor.DoorStyleAt(x, y, position.Facing), DoorFace = face });
                     if (details is not null)
                         AddDoorTorches(details, DungeonFaceKind.Torch, (x, y), position.Facing, Fog(front), (u, v) => Project(right + u, v, front));
                 }
@@ -291,6 +324,55 @@ internal static class DungeonViewGeometry
                 AddBoard(DungeonFaceKind.SignBoard, floor, (x, y), fog, (u, v) => Project(right + u, v, post));
             }
 
+            // A door swinging open: the stone round its doorway, its frame, and each leaf turned about its hinge. A leaf that
+            // swings away is behind the wall, so it is drawn first and the wall hides what is not in the doorway; one that
+            // swings toward the party is in front of it, and is drawn last.
+            void AddSwingingDoor(DungeonFace wall, DoorOpening open, int right, float front)
+            {
+                DoorPieces pieces = open.Pieces;
+                bool away = open.Swing == DoorSwing.Away;
+                var leaves = new List<DungeonFace>();
+                for (int leaf = 0; leaf < pieces.Leaves.Length; leaf++)
+                {
+                    (float start, float end) = pieces.Spans[leaf];
+                    bool hingeAtStart = pieces.HingeAtStart[leaf];
+                    float length = end - start;
+                    // Toward the party a leaf stops short of passing through the party's eye.
+                    float sine = MathF.Sin(open.Angle);
+                    if (!away)
+                        sine = Math.Min(sine, Math.Max(0, (front - OpenLeafClip) / length));
+                    float cosine = MathF.Sqrt(1 - sine * sine);
+                    float hingeX = right - 0.5f + (hingeAtStart ? start : end);
+                    float freeX = hingeX + (hingeAtStart ? 1 : -1) * length * cosine;
+                    float freeZ = front + (away ? 1 : -1) * length * sine;
+                    (float startX, float startZ) = hingeAtStart ? (hingeX, front) : (freeX, freeZ);
+                    (float endX, float endZ) = hingeAtStart ? (freeX, freeZ) : (hingeX, front);
+                    float top = -0.5f + pieces.Top;
+                    leaves.Add(wall with
+                    {
+                        Kind = DungeonFaceKind.DoorLeaf, Leaf = leaf, HeightCells = 1 - pieces.Top, Fog = Fog((startZ + endZ) / 2),
+                        Corners = [Project(startX, top, startZ), Project(endX, top, endZ), Project(endX, 0.5f, endZ), Project(startX, 0.5f, startZ)],
+                    });
+                }
+
+                if (away)
+                    faces.AddRange(leaves);
+                // The stone round the doorway, cut out of the wall's picture.
+                float openLeft = pieces.Spans[0].Start, openRight = pieces.Spans[^1].End;
+                DungeonFace Stone(float u0, float v0, float u1, float v1) => wall with
+                {
+                    HeightCells = v1 - v0, Uv = new Vector4(u0, v0, u1, v1),
+                    Corners = [Project(right - 0.5f + u0, -0.5f + v0, front), Project(right - 0.5f + u1, -0.5f + v0, front),
+                        Project(right - 0.5f + u1, -0.5f + v1, front), Project(right - 0.5f + u0, -0.5f + v1, front)],
+                };
+                faces.Add(Stone(0, 0, 1, pieces.Top));
+                faces.Add(Stone(0, pieces.Top, openLeft, 1));
+                faces.Add(Stone(openRight, pieces.Top, 1, 1));
+                faces.Add(wall with { Kind = DungeonFaceKind.DoorFrame });
+                if (!away)
+                    faces.AddRange(leaves);
+            }
+
             // The centre of a cell is drawn after its far side wall and before any nearer wall.
             void AddExit(int right)
             {
@@ -303,6 +385,8 @@ internal static class DungeonViewGeometry
             // The side between the cells at lateral boundary - 1 and boundary, seen from the party's own side of it.
             void AddSide(int boundary)
             {
+                if (back <= sideNear)
+                    return;
                 int nearer = boundary >= 1 ? boundary - 1 : boundary;
                 (int x, int y) = position.Relative(ahead, nearer);
                 if (floor.CellAt(x, y) == DungeonCell.Rock
