@@ -497,4 +497,75 @@ public class FloorEditorTests
         Assert.True(editor.EraseCeilingTile(1, 1));
         Assert.Equal("ceiling.none", editor.CeilingTileAt(1, 1).Id);
     }
+
+    /// <summary>A wall painted on a side is the same wall seen from the next cell, and a door beside rock is refused.</summary>
+    [Fact]
+    public void PaintingAnEdgeSetsItForBothCellsAndRefusesDoorsBesideRock()
+    {
+        FloorEditor editor = Open();
+        FloorRegistry registry = FloorRegistry.Default;
+
+        Assert.True(editor.SetEdgeTile(0, 0, Facing.East, registry.Tile("wall.stone.b")));
+        Assert.Equal("wall.stone.b", editor.EdgeTileAt(1, 0, Facing.West).Id);
+        Assert.True(editor.SetEdgeTile(1, 0, Facing.West, registry.Tile("door.oak")));
+        Assert.Equal(DungeonEdge.Door, editor.EdgeAt(0, 0, Facing.East));
+
+        Assert.True(editor.SetFloorTile(2, 0, registry.Tile("floor.rock")));
+        Assert.False(editor.SetEdgeTile(1, 0, Facing.East, registry.Tile("door.steel")));
+        Assert.False(editor.SetEdgeTile(1, 0, Facing.East, registry.Tile("edge.open")));
+        Assert.False(editor.SetEdgeTile(0, 0, Facing.North, registry.Tile("edge.open")));
+        Assert.False(editor.SetEdgeTile(0, 0, Facing.North, registry.Tile("floor.pit")));
+    }
+
+    /// <summary>Replacing a door takes its keys and its hidden mark with it, and erasing a side puts back the plain edge.</summary>
+    [Fact]
+    public void ReplacingADoorUnlinksItsKeysAndErasingRestoresTheEdge()
+    {
+        FloorEditor editor = Open();
+        FloorRegistry registry = FloorRegistry.Default;
+        Assert.True(editor.Toggle("door:S", 2, 0));
+        Assert.True(editor.Toggle(FloorOptions.Key, 0, 0));
+        Assert.True(editor.LinkKey(0, 0, 2, 1, Facing.North));
+
+        Assert.True(editor.SetEdgeTile(2, 0, Facing.South, registry.Tile("wall.plain")));
+        Assert.Null(editor.KeyDoorOf(0, 0));
+
+        Assert.True(editor.SetEdgeTile(1, 0, Facing.East, registry.Tile("wall.plain")));
+        Assert.True(editor.EraseEdgeTile(1, 0, Facing.East));
+        Assert.Equal(DungeonEdge.Open, editor.EdgeAt(1, 0, Facing.East));
+        Assert.True(editor.EraseEdgeTile(0, 0, Facing.North));
+        Assert.Equal(DungeonEdge.Wall, editor.EdgeAt(0, 0, Facing.North));
+    }
+
+    /// <summary>Fill paints the joined cells of one tile and stops at cells of another.</summary>
+    [Fact]
+    public void FillStopsAtOtherTiles()
+    {
+        FloorEditor editor = Open();
+        FloorRegistry registry = FloorRegistry.Default;
+        Assert.True(editor.SetFloorTile(1, 0, registry.Tile("floor.pit")));
+        Assert.True(editor.SetFloorTile(1, 1, registry.Tile("floor.pit")));
+
+        Assert.Equal(2, editor.FillFloor(0, 1, registry.Tile("floor.dirt.a")));
+        Assert.Equal("floor.dirt.a", editor.TileAt(0, 0).Id);
+        Assert.Equal("floor.pit", editor.TileAt(1, 0).Id);
+        Assert.Equal("floor.plain", editor.TileAt(2, 0).Id);
+
+        Assert.Equal(6, editor.FillCeiling(0, 0, registry.Tile("ceiling.rock.a")));
+        Assert.Equal("ceiling.rock.a", editor.CeilingTileAt(2, 1).Id);
+        Assert.Equal(0, editor.FillFloor(0, 1, registry.Tile("floor.dirt.a")));
+    }
+
+    /// <summary>A room outlines the edges round a rectangle only.</summary>
+    [Fact]
+    public void ARoomWallsItsOutlineOnly()
+    {
+        FloorEditor editor = Open();
+        FloorTile wall = FloorRegistry.Default.Tile("wall.stone.c");
+
+        Assert.True(editor.OutlineRoom(0, 0, 1, 1, wall));
+        Assert.Equal("wall.stone.c", editor.EdgeTileAt(1, 0, Facing.East).Id);
+        Assert.Equal("wall.stone.c", editor.EdgeTileAt(0, 1, Facing.South).Id);
+        Assert.Equal(DungeonEdge.Open, editor.EdgeAt(0, 0, Facing.East));
+    }
 }

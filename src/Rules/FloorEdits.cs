@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 
@@ -63,6 +63,11 @@ internal sealed class FloorEdits
         editor.AcceptSavedMap(floor);
         _floors[file] = (editor, json);
     }
+
+    /// <summary>Puts another editor in place of an open floor's, as when an edit is undone; what was last saved is kept.</summary>
+    /// <param name="file">The floor's path inside AppData.</param>
+    /// <param name="editor">The editor to use from now on.</param>
+    public void Replace(string file, FloorEditor editor) => _floors[file] = (editor, _floors[file].SavedJson);
 
     /// <summary>Forgets every open floor, and with them any unsaved changes.</summary>
     public void Clear() => _floors.Clear();

@@ -49,6 +49,13 @@ internal sealed class MapEditorScene : IScene
     private PaintTool _tool = PaintTool.Select;
     private FloorTile? _floorBrush;
     private FloorTile? _ceilingBrush;
+    private FloorTile? _wallBrush;
+    private readonly Dictionary<string, FloorHistory> _histories = [];
+    // The corners of a rectangle being dragged out, and the side last painted.
+    private (int X, int Y)? _rectFrom;
+    private (int X, int Y)? _rectTo;
+    private (int X, int Y, Facing Side)? _lastEdge;
+    private bool _drawEdgeTextures;
     // Whether a drag that paints is under way, and the square it last painted.
     private bool _painting;
     private (int X, int Y)? _lastPainted;
@@ -236,10 +243,18 @@ internal sealed class MapEditorScene : IScene
     }
 
     /// <summary>The tile picked on the tab shown, if it is a tile tab.</summary>
-    private FloorTile? Brush => _tab switch { PaletteTab.Floor => _floorBrush, PaletteTab.Ceiling => _ceilingBrush, _ => null };
+    private FloorTile? Brush => _tab switch { PaletteTab.Floor => _floorBrush, PaletteTab.Ceiling => _ceilingBrush, PaletteTab.Walls => _wallBrush, _ => null };
 
     /// <summary>Whether a tool other than select is in use, so a click on the grid paints instead of selecting.</summary>
-    private bool Brushing => _tab != PaletteTab.Objects && (_tool == PaintTool.Erase || _tool == PaintTool.Paint && Brush is not null);
+    private bool ToolActive => _tab != PaletteTab.Objects && _tool switch
+    {
+        PaintTool.Select => false,
+        PaintTool.Erase or PaintTool.Pick => true,
+        _ => Brush is not null,
+    };
+
+    /// <summary>Whether a tool is in use or a rectangle is being dragged out.</summary>
+    private bool Brushing => ToolActive || _rectFrom is not null;
 
     private int ComponentRowHeight => Math.Max(28, _settings.CompassBoxSide + 8);
 
@@ -261,6 +276,7 @@ internal sealed class MapEditorScene : IScene
         KeyboardState keyboard = Keyboard.GetState();
         // A floor changes only by a click or by typing, so only then is it worth comparing the floors with their files.
         bool mayChange = input.Clicked || _focus is not null;
+        bool watching = input.Clicked || input.Held || _focus is not null || keyboard != _keyboardBefore || _histories.Values.Any(history => history.IsOpen);
         try
         {
             if (_prompt is not null)
@@ -307,6 +323,10 @@ internal sealed class MapEditorScene : IScene
 
             if (_focus is not null)
                 Type(elapsed, input, keyboard);
+            else if (Shortcut(keyboard))
+            {
+                // Undo, redo and the tool keys.
+            }
             else if (KeyPressed(keyboard, Keys.Delete) || KeyPressed(keyboard, Keys.Back))
                 AskToClear();
             ScrollFloors(input);
@@ -319,6 +339,13 @@ internal sealed class MapEditorScene : IScene
         finally
         {
             _keyboardBefore = keyboard;
+            if (watching && _editor is not null)
+            {
+                bool busy = input.Held || _focus is not null;
+                (_histories.TryGetValue(_loadedFile ?? "", out FloorHistory? history) ? history : null)?.Observe(_editor, !busy);
+                mayChange = true;
+            }
+
             if (mayChange)
                 _canSave = _edits.Changed().Count > 0;
         }
@@ -378,15 +405,16 @@ internal sealed class MapEditorScene : IScene
         }
     }
 
-    /// <summary>Acts on a click on the palette's tabs, tools and tiles.</summary>
+    /// <summary>Acts on a click on the palette's tabs, tools, buttons and tiles.</summary>
     /// <returns><see langword="true"/> if the click was on one.</returns>
     private bool ClickPalette()
     {
         PaletteLayout layout = PaletteNow;
         int tab = Array.FindIndex(layout.Tabs, area => area.Contains(_pointer));
         int tool = Array.FindIndex(layout.Tools, area => area.Contains(_pointer));
+        int action = Array.FindIndex(layout.Actions, area => area.Contains(_pointer));
         int swatch = Array.FindIndex(layout.Swatches, area => area.Contains(_pointer));
-        if (tab < 0 && tool < 0 && swatch < 0)
+        if (tab < 0 && tool < 0 && action < 0 && swatch < 0)
             return false;
 
         _focus = null;
@@ -394,44 +422,58 @@ internal sealed class MapEditorScene : IScene
         if (tab >= 0)
         {
             CloseComponent();
-            StopBrushing(false);
+            StopBrushing();
             _tab = (PaletteTab)tab;
+        }
+        else if (action >= 0)
+        {
+            if (action == 0)
+                Undo();
+            else
+                Redo();
         }
         else if (tool >= 0)
         {
-            _painting = false;
+            StopBrushing();
             _tool = (PaintTool)tool;
         }
         else
         {
             // Picking the tile that is picked puts it down again.
             FloorTile tile = _palette.TilesOf(_tab)[swatch];
-            bool putDown = Brush?.Id == tile.Id && _tool == PaintTool.Paint;
-            if (_tab == PaletteTab.Floor)
-                _floorBrush = putDown ? null : tile;
-            else
-                _ceilingBrush = putDown ? null : tile;
-            _tool = putDown ? PaintTool.Select : PaintTool.Paint;
+            bool paints = _tool is PaintTool.Paint or PaintTool.Rect or PaintTool.Fill;
+            bool putDown = Brush?.Id == tile.Id && paints;
+            SetBrush(putDown ? null : tile);
+            _tool = putDown ? PaintTool.Select : paints ? _tool : PaintTool.Paint;
         }
 
         return true;
     }
 
-    /// <summary>Goes back to selecting squares, and, unless told not to, forgets the tile picked.</summary>
-    /// <param name="keepTile">Whether the tile picked stays picked.</param>
-    private void StopBrushing(bool keepTile = true)
+    /// <summary>Sets the tile picked on the tab shown.</summary>
+    /// <param name="tile">The tile, or <see langword="null"/> for none.</param>
+    private void SetBrush(FloorTile? tile)
+    {
+        switch (_tab)
+        {
+            case PaletteTab.Floor: _floorBrush = tile; break;
+            case PaletteTab.Ceiling: _ceilingBrush = tile; break;
+            case PaletteTab.Walls: _wallBrush = tile; break;
+        }
+    }
+
+    /// <summary>Goes back to selecting squares and drops a rectangle half dragged. The tiles picked stay picked.</summary>
+    private void StopBrushing()
     {
         _tool = PaintTool.Select;
         _painting = false;
         _lastPainted = null;
-        if (!keepTile)
-        {
-            _floorBrush = null;
-            _ceilingBrush = null;
-        }
+        _lastEdge = null;
+        _rectFrom = null;
+        _rectTo = null;
     }
 
-    /// <summary>Puts the tool's tile on the square clicked, and goes on painting while the button is held.</summary>
+    /// <summary>Uses the tool on the square clicked; paint and erase go on while the button is held, a rectangle is finished when it is let go.</summary>
     /// <param name="column">The grid column.</param>
     /// <param name="row">The grid row.</param>
     private void StartPainting(int column, int row)
@@ -444,27 +486,94 @@ internal sealed class MapEditorScene : IScene
         if (!editor.InFloor(x, y))
             return;
 
-        _painting = true;
-        _lastPainted = (x, y);
-        PaintSquare(editor, x, y);
+        Facing side = NearestSide(_view.Cell(GridArea, column, row), _pointer);
+        switch (_tool)
+        {
+            case PaintTool.Pick:
+                PickUp(editor, x, y, side);
+                break;
+            case PaintTool.Fill when _tab == PaletteTab.Walls:
+                _label = _settings.Palette.FillNotForWalls;
+                break;
+            case PaintTool.Fill:
+                int filled = _tab == PaletteTab.Floor ? editor.FillFloor(x, y, Brush!) : editor.FillCeiling(x, y, Brush!);
+                _label = filled > 0 ? "" : _settings.Text.Refused;
+                break;
+            case PaintTool.Rect:
+                _painting = true;
+                _rectFrom = _rectTo = (x, y);
+                break;
+            default:
+                _painting = true;
+                _lastPainted = (x, y);
+                _lastEdge = (x, y, side);
+                PaintSquare(editor, x, y, side);
+                break;
+        }
     }
 
-    /// <summary>Paints each square the pointer crosses while the left button is held after a click that began on the grid.</summary>
+    /// <summary>Takes the tile of a square, or of the side of it nearest the pointer on the walls tab, as the tile to paint with.</summary>
+    /// <param name="editor">The floor.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side nearest the pointer.</param>
+    private void PickUp(FloorEditor editor, int x, int y, Facing side)
+    {
+        SetBrush(_tab switch
+        {
+            PaletteTab.Floor => editor.TileAt(x, y),
+            PaletteTab.Ceiling => editor.CeilingTileAt(x, y),
+            _ => editor.EdgeTileAt(x, y, side),
+        });
+        _tool = PaintTool.Paint;
+    }
+
+    /// <summary>
+    /// Follows a drag with the left button held after a click that began on the grid: paints each square the pointer crosses
+    /// (or each side it comes near on the walls tab), stretches the rectangle, and finishes the rectangle when the button is let go.
+    /// </summary>
     /// <param name="input">The player's input.</param>
     private void PaintDrag(SceneInput input)
     {
         if (!input.Held)
         {
+            if (_rectFrom is { } corner && _rectTo is { } opposite && _editor is { } floor)
+                FinishRectangle(floor, corner, opposite);
+
             _painting = false;
             _lastPainted = null;
+            _lastEdge = null;
+            _rectFrom = null;
+            _rectTo = null;
             return;
         }
 
-        if (!_painting || !Brushing || _editor is not { } editor || _lastPainted is not { } from || _view.CellAt(GridArea, _pointer) is not { } at)
+        if (!_painting || !Brushing || _editor is not { } editor || _view.CellAt(GridArea, _pointer) is not { } at)
             return;
 
         (int toX, int toY) = MapEditorLayout.FloorCell(_gridCells, editor.Width, editor.Height, at.Column, at.Row);
-        if (!editor.InFloor(toX, toY) || (toX, toY) == from)
+        if (!editor.InFloor(toX, toY))
+            return;
+
+        if (_tool == PaintTool.Rect)
+        {
+            _rectTo = (toX, toY);
+            return;
+        }
+
+        if (_tab == PaletteTab.Walls)
+        {
+            Facing side = NearestSide(_view.Cell(GridArea, at.Column, at.Row), _pointer);
+            if (_lastEdge != (toX, toY, side))
+            {
+                _lastEdge = (toX, toY, side);
+                PaintSquare(editor, toX, toY, side);
+            }
+
+            return;
+        }
+
+        if (_lastPainted is not { } from || (toX, toY) == from)
             return;
 
         // A fast drag skips squares between updates, so the line between is filled in.
@@ -473,17 +582,18 @@ internal sealed class MapEditorScene : IScene
         {
             int x = from.X + (int)MathF.Round((toX - from.X) * (float)i / steps);
             int y = from.Y + (int)MathF.Round((toY - from.Y) * (float)i / steps);
-            PaintSquare(editor, x, y);
+            PaintSquare(editor, x, y, Facing.North);
         }
 
         _lastPainted = (toX, toY);
     }
 
-    /// <summary>Applies the tool to a square of the layer on show.</summary>
+    /// <summary>Applies the paint or erase tool to a square of the layer on show, or to one side of it on the walls tab.</summary>
     /// <param name="editor">The floor.</param>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
-    private void PaintSquare(FloorEditor editor, int x, int y)
+    /// <param name="side">The side, for the walls tab.</param>
+    private void PaintSquare(FloorEditor editor, int x, int y, Facing side)
     {
         bool done = (_tab, _tool) switch
         {
@@ -491,9 +601,127 @@ internal sealed class MapEditorScene : IScene
             (PaletteTab.Floor, PaintTool.Erase) => editor.EraseFloorTile(x, y),
             (PaletteTab.Ceiling, PaintTool.Paint) => Brush is { } tile && editor.SetCeilingTile(x, y, tile),
             (PaletteTab.Ceiling, PaintTool.Erase) => editor.EraseCeilingTile(x, y),
+            (PaletteTab.Walls, PaintTool.Paint) => Brush is { } tile && editor.SetEdgeTile(x, y, side, tile),
+            (PaletteTab.Walls, PaintTool.Erase) => editor.EraseEdgeTile(x, y, side),
             _ => true,
         };
         _label = done ? "" : _settings.Text.Refused;
+    }
+
+    /// <summary>Puts the tile on the rectangle dragged out: every square for the floor and ceiling, the outline for walls and doors.</summary>
+    /// <param name="editor">The floor.</param>
+    /// <param name="from">The square the drag began on.</param>
+    /// <param name="to">The square it ended on.</param>
+    private void FinishRectangle(FloorEditor editor, (int X, int Y) from, (int X, int Y) to)
+    {
+        if (Brush is not { } tile)
+            return;
+
+        (int left, int right) = (Math.Min(from.X, to.X), Math.Max(from.X, to.X));
+        (int top, int bottom) = (Math.Min(from.Y, to.Y), Math.Max(from.Y, to.Y));
+        bool all = true;
+        if (_tab == PaletteTab.Walls)
+            all = editor.OutlineRoom(left, top, right, bottom, tile);
+        else
+        {
+            for (int y = top; y <= bottom; y++)
+            {
+                for (int x = left; x <= right; x++)
+                    all &= _tab == PaletteTab.Floor ? editor.SetFloorTile(x, y, tile) : editor.SetCeilingTile(x, y, tile);
+            }
+        }
+
+        _label = all ? "" : _settings.Text.Refused;
+    }
+
+    /// <summary>The history of the floor on the grid, made when first wanted.</summary>
+    private FloorHistory? History
+    {
+        get
+        {
+            if (_loadedFile is not { } file || _editor is not { } editor)
+                return null;
+
+            if (!_histories.TryGetValue(file, out FloorHistory? history))
+                _histories[file] = history = new FloorHistory(editor.ToFile());
+
+            return history;
+        }
+    }
+
+    /// <summary>Goes back a step on the floor on the grid.</summary>
+    private void Undo() => StepHistory(redo: false);
+
+    /// <summary>Goes forward a step that was undone.</summary>
+    private void Redo() => StepHistory(redo: true);
+
+    private void StepHistory(bool redo)
+    {
+        if (History is not { } history || _editor is not { } editor || _loadedFile is not { } file)
+            return;
+
+        history.Observe(editor, true);
+        FloorDocument? step = redo ? history.Redo(editor.ToFile()) : history.Undo(editor.ToFile());
+        if (step is null)
+        {
+            _label = _settings.Palette.NothingToUndo;
+            return;
+        }
+
+        FloorEditor restored = FloorEditor.From(step, _data.FloorRegistry);
+        _edits.Replace(file, restored);
+        _editor = restored;
+        history.Resync(restored);
+        StopBrushing();
+        Deselect();
+        _label = "";
+        _canSave = _edits.Changed().Count > 0;
+    }
+
+    /// <summary>Acts on the keys that undo, redo and pick a tool, when nothing is being typed.</summary>
+    /// <param name="keyboard">The keyboard now.</param>
+    /// <returns><see langword="true"/> if a key was used.</returns>
+    private bool Shortcut(KeyboardState keyboard)
+    {
+        bool command = keyboard.IsKeyDown(Keys.LeftControl) || keyboard.IsKeyDown(Keys.RightControl)
+            || keyboard.IsKeyDown(Keys.LeftWindows) || keyboard.IsKeyDown(Keys.RightWindows);
+        bool shift = keyboard.IsKeyDown(Keys.LeftShift) || keyboard.IsKeyDown(Keys.RightShift);
+        if (command)
+        {
+            if (KeyPressed(keyboard, Keys.Z))
+            {
+                StepHistory(redo: shift);
+                return true;
+            }
+
+            if (KeyPressed(keyboard, Keys.Y))
+            {
+                StepHistory(redo: true);
+                return true;
+            }
+
+            return false;
+        }
+
+        if (_tab == PaletteTab.Objects || _painting)
+            return false;
+
+        (Keys Key, PaintTool Tool)[] keys =
+        [
+            (Keys.S, PaintTool.Select), (Keys.P, PaintTool.Paint), (Keys.E, PaintTool.Erase),
+            (Keys.R, PaintTool.Rect), (Keys.F, PaintTool.Fill), (Keys.I, PaintTool.Pick),
+        ];
+        foreach ((Keys key, PaintTool tool) in keys)
+        {
+            if (KeyPressed(keyboard, key))
+            {
+                StopBrushing();
+                _tool = tool;
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -1042,7 +1270,7 @@ internal sealed class MapEditorScene : IScene
         _prompt = new Prompt(words.Unsaved.Replace("{0}", Numbers(changed)),
         [
             (words.Save, () => { if (SaveAll()) next(); }),
-            (words.Discard, () => { _edits.Clear(); next(); }),
+            (words.Discard, () => { _edits.Clear(); _histories.Clear(); next(); }),
             (words.Cancel, () => { }),
         ]);
     }
@@ -1122,6 +1350,7 @@ internal sealed class MapEditorScene : IScene
         int? shown = _editor?.Number;
         try
         {
+            _histories.Clear();
             FloorLibrary.Insert(_data, _settings.FloorsFolder, after, question.Width, question.Height, _limits);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -1141,6 +1370,7 @@ internal sealed class MapEditorScene : IScene
         int? shown = _editor?.Number;
         try
         {
+            _histories.Clear();
             FloorLibrary.Remove(_data, _settings.FloorsFolder, entry.Number);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -1162,6 +1392,9 @@ internal sealed class MapEditorScene : IScene
         {
             _editor = _edits.Open(_data, file, _limits);
             _loadedFile = file;
+            // A floor shown again may have been saved since, which changes how it reads without being an edit.
+            if (_histories.TryGetValue(file, out FloorHistory? history))
+                history.Resync(_editor);
             _label = "";
         }
         catch (InvalidDataException problem)
@@ -1199,6 +1432,10 @@ internal sealed class MapEditorScene : IScene
             _label = $"{_settings.Text.SaveFailed} {Path.GetFileName(file)} {problem.Message}";
             return false;
         }
+
+        // Saving writes wall styles into the floor, which is not an edit to undo.
+        if (_editor is not null)
+            History?.Resync(_editor);
 
         string what = changed.Count == 1 ? Path.GetFileName(file) : _settings.Text.Floors.Replace("{0}", changed.Count.ToString());
         string where = _data.IsKeptInSource(file) ? _settings.Text.ToSource : _settings.Text.ToGameOnly;
@@ -1249,6 +1486,8 @@ internal sealed class MapEditorScene : IScene
             _rounded.Outline(_sprites, CellArea(grid, _editor, first), 0, 3, _settings.FocusColor);
         if (_selected is { } cell && _editor is not null)
             DrawSelectedCell(CellArea(grid, _editor, cell));
+        if (_editor is not null && !Asking && !_floorsOpen && !_dropdownOpen)
+            DrawToolPreview(grid, _editor);
 
         _sprites.End();
         _art.SetGridHeight(grid.Height);
@@ -1266,7 +1505,8 @@ internal sealed class MapEditorScene : IScene
         if (_editor is not null)
             DrawMiniMap(grid, _editor);
         DrawFloors();
-        _palette.Draw(_sprites, PaletteNow, _tab, _tool, Brush, Asking ? new Point(-1, -1) : _pointer, _paletteLook);
+        _palette.Draw(_sprites, PaletteNow, _tab, _tool, Brush, Asking ? new Point(-1, -1) : _pointer, _paletteLook,
+            History?.CanUndo ?? false, History?.CanRedo ?? false);
         (List<PanelWidget> palette, int paletteRowHeight) = Palette;
         DrawWidgets(palette.Where(widget => widget.Kind == PanelWidgetKind.Icon), paletteRowHeight, palette: true);
         if (_tab == PaletteTab.Objects)
@@ -1290,6 +1530,37 @@ internal sealed class MapEditorScene : IScene
             DrawInsert(_insert);
 
         _sprites.End();
+    }
+
+    /// <summary>Shows what the tool would touch: the rectangle being dragged out, or, on the walls tab, the side nearest the pointer.</summary>
+    /// <param name="grid">The grid's area.</param>
+    /// <param name="editor">The floor.</param>
+    private void DrawToolPreview(Rectangle grid, FloorEditor editor)
+    {
+        if (_rectFrom is { } from && _rectTo is { } to)
+        {
+            Rectangle block = Rectangle.Union(CellArea(grid, editor, from), CellArea(grid, editor, to));
+            _art.Rect(_sprites, block, _settings.GlowColor * 0.2f);
+            _rounded.Outline(_sprites, block, 0, 3, _settings.GlowColor);
+            return;
+        }
+
+        if (_tab != PaletteTab.Walls || !ToolActive || _tool == PaintTool.Fill || _view.CellAt(grid, _pointer) is not { } at)
+            return;
+
+        (int x, int y) = MapEditorLayout.FloorCell(_gridCells, editor.Width, editor.Height, at.Column, at.Row);
+        if (!editor.InFloor(x, y))
+            return;
+
+        Rectangle cell = _view.Cell(grid, at.Column, at.Row);
+        const int thickness = 6;
+        _art.Rect(_sprites, NearestSide(cell, _pointer) switch
+        {
+            Facing.North => new Rectangle(cell.X, cell.Y - thickness / 2, cell.Width, thickness),
+            Facing.South => new Rectangle(cell.X, cell.Bottom - thickness / 2, cell.Width, thickness),
+            Facing.West => new Rectangle(cell.X - thickness / 2, cell.Y, thickness, cell.Height),
+            _ => new Rectangle(cell.Right - thickness / 2, cell.Y, thickness, cell.Height),
+        }, _settings.GlowColor);
     }
 
     /// <summary>Where a floor's cell is in the window, as the grid is zoomed.</summary>
@@ -1373,6 +1644,7 @@ internal sealed class MapEditorScene : IScene
     /// <param name="showLayer">Whether the layer of the tab shown (the floor's tiles or the ceiling's) is drawn with its pictures.</param>
     private void DrawFloor(Rectangle grid, FloorEditor editor, MapEditorView view, int borderWidth, bool showLayer = false)
     {
+        _drawEdgeTextures = showLayer && _tab == PaletteTab.Walls;
         for (int y = 0; y < editor.Height; y++)
         {
             for (int x = 0; x < editor.Width; x++)
@@ -1496,8 +1768,20 @@ internal sealed class MapEditorScene : IScene
     /// <param name="horizontal">Whether the line runs across the grid.</param>
     /// <param name="length">The line's length.</param>
     /// <param name="connected">Whether there is a square on the other side.</param>
-    private void DrawEdge(FloorEditor editor, int x, int y, Facing side, Point start, bool horizontal, int length, bool connected = false) =>
+    private void DrawEdge(FloorEditor editor, int x, int y, Facing side, Point start, bool horizontal, int length, bool connected = false)
+    {
         _art.DrawEdge(_sprites, start, horizontal, length, editor.EdgeAt(x, y, side), editor.IsHidden(x, y, side), connected);
+
+        // On the walls tab a wall with a picture is drawn with it, as a strip along the edge.
+        FloorTile tile = editor.EdgeTileAt(x, y, side);
+        if (_drawEdgeTextures && tile.Layer == FloorLayer.Wall && _palette.TextureOf(tile) is { } picture)
+        {
+            int thickness = Math.Max(3, length / 6);
+            _sprites.Draw(picture, horizontal
+                ? new Rectangle(start.X, start.Y - thickness / 2, length, thickness)
+                : new Rectangle(start.X - thickness / 2, start.Y, thickness, length), Color.White);
+        }
+    }
 
     /// <summary>Draws a button of a question box, lighter under the pointer.</summary>
     /// <param name="button">The button's area.</param>

@@ -578,27 +578,35 @@ internal sealed record MapEditorSettings(
 }
 
 /// <summary>The palette of the Dungeon Crawler Map Editor: tabs for the tile layers and the tools that paint them.</summary>
-/// <param name="Tabs">The words on the tab buttons, in the order floor, ceiling, objects.</param>
-/// <param name="Tools">The words on the tool buttons, in the order select, paint, erase.</param>
+/// <param name="Tabs">The words on the tab buttons, in the order floor, ceiling, walls, objects.</param>
+/// <param name="Tools">The words on the tool buttons, in the order select, paint, erase, rectangle, fill, pick.</param>
+/// <param name="Actions">The words on the undo and redo buttons.</param>
 /// <param name="LayerNames">The layers' names in a message, in the order of the tabs.</param>
 /// <param name="SwatchSide">The side of a tile's picture in pixels.</param>
 /// <param name="SwatchGap">The space between tiles in pixels.</param>
 /// <param name="HintTextFraction">The size of the line under the tools as a part of the line's height.</param>
 /// <param name="Selecting">What the line says while the select tool is in use.</param>
-/// <param name="PickTile">What it says while the paint tool is in use and no tile is picked.</param>
+/// <param name="PickTile">What it says while a tool that paints is in use and no tile is picked.</param>
 /// <param name="Painting">What it says while a tile is being painted; <c>{0}</c> stands for the tile's name.</param>
 /// <param name="Erasing">What it says while the erase tool is in use; <c>{0}</c> stands for the layer's name.</param>
+/// <param name="Rectangling">What it says while the rectangle tool has a floor or ceiling tile; <c>{0}</c> stands for the tile's name.</param>
+/// <param name="Rooming">What it says while the rectangle tool has a wall or door; <c>{0}</c> stands for the tile's name.</param>
+/// <param name="Filling">What it says while the fill tool has a tile; <c>{0}</c> stands for the tile's name.</param>
+/// <param name="FillNotForWalls">What it says while the fill tool is used on the walls tab, where it does nothing.</param>
+/// <param name="Picking">What it says while the pick tool is in use.</param>
+/// <param name="NothingToUndo">The message when undo or redo has no step to go to.</param>
 internal sealed record MapEditorPaletteSettings(
-    string[] Tabs, string[] Tools, string[] LayerNames, int SwatchSide, int SwatchGap, float HintTextFraction,
-    string Selecting, string PickTile, string Painting, string Erasing)
+    string[] Tabs, string[] Tools, string[] Actions, string[] LayerNames, int SwatchSide, int SwatchGap, float HintTextFraction,
+    string Selecting, string PickTile, string Painting, string Erasing, string Rectangling, string Rooming, string Filling,
+    string FillNotForWalls, string Picking, string NothingToUndo)
 {
     /// <summary>Checks the counts and sizes the palette cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
     /// <exception cref="InvalidDataException">A list has the wrong length or a size is out of range.</exception>
     public void Validate(string file)
     {
-        if (Tabs.Length != 3 || Tools.Length != 3 || LayerNames.Length != 3)
-            throw new InvalidDataException($"{file}: \"palette\" needs three \"tabs\", three \"tools\" and three \"layerNames\".");
+        if (Tabs.Length != 4 || Tools.Length != 6 || Actions.Length != 2 || LayerNames.Length != 4)
+            throw new InvalidDataException($"{file}: \"palette\" needs four \"tabs\" and \"layerNames\", six \"tools\" and two \"actions\".");
         if (SwatchSide is < 16 or > 120 || SwatchGap is < 0 or > 20 || HintTextFraction is <= 0 or > 1)
             throw new InvalidDataException($"{file}: \"palette\" has a size out of range.");
     }

@@ -369,6 +369,125 @@ internal sealed class FloorEditor
     /// <returns><see langword="false"/> if the cell is not on the floor.</returns>
     public bool EraseCeilingTile(int x, int y) => SetCeilingTile(x, y, _registry.Tile(FloorRegistry.NoCeilingId));
 
+    /// <summary>Puts a wall, door or open edge on one side of a cell; the cell next to it sees the same edge.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side.</param>
+    /// <param name="tile">The tile; it must be of the wall or door layer.</param>
+    /// <returns>
+    /// <see langword="false"/> if it cannot go there: a door beside solid rock, an open edge at the floor's rim or beside
+    /// rock, or a side that is not on the floor. Nothing is changed then. A door that is replaced loses its hidden mark, its
+    /// writing and the keys that opened it.
+    /// </returns>
+    public bool SetEdgeTile(int x, int y, Facing side, FloorTile tile)
+    {
+        if (!InFloor(x, y) || tile.Layer is not (FloorLayer.Wall or FloorLayer.Door))
+            return false;
+
+        FloorTile before = EdgeTileAt(x, y, side);
+        if (before.Id == tile.Id)
+            return true;
+
+        (int nextX, int nextY) = new DungeonPosition(x, y, side).Relative(1, 0);
+        bool rim = !InFloor(nextX, nextY);
+        bool rock = CellAt(x, y) == DungeonCell.Rock || !rim && CellAt(nextX, nextY) == DungeonCell.Rock;
+        if (tile.Edge is not (DungeonEdge.Wall or DungeonEdge.Open) && rock)
+            return false;
+
+        if (tile.Edge == DungeonEdge.Open && (rim || rock))
+            return false;
+
+        DungeonEdgeMark mark = Mark(x, y, side);
+        if (before.Edge is not (DungeonEdge.Wall or DungeonEdge.Open))
+        {
+            _hidden.Remove(mark);
+            UnlinkDoor(mark);
+        }
+
+        SetEdge(x, y, side, tile);
+        return true;
+    }
+
+    /// <summary>Paints every cell joined to a cell by cells of the same floor tile with another tile.</summary>
+    /// <param name="x">The column of the cell clicked.</param>
+    /// <param name="y">The row of the cell clicked.</param>
+    /// <param name="tile">The tile; it must be of the floor layer.</param>
+    /// <returns>How many cells were painted.</returns>
+    public int FillFloor(int x, int y, FloorTile tile) =>
+        Fill(x, y, (cx, cy) => TileAt(cx, cy).Id, (cx, cy) => SetFloorTile(cx, cy, tile), tile.Id);
+
+    /// <summary>Paints every cell joined to a cell by cells of the same ceiling tile with another tile.</summary>
+    /// <param name="x">The column of the cell clicked.</param>
+    /// <param name="y">The row of the cell clicked.</param>
+    /// <param name="tile">The tile; it must be of the ceiling layer.</param>
+    /// <returns>How many cells were painted.</returns>
+    public int FillCeiling(int x, int y, FloorTile tile) =>
+        Fill(x, y, (cx, cy) => CeilingTileAt(cx, cy).Id, (cx, cy) => SetCeilingTile(cx, cy, tile), tile.Id);
+
+    private int Fill(int x, int y, Func<int, int, string> idAt, Func<int, int, bool> paint, string newId)
+    {
+        if (!InFloor(x, y) || idAt(x, y) == newId)
+            return 0;
+
+        string old = idAt(x, y);
+        var seen = new HashSet<(int, int)> { (x, y) };
+        var queue = new Queue<(int X, int Y)>([(x, y)]);
+        int painted = 0;
+        while (queue.Count > 0)
+        {
+            (int cx, int cy) = queue.Dequeue();
+            if (paint(cx, cy))
+                painted++;
+            foreach ((int dx, int dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            {
+                (int nx, int ny) = (cx + dx, cy + dy);
+                if (InFloor(nx, ny) && idAt(nx, ny) == old && seen.Add((nx, ny)))
+                    queue.Enqueue((nx, ny));
+            }
+        }
+
+        return painted;
+    }
+
+    /// <summary>Puts a tile on every edge round a rectangle of cells, such as walls round a room.</summary>
+    /// <param name="left">The column of the left cells.</param>
+    /// <param name="top">The row of the top cells.</param>
+    /// <param name="right">The column of the right cells.</param>
+    /// <param name="bottom">The row of the bottom cells.</param>
+    /// <param name="tile">The tile; it must be of the wall or door layer.</param>
+    /// <returns><see langword="false"/> if any edge was refused; the others are painted.</returns>
+    public bool OutlineRoom(int left, int top, int right, int bottom, FloorTile tile)
+    {
+        bool all = true;
+        for (int x = left; x <= right; x++)
+        {
+            all &= SetEdgeTile(x, top, Facing.North, tile);
+            all &= SetEdgeTile(x, bottom, Facing.South, tile);
+        }
+
+        for (int y = top; y <= bottom; y++)
+        {
+            all &= SetEdgeTile(left, y, Facing.West, tile);
+            all &= SetEdgeTile(right, y, Facing.East, tile);
+        }
+
+        return all;
+    }
+
+    /// <summary>Puts the plain edge back on a side: open between two open cells, a wall at the rim or beside rock.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side.</param>
+    /// <returns><see langword="false"/> if the cell is not on the floor.</returns>
+    public bool EraseEdgeTile(int x, int y, Facing side)
+    {
+        if (!InFloor(x, y))
+            return false;
+
+        DungeonEdge blank = CellAt(x, y) == DungeonCell.Rock ? DungeonEdge.Wall : BlankEdge(x, y, side);
+        return SetEdgeTile(x, y, side, _registry.EdgeTile(blank)) || EdgeAt(x, y, side) == blank;
+    }
+
     /// <summary>Tells what lies on one side of a cell.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
@@ -376,8 +495,12 @@ internal sealed class FloorEditor
     /// <returns>The kind of edge, ignoring whether it is hidden.</returns>
     public DungeonEdge EdgeAt(int x, int y, Facing side) => EdgeTileAt(x, y, side).Edge;
 
-    // The tile on one side of a cell, in the edges grid.
-    private FloorTile EdgeTileAt(int x, int y, Facing side) => _registry.Tile(_legend.Edges[_edges[EdgeRow(y, side)][EdgeColumn(x, side)]]);
+    /// <summary>Gives the tile on one side of a cell.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side.</param>
+    /// <returns>The tile of the edges grid, an open edge, a wall or a door.</returns>
+    public FloorTile EdgeTileAt(int x, int y, Facing side) => _registry.Tile(_legend.Edges[_edges[EdgeRow(y, side)][EdgeColumn(x, side)]]);
 
     // The character of a tile in the edges grid, which the legend gains if it has none yet.
     private char EdgeCharacter(FloorTile tile) => _legend.CharFor(tile);

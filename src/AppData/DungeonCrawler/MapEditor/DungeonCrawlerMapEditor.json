@@ -101,16 +101,23 @@
     }
   },
   "palette": {
-    "tabs": ["FLOOR", "CEILING", "OBJECTS"],
-    "tools": ["SELECT", "PAINT", "ERASE"],
-    "layerNames": ["FLOOR", "CEILING", "OBJECTS"],
+    "tabs": ["FLOOR", "CEILING", "WALLS", "OBJECTS"],
+    "tools": ["SELECT", "PAINT", "ERASE", "RECT", "FILL", "PICK"],
+    "actions": ["UNDO", "REDO"],
+    "layerNames": ["FLOOR", "CEILING", "WALLS", "OBJECTS"],
     "swatchSide": 52,
     "swatchGap": 6,
     "hintTextFraction": 0.7,
     "selecting": "CLICK A SQUARE TO SELECT IT",
     "pickTile": "PICK A TILE TO PAINT WITH",
     "painting": "PAINTING {0}",
-    "erasing": "ERASING THE {0}"
+    "erasing": "ERASING THE {0}",
+    "rectangling": "DRAG A BLOCK OF {0}",
+    "rooming": "DRAG A ROOM OF {0}",
+    "filling": "CLICK TO FILL WITH {0}",
+    "fillNotForWalls": "FILL IS FOR FLOOR AND CEILING",
+    "picking": "CLICK A SQUARE OR SIDE TO PICK IT UP",
+    "nothingToUndo": "NOTHING TO GO BACK TO"
   },
   "buttonTextFraction": 0.5,
   "labelTextFraction": 0.03,
