@@ -1,5 +1,5 @@
 // 261211_code
-// 261203_documentation
+// 261211_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -20,7 +20,7 @@ internal enum DialogAnswer
 
 /// <summary>
 /// A question over the game, such as whether to leave it: the screen darkened, a box with the question and two
-/// buttons. The words, sizes and colours are in AppData/Game/Dialog.json.
+/// buttons. The words, sizes and colours are in AppData/Game/Messages.json.
 /// </summary>
 internal sealed class ConfirmDialog : IDisposable
 {
@@ -53,7 +53,7 @@ internal sealed class ConfirmDialog : IDisposable
     /// <summary>The name of the question on the screen, if there is one.</summary>
     public string? Name => _open;
 
-    /// <summary>Checks that every question a file asks for is written in Game/Dialog.json.</summary>
+    /// <summary>Checks that every question a file asks for is written in Game/Messages.json.</summary>
     /// <param name="names">The questions' names.</param>
     /// <param name="file">The file that asks for them, named in the error.</param>
     /// <exception cref="InvalidDataException">A question is not written.</exception>
@@ -61,22 +61,22 @@ internal sealed class ConfirmDialog : IDisposable
     {
         string? missing = names.FirstOrDefault(name => !_settings.Dialogs.ContainsKey(name));
         if (missing is not null)
-            throw new InvalidDataException($"{file} asks the question \"{missing}\", which Game/Dialog.json does not have.");
+            throw new InvalidDataException($"{file} asks the question \"{missing}\", which {DialogSettings.File} does not have.");
     }
 
     /// <summary>Says what the game does when a question is answered yes.</summary>
-    /// <param name="name">The question's name in Game/Dialog.json.</param>
+    /// <param name="name">The question's name in Game/Messages.json.</param>
     /// <returns>The action.</returns>
     public DialogAction ActionOf(string name) => _settings.Dialogs[name].OnConfirm;
 
     /// <summary>Puts a question on the screen.</summary>
-    /// <param name="name">The question's name in Game/Dialog.json, such as <c>exit</c>.</param>
+    /// <param name="name">The question's name in Game/Messages.json, such as <c>exit</c>.</param>
     /// <exception cref="InvalidDataException">The file has no question of that name.</exception>
     public void Open(string name)
     {
         _open = _settings.Dialogs.ContainsKey(name)
             ? name
-            : throw new InvalidDataException($"Game/Messages.json has no dialog \"{name}\".");
+            : throw new InvalidDataException($"{DialogSettings.File} has no dialog \"{name}\".");
     }
 
     /// <summary>Reads what the player did, while a question is open.</summary>
@@ -138,7 +138,8 @@ internal sealed class ConfirmDialog : IDisposable
         _sprites.End();
     }
 
-    // The box, the yes button and the no button in the current window, and the window's pixels per design pixel.
+    /// <summary>Lays out the box, the yes button and the no button in the current window.</summary>
+    /// <returns>Their areas, and the window's pixels per design pixel.</returns>
     private (Rectangle Panel, Rectangle Yes, Rectangle No, float Scale) Arrange()
     {
         Viewport view = _device.Viewport;
@@ -158,6 +159,12 @@ internal sealed class ConfirmDialog : IDisposable
             new Rectangle(left + buttonWidth + gap, top, buttonWidth, buttonHeight), scale);
     }
 
+    /// <summary>Draws a button with its label.</summary>
+    /// <param name="area">The button's area.</param>
+    /// <param name="label">The words on it.</param>
+    /// <param name="fill">Its colour.</param>
+    /// <param name="text">The words' colour.</param>
+    /// <param name="scale">The window's pixels per design pixel.</param>
     private void DrawButton(Rectangle area, string label, Color fill, Color text, float scale)
     {
         _rounded.Fill(_sprites, area, (int)MathF.Round(_settings.Button.CornerRadius * scale), fill);

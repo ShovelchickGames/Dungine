@@ -41,7 +41,11 @@ internal sealed record GameSettings(
 /// <param name="Confirm">What answers yes to a question the game asks.</param>
 /// <param name="Cancel">What answers no to a question the game asks.</param>
 internal sealed record InputSettings(
-    InputBinding Skip, InputBinding Quit, InputBinding FullScreen, InputBinding Confirm, InputBinding Cancel);
+    InputBinding Skip, InputBinding Quit, InputBinding FullScreen, InputBinding Confirm, InputBinding Cancel)
+{
+    /// <summary>The file's path inside AppData.</summary>
+    public const string File = "Game/Input.json";
+}
 
 /// <summary>The keys and gamepad buttons for one action.</summary>
 /// <param name="Keys">The keyboard keys.</param>

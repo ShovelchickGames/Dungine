@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -81,6 +81,9 @@ internal static class WindowLimits
     }
 
     /// <summary>Sets the client size of the window in pixels.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
     public static void SetSize(IntPtr window, int width, int height) => SDL_SetWindowSize(window, width, height);
 
     /// <summary>Shows a message in an error box of its own and waits for it to be closed.</summary>
@@ -326,33 +329,72 @@ internal static class WindowLimits
         }
     }
 
+    /// <summary>Windows' window subclass procedure, which sees a window's messages before the window does.</summary>
+    /// <param name="hwnd">The window.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="wParam">The message's first value.</param>
+    /// <param name="lParam">The message's second value.</param>
+    /// <param name="id">The subclass's id.</param>
+    /// <param name="data">The subclass's data.</param>
+    /// <returns>The message's result.</returns>
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
     private delegate IntPtr SubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data);
 
+    /// <summary>Windows' rectangle, by its edges.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct WinRect
     {
+        /// <summary>The left edge.</summary>
         public int Left;
+        /// <summary>The top edge.</summary>
         public int Top;
+        /// <summary>The right edge.</summary>
         public int Right;
+        /// <summary>The bottom edge.</summary>
         public int Bottom;
     }
 
+    /// <summary>Windows' call that puts a procedure in front of a window's messages.</summary>
+    /// <param name="hwnd">The window.</param>
+    /// <param name="proc">The procedure.</param>
+    /// <param name="id">The subclass's id.</param>
+    /// <param name="data">Data handed to the procedure.</param>
+    /// <returns>Whether it worked.</returns>
     [DllImport("comctl32.dll")]
     private static extern bool SetWindowSubclass(IntPtr hwnd, SubclassProc proc, UIntPtr id, UIntPtr data);
 
+    /// <summary>Windows' call that hands a message on to the window.</summary>
+    /// <param name="hwnd">The window.</param>
+    /// <param name="message">The message.</param>
+    /// <param name="wParam">The message's first value.</param>
+    /// <param name="lParam">The message's second value.</param>
+    /// <returns>The message's result.</returns>
     [DllImport("comctl32.dll")]
     private static extern IntPtr DefSubclassProc(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
 
+    /// <summary>Windows' call for a window's outer edges.</summary>
+    /// <param name="hwnd">The window.</param>
+    /// <param name="rect">The window's edges on the screen, frame included.</param>
+    /// <returns>Whether it worked.</returns>
     [DllImport("user32.dll")]
     private static extern bool GetWindowRect(IntPtr hwnd, out WinRect rect);
 
+    /// <summary>Windows' call for a window's drawing area.</summary>
+    /// <param name="hwnd">The window.</param>
+    /// <param name="rect">The drawing area's edges, from its own top left corner.</param>
+    /// <returns>Whether it worked.</returns>
     [DllImport("user32.dll")]
     private static extern bool GetClientRect(IntPtr hwnd, out WinRect rect);
 
+    /// <summary>SDL's version.</summary>
+    /// <param name="version">Where SDL writes its version.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_GetVersion(IntPtr version);
 
+    /// <summary>SDL's information about the system's window behind an SDL window.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <param name="info">Where SDL writes it, with SDL's version filled in.</param>
+    /// <returns>1 if it worked.</returns>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern int SDL_GetWindowWMInfo(IntPtr window, IntPtr info);
 
@@ -380,24 +422,49 @@ internal static class WindowLimits
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowMinimumSize(IntPtr window, int minWidth, int minHeight);
 
+    /// <summary>SDL's event watch, called for each event as it happens.</summary>
+    /// <param name="userdata">Data given with the watch.</param>
+    /// <param name="sdlEvent">The event.</param>
+    /// <returns>1 to keep the event.</returns>
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int SdlEventFilter(IntPtr userdata, IntPtr sdlEvent);
 
+    /// <summary>SDL's call that adds an event watch.</summary>
+    /// <param name="filter">The watch.</param>
+    /// <param name="userdata">Data handed to it.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_AddEventWatch(SdlEventFilter filter, IntPtr userdata);
 
+    /// <summary>SDL's call that sets the filter every event passes before it is queued.</summary>
+    /// <param name="filter">The filter.</param>
+    /// <param name="userdata">Data handed to it.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetEventFilter(SdlEventFilter filter, IntPtr userdata);
 
+    /// <summary>SDL's largest window size.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <param name="maxWidth">The greatest width in pixels.</param>
+    /// <param name="maxHeight">The greatest height in pixels.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowMaximumSize(IntPtr window, int maxWidth, int maxHeight);
 
+    /// <summary>SDL's call for the display a window is on.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <returns>The display's index, or a negative number on failure.</returns>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern int SDL_GetWindowDisplayIndex(IntPtr window);
 
+    /// <summary>SDL's call for the usable part of a display.</summary>
+    /// <param name="displayIndex">The display.</param>
+    /// <param name="rect">The part of the display not taken by the task bar, menu bar or dock.</param>
+    /// <returns>0 if it worked.</returns>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern int SDL_GetDisplayUsableBounds(int displayIndex, out SdlRect rect);
 
+    /// <summary>SDL's call for a display's whole area.</summary>
+    /// <param name="displayIndex">The display.</param>
+    /// <param name="rect">The whole display.</param>
+    /// <returns>0 if it worked.</returns>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern int SDL_GetDisplayBounds(int displayIndex, out SdlRect rect);
 
@@ -405,21 +472,45 @@ internal static class WindowLimits
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct SdlRect(int X, int Y, int Width, int Height);
 
+    /// <summary>SDL's call that sets a window's client size.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowSize(IntPtr window, int width, int height);
 
+    /// <summary>SDL's call for a window's client size.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_GetWindowSize(IntPtr window, out int width, out int height);
 
+    /// <summary>SDL's call for the size of a window's frame.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <param name="top">The top border, title bar included, in pixels.</param>
+    /// <param name="left">The left border in pixels.</param>
+    /// <param name="bottom">The bottom border in pixels.</param>
+    /// <param name="right">The right border in pixels.</param>
+    /// <returns>0 if it worked.</returns>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern int SDL_GetWindowBordersSize(IntPtr window, out int top, out int left, out int bottom, out int right);
 
+    /// <summary>SDL's call for a window's state.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <returns>The flags, such as full screen and maximized.</returns>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern uint SDL_GetWindowFlags(IntPtr window);
 
+    /// <summary>SDL's call that brings a maximized or minimized window back to normal.</summary>
+    /// <param name="window">The SDL window.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_RestoreWindow(IntPtr window);
 
+    /// <summary>SDL's call that moves a window.</summary>
+    /// <param name="window">The SDL window.</param>
+    /// <param name="x">The left edge in screen pixels.</param>
+    /// <param name="y">The top edge in screen pixels.</param>
     [DllImport(Sdl, CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowPosition(IntPtr window, int x, int y);
 

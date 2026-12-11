@@ -1,5 +1,5 @@
-// 261207_code
-// 261203_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine;
 
@@ -9,19 +9,25 @@ namespace Dungine;
 /// </summary>
 internal static class BoardDiagnostics
 {
-    private static readonly bool Enabled = Environment.GetEnvironmentVariable("QOTD_DIAGNOSTICS") is { Length: > 0 };
+    /// <summary>The environment variable that turns diagnostics on.</summary>
+    private const string Variable = "QOTD_DIAGNOSTICS";
+
+    /// <summary>The variable's value when the game started, or <see langword="null"/> if it was not set.</summary>
+    private static readonly string? Setting = Environment.GetEnvironmentVariable(Variable) is { Length: > 0 } value ? value : null;
+
+    /// <summary>Whether diagnostics are on, so a caller can skip building a line nobody will see.</summary>
+    public static bool IsOn => Setting is not null;
 
     /// <summary>Writes a line, if diagnostics are on.</summary>
     /// <param name="message">What to say.</param>
     public static void Say(string message)
     {
-        if (!Enabled)
+        if (Setting is not { } setting)
             return;
 
         string line = $"[{DateTime.Now:HH:mm:ss.fff}] {message}";
         Console.Error.WriteLine(line);
         // A value that is a path is also a file to append to, for a run nobody watches.
-        string setting = Environment.GetEnvironmentVariable("QOTD_DIAGNOSTICS")!;
         if (setting.Contains('/') || setting.Contains('\\'))
             File.AppendAllText(setting, line + Environment.NewLine);
     }

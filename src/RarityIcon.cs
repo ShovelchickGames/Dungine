@@ -1,5 +1,5 @@
-// 261207_code
-// 261203_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -54,6 +54,7 @@ internal static class RarityIcon
 
         Vector3 fillTop = Vector3.Lerp(style.Color.ToVector3(), Vector3.One, style.Gradient);
         Vector3 fillBottom = Vector3.Lerp(style.Color.ToVector3(), Vector3.Zero, style.Gradient);
+        Vector3 glowColor = style.Glow?.ToVector3() ?? Vector3.Zero;
         var painted = new Color[canvas * canvas];
         for (int y = 0; y < canvas; y++)
         {
@@ -83,7 +84,6 @@ internal static class RarityIcon
                 }
 
                 // The glow sits under the shape: the shape, then the glow where the shape is not.
-                Vector3 glowColor = style.Glow?.ToVector3() ?? Vector3.Zero;
                 Vector3 mixed = color * alpha + glowColor * glow * (1 - alpha);
                 float total = alpha + glow * (1 - alpha);
                 painted[y * canvas + x] = new Color(mixed.X, mixed.Y, mixed.Z, total);
@@ -93,8 +93,17 @@ internal static class RarityIcon
         return painted;
     }
 
-    // The distance from a pixel to the nearest pixel that is outside the shape (for one inside it), or to the nearest
-    // pixel inside it (for one outside), looking no further than a limit; past the limit, the limit.
+    /// <summary>
+    /// Measures from a pixel to the nearest pixel that is outside the shape (for one inside it), or to the nearest pixel
+    /// inside it (for one outside), looking no further than a limit.
+    /// </summary>
+    /// <param name="coverage">How much of each pixel of the canvas the shape covers, row by row.</param>
+    /// <param name="canvas">The canvas's width and height in pixels.</param>
+    /// <param name="x">The pixel's column.</param>
+    /// <param name="y">The pixel's row.</param>
+    /// <param name="limit">The furthest to look, in pixels.</param>
+    /// <param name="outside">Whether to look for a pixel outside the shape; otherwise inside it.</param>
+    /// <returns>The distance in pixels, or the limit if there is none nearer.</returns>
     private static float DistanceTo(float[] coverage, int canvas, int x, int y, float limit, bool outside)
     {
         int reach = (int)MathF.Ceiling(limit);

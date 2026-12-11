@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -67,7 +67,7 @@ internal interface IScene : IDisposable
     bool TakeQuitRequest() => false;
 
     /// <summary>A question the scene wants asked over it, such as whether to return to town.</summary>
-    /// <returns>Its name in Game/Dialog.json, once, or <see langword="null"/>.</returns>
+    /// <returns>Its name in Game/Messages.json, once, or <see langword="null"/>.</returns>
     string? TakeQuestion() => null;
 
     /// <summary>A question whose action is <see cref="Data.DialogAction.TellScene"/> was answered yes.</summary>

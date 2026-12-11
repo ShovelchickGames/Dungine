@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine;
 using Microsoft.Xna.Framework;
@@ -400,6 +400,11 @@ internal sealed class ShovelchickIntro : IDisposable
     }
 
     /// <summary>Rounds a contour through the midpoints on either side of a corner.</summary>
+    /// <param name="before">The point before the corner.</param>
+    /// <param name="corner">The corner.</param>
+    /// <param name="after">The point after the corner.</param>
+    /// <param name="t">How far along the rounded corner, from 0 to 1.</param>
+    /// <returns>The point on the rounded corner.</returns>
     private static Vector2 RoundCorner(Vector2 before, Vector2 corner, Vector2 after, float t)
     {
         Vector2 entry = Vector2.Lerp(before, corner, .5f);

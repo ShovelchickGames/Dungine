@@ -1,5 +1,5 @@
-// 261207_code
-// 261130_documentation
+// 261211_code
+// 261211_documentation
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -13,6 +13,12 @@ namespace Dungine;
 /// <param name="device">The graphics device to draw with.</param>
 internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
 {
+    /// <summary>The most images a cache keeps before it frees those not drawn for <see cref="UnusedMilliseconds"/>.</summary>
+    private const int CachedImages = 8;
+
+    /// <summary>How long a cached image must have gone undrawn to be freed, in milliseconds.</summary>
+    private const long UnusedMilliseconds = 3000;
+
     // Corner images by their radius and line width in screen pixels; a width of the radius is solid.
     private readonly Dictionary<(int Radius, int Width), Texture2D> _corners = [];
     private Texture2D? _pixel;
@@ -88,24 +94,9 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
         int height = Math.Max(1, (int)MathF.Round(far.Y) - origin.Y);
         int pixels = (int)MathF.Round(radius * PixelScale);
         var key = (width, height, pixels, Math.Max(1, line), dash, gap);
-        long now = Environment.TickCount64;
-        if (!_dashed.TryGetValue(key, out var entry))
-        {
-            if (_dashed.Count >= 8)
-            {
-                foreach (var old in _dashed.Where(pair => now - pair.Value.Used > 3000).Select(pair => pair.Key).ToList())
-                {
-                    _dashed[old].Image.Dispose();
-                    _dashed.Remove(old);
-                }
-            }
-
-            entry = (MakeDashed(width, height, pixels, key.Item4, dash, gap), now);
-        }
-
-        _dashed[key] = (entry.Image, now);
+        Texture2D image = Reuse(_dashed, key) ?? Keep(_dashed, key, MakeDashed(width, height, pixels, key.Item4, dash, gap));
         // Back to drawing units; the image is one image pixel to a screen pixel.
-        sprites.Draw(entry.Image, (new Vector2(origin.X, origin.Y) - _offset) / PixelScale, null, color, 0,
+        sprites.Draw(image, (new Vector2(origin.X, origin.Y) - _offset) / PixelScale, null, color, 0,
             Vector2.Zero, 1 / PixelScale, SpriteEffects.None, 0);
     }
 
@@ -113,6 +104,13 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     /// Makes the image of a dashed outline by laying dashes along the rounded rectangle's middle line. The
     /// dashes are spaced so that a whole number of them fits round the edge, with one centred on the top.
     /// </summary>
+    /// <param name="width">The image's width in screen pixels.</param>
+    /// <param name="height">The image's height in screen pixels.</param>
+    /// <param name="radius">The corner radius of the outer edge in screen pixels.</param>
+    /// <param name="line">The line thickness in screen pixels.</param>
+    /// <param name="dash">The length of a dash in screen pixels.</param>
+    /// <param name="gap">The space between dashes in screen pixels.</param>
+    /// <returns>The image, white where the dashes are.</returns>
     private Texture2D MakeDashed(int width, int height, int radius, int line, float dash, float gap)
     {
         float half = line / 2f;
@@ -161,6 +159,14 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     /// <summary>
     /// A point a distance along a rounded rectangle's middle line, going clockwise from the top edge's left end.
     /// </summary>
+    /// <param name="distance">How far along the line.</param>
+    /// <param name="left">The middle line's left edge.</param>
+    /// <param name="top">The middle line's top edge.</param>
+    /// <param name="r">The corners' radius on the middle line.</param>
+    /// <param name="across">The length of the top and bottom straight parts.</param>
+    /// <param name="down">The length of the left and right straight parts.</param>
+    /// <param name="arc">The length of a corner's quarter circle.</param>
+    /// <returns>The point.</returns>
     private static Vector2 PointOn(float distance, float left, float top, float r, float across, float down, float arc)
     {
         float right = left + 2 * r + across;
@@ -228,25 +234,10 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
         origin -= new Point(glow);
         string key = $"ring|{size}|{line:F2}|{outer:F2}|{blend:F3}|{outerColor.PackedValue}|{glow}|{opacity:F3}|{glowFrame}|"
             + string.Join(',', colors.Select(color => color.PackedValue));
-        long now = Environment.TickCount64;
-        if (!_rings.TryGetValue(key, out var entry))
-        {
-            if (_rings.Count >= 8)
-            {
-                foreach (string old in _rings.Where(pair => now - pair.Value.Used > 3000).Select(pair => pair.Key).ToList())
-                {
-                    _rings[old].Image.Dispose();
-                    _rings.Remove(old);
-                }
-            }
-
-            entry = (MakeRing(size, line, outer, outerColor, colors, blend, glow, opacity,
-                glowFrame / (float)glowFrames), now);
-        }
-
-        _rings[key] = (entry.Image, now);
+        Texture2D image = Reuse(_rings, key) ?? Keep(_rings, key, MakeRing(size, line, outer, outerColor, colors, blend, glow,
+            opacity, glowFrame / (float)glowFrames));
         Vector2 topLeft = (origin.ToVector2() - _offset) / PixelScale;
-        sprites.Draw(entry.Image, topLeft, null, Color.White, 0,
+        sprites.Draw(image, topLeft, null, Color.White, 0,
             Vector2.Zero, 1 / PixelScale, SpriteEffects.None, 0);
 
         if (glow > 0)
@@ -258,6 +249,12 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     }
 
     /// <summary>Draws small glints moving with the glow, with staggered peaks in brightness.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="center">The ring's centre in drawing units.</param>
+    /// <param name="radius">The ring's outer radius in drawing units.</param>
+    /// <param name="halo">How far the glow reaches past the ring, in drawing units.</param>
+    /// <param name="opacity">The glow's opacity, as a part of 1.</param>
+    /// <param name="turn">The clockwise position of the glow, in revolutions from the top.</param>
     private void DrawRingSparkles(SpriteBatch sprites, Vector2 center, float radius, float halo, float opacity, float turn)
     {
         Texture2D sparkle = _sparkle ??= MakeSparkle();
@@ -275,6 +272,7 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     }
 
     /// <summary>Makes a reusable glint with soft, tapered points.</summary>
+    /// <returns>The image, which this object disposes.</returns>
     private Texture2D MakeSparkle()
     {
         const int size = 17;
@@ -297,6 +295,16 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     }
 
     /// <summary>Makes the image of the rings, one pixel at a time.</summary>
+    /// <param name="size">The rings' outer width and height in screen pixels, without the glow.</param>
+    /// <param name="line">The coloured ring's thickness in screen pixels.</param>
+    /// <param name="outer">The outer ring's thickness in screen pixels.</param>
+    /// <param name="outerColor">The outer ring's colour.</param>
+    /// <param name="colors">The colours of the ring; none draws only the outer ring.</param>
+    /// <param name="blend">How much of an arc is smeared into the next, as a part of 1.</param>
+    /// <param name="glow">How far the colours glow on either side of the ring, in screen pixels.</param>
+    /// <param name="glowOpacity">The glow's opacity at the edge, as a part of 1.</param>
+    /// <param name="glowTurn">The clockwise position of the glow, in revolutions from the top.</param>
+    /// <returns>The image, glow included.</returns>
     private Texture2D MakeRing(int size, float line, float outer, Color outerColor, Color[] colors, float blend,
         int glow, float glowOpacity, float glowTurn)
     {
@@ -359,6 +367,10 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
     }
 
     /// <summary>The ring's colour a part of the way round, smearing the colours that meet.</summary>
+    /// <param name="colors">The ring's colours.</param>
+    /// <param name="turn">How far round from the top, clockwise, as a part of 1.</param>
+    /// <param name="halfBlend">Half of how much of an arc is smeared into the next.</param>
+    /// <returns>The colour.</returns>
     private static Color ColorAt(Color[] colors, float turn, float halfBlend)
     {
         int count = colors.Length;
@@ -415,22 +427,7 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
         float halfLength = Math.Min(length / 2 * PixelScale, MathF.Max(r * 0.98f - MathF.Abs(moved), 1));
         float extent = halfLength + MathF.Abs(moved);
         string key = $"band|{r:F2}|{t:F2}|{c:F2}|{line:F2}|{halfLength:F2}|{moved:F2}|{fill.PackedValue}|{border.PackedValue}";
-        long now = Environment.TickCount64;
-        if (!_bands.TryGetValue(key, out var entry))
-        {
-            if (_bands.Count >= 8)
-            {
-                foreach (string old in _bands.Where(pair => now - pair.Value.Used > 3000).Select(pair => pair.Key).ToList())
-                {
-                    _bands[old].Image.Dispose();
-                    _bands.Remove(old);
-                }
-            }
-
-            entry = (MakeBand(r, t, c, line, halfLength, moved, fill, border), now);
-        }
-
-        _bands[key] = (entry.Image, now);
+        Texture2D image = Reuse(_bands, key) ?? Keep(_bands, key, MakeBand(r, t, c, line, halfLength, moved, fill, border));
         // The image is made for the top, with the circle's centre at a whole pixel (left, top) in it. At the
         // bottom it is mirrored about the centre and on the left turned a quarter turn about it, which keeps
         // every pixel whole.
@@ -438,19 +435,28 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
         float leftEdge = MathF.Ceiling(extent) + 2;
         if (side == BandSide.Left)
         {
-            sprites.Draw(entry.Image, (middle - _offset) / PixelScale, null, Color.White, -MathF.PI / 2,
+            sprites.Draw(image, (middle - _offset) / PixelScale, null, Color.White, -MathF.PI / 2,
                 new Vector2(leftEdge, top), 1 / PixelScale, SpriteEffects.None, 0);
             return;
         }
 
-        float y = side == BandSide.Bottom ? middle.Y + top - entry.Image.Height : middle.Y - top;
+        float y = side == BandSide.Bottom ? middle.Y + top - image.Height : middle.Y - top;
         var corner = new Vector2(middle.X - leftEdge, y);
         corner = new Vector2(MathF.Round(corner.X), MathF.Round(corner.Y));
-        sprites.Draw(entry.Image, (corner - _offset) / PixelScale, null, Color.White, 0, Vector2.Zero,
+        sprites.Draw(image, (corner - _offset) / PixelScale, null, Color.White, 0, Vector2.Zero,
             1 / PixelScale, side == BandSide.Bottom ? SpriteEffects.FlipVertically : SpriteEffects.None, 0);
     }
 
     /// <summary>Makes a band's image, with the circle's centre at a whole pixel offset from its edges.</summary>
+    /// <param name="r">The circle's radius in screen pixels.</param>
+    /// <param name="t">The band's thickness in screen pixels.</param>
+    /// <param name="c">The outer corners' radius in screen pixels.</param>
+    /// <param name="line">The border's thickness in screen pixels.</param>
+    /// <param name="halfLength">Half the band's length in screen pixels.</param>
+    /// <param name="moved">How far the band's middle is moved along the circle, in screen pixels.</param>
+    /// <param name="fill">The band's colour.</param>
+    /// <param name="border">The border's colour.</param>
+    /// <returns>The image, for a band at the top of the circle.</returns>
     private Texture2D MakeBand(float r, float t, float c, float line, float halfLength, float moved, Color fill, Color border)
     {
         int left = (int)MathF.Ceiling(halfLength + MathF.Abs(moved)) + 2;
@@ -571,20 +577,65 @@ internal sealed class RoundedShapes(GraphicsDevice device) : IDisposable
         return texture;
     }
 
+    /// <summary>
+    /// Takes an image from a cache, marking it as just drawn. If the cache has no such image and is full, the images not
+    /// drawn for a while are freed first, to make room for the one the caller makes.
+    /// </summary>
+    /// <typeparam name="TKey">What an image is found by.</typeparam>
+    /// <param name="cache">The cache.</param>
+    /// <param name="key">What the image is found by.</param>
+    /// <returns>The image, or <see langword="null"/> if the caller must make it and <see cref="Keep"/> it.</returns>
+    private static Texture2D? Reuse<TKey>(Dictionary<TKey, (Texture2D Image, long Used)> cache, TKey key) where TKey : notnull
+    {
+        long now = Environment.TickCount64;
+        if (cache.TryGetValue(key, out var entry))
+        {
+            cache[key] = (entry.Image, now);
+            return entry.Image;
+        }
+
+        if (cache.Count >= CachedImages)
+        {
+            foreach (TKey old in cache.Where(pair => now - pair.Value.Used > UnusedMilliseconds).Select(pair => pair.Key).ToList())
+            {
+                cache[old].Image.Dispose();
+                cache.Remove(old);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Puts a new image in a cache, marked as just drawn.</summary>
+    /// <typeparam name="TKey">What an image is found by.</typeparam>
+    /// <param name="cache">The cache.</param>
+    /// <param name="key">What the image is found by.</param>
+    /// <param name="image">The image, which the cache now owns.</param>
+    /// <returns>The image.</returns>
+    private static Texture2D Keep<TKey>(Dictionary<TKey, (Texture2D Image, long Used)> cache, TKey key, Texture2D image) where TKey : notnull
+    {
+        cache[key] = (image, Environment.TickCount64);
+        return image;
+    }
+
+    /// <summary>Frees every image in a cache and empties it.</summary>
+    /// <typeparam name="TKey">What an image is found by.</typeparam>
+    /// <param name="cache">The cache.</param>
+    private static void FreeAll<TKey>(Dictionary<TKey, (Texture2D Image, long Used)> cache) where TKey : notnull
+    {
+        foreach (var entry in cache.Values)
+            entry.Image.Dispose();
+        cache.Clear();
+    }
+
     /// <inheritdoc/>
     public void Dispose()
     {
         _pixel?.Dispose();
         _sparkle?.Dispose();
-        foreach (var entry in _dashed.Values)
-            entry.Image.Dispose();
-        _dashed.Clear();
-        foreach (var entry in _rings.Values)
-            entry.Image.Dispose();
-        _rings.Clear();
-        foreach (var entry in _bands.Values)
-            entry.Image.Dispose();
-        _bands.Clear();
+        FreeAll(_dashed);
+        FreeAll(_rings);
+        FreeAll(_bands);
         foreach (Texture2D texture in _corners.Values)
             texture.Dispose();
         _corners.Clear();

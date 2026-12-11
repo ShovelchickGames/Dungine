@@ -458,7 +458,7 @@ internal sealed partial class DungeonScene : IScene
         }
     }
 
-    /// <summary>The question Esc and the window's Close button ask here, a name in Game/Dialog.json.</summary>
+    /// <summary>The question Esc and the window's Close button ask here, a name in Game/Messages.json.</summary>
     public string Question => _settings.Question;
 
     /// <inheritdoc/>

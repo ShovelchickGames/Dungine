@@ -1,6 +1,8 @@
 // 261211_code
-// 261208_documentation
+// 261211_documentation
 
+using System.Runtime.ExceptionServices;
+using System.Text;
 using Dungine.Data;
 using Dungine.Scenes;
 using Microsoft.Xna.Framework;
@@ -47,7 +49,7 @@ public class DungineGame : Game
     // What the window was before a scene with a size of its own took it: its size, and whether it was full screen.
     private (Point Size, bool FullScreen)? _beforeOwnWindow;
     // Characters typed since the last update, which scenes with text boxes read.
-    private readonly System.Text.StringBuilder _typed = new();
+    private readonly StringBuilder _typed = new();
 
     /// <summary>Hands over the characters typed since the last call.</summary>
     /// <returns>The characters, or <see langword="null"/> if none were typed.</returns>
@@ -72,7 +74,7 @@ public class DungineGame : Game
         // Found here rather than in the field, so that SDL is already running if an error box is needed.
         _data = new GameData(AppDataFolder.Locate());
         _settings = _data.Load<GameSettings>(GameSettings.File).Validate(GameSettings.File);
-        _input = _data.Load<InputSettings>("Game/Input.json");
+        _input = _data.Load<InputSettings>(InputSettings.File);
         _graphics = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = _settings.StartWindowWidth,
@@ -98,7 +100,7 @@ public class DungineGame : Game
         Window.AllowUserResizing = true;
         // The window never exceeds the desktop, and keeps its ratio, so its largest size is the biggest one of
         // that ratio that fits. A desktop smaller than the smallest size wins over it.
-        double ratio = (double)_settings.WindowWidth / _settings.WindowHeight;
+        double ratio = BoardRatio;
         (int desktopWidth, int desktopHeight) = WindowLimits.DesktopClientSize(Window.Handle);
         _largestWindow = WindowShape.LargestFit(desktopWidth, desktopHeight, ratio);
         int width = Math.Min(_settings.WindowWidth, _largestWindow.X);
@@ -106,14 +108,35 @@ public class DungineGame : Game
         _graphics.PreferredBackBufferHeight = (int)Math.Round(width / ratio);
         _graphics.ApplyChanges();
         // After the resize, so the smallest size never applies to the narrower fixed window.
-        int smallestWidth = Math.Min(_largestWindow.X, Math.Max(_settings.MinWindowWidth,
-            (int)Math.Ceiling(_settings.MinWindowHeight * ratio)));
+        int smallestWidth = SmallestPlayWidth(ratio);
         WindowLimits.SetMinimumSize(Window.Handle, smallestWidth, (int)Math.Round(smallestWidth / ratio));
         LimitWindowSize();
         _playWindowSize = Window.ClientBounds.Size;
         _freeWindow = false;
         WindowLimits.AspectLocked = true;
         HookWindow();
+    }
+
+    /// <summary>The board's width divided by its height, which the play window keeps.</summary>
+    private double BoardRatio => (double)_settings.WindowWidth / _settings.WindowHeight;
+
+    /// <summary>
+    /// The play window's smallest width: wide enough for both the smallest width and the smallest height at the board's
+    /// ratio, but never wider than the largest window that fits the desktop.
+    /// </summary>
+    /// <param name="ratio">The board's width divided by its height.</param>
+    /// <returns>The width in pixels.</returns>
+    private int SmallestPlayWidth(double ratio) =>
+        Math.Min(_largestWindow.X, Math.Max(_settings.MinWindowWidth, (int)Math.Ceiling(_settings.MinWindowHeight * ratio)));
+
+    /// <summary>Gives the window to a screen that resizes: a free one, such as the town's, or one in the board's shape.</summary>
+    /// <param name="scene">The screen.</param>
+    private void OpenPlayWindow(IScene scene)
+    {
+        if (scene.FreeWindow)
+            OpenFreeWindow();
+        else
+            OpenResizableWindow();
     }
 
     /// <summary>Hooks the window's resizing once, however many times the player comes back to a screen that resizes.</summary>
@@ -188,10 +211,7 @@ public class DungineGame : Game
             return;
 
         _beforeOwnWindow = null;
-        if (next.FreeWindow)
-            OpenFreeWindow();
-        else
-            OpenResizableWindow();
+        OpenPlayWindow(next);
 
         if (_nativeFullScreen)
             return;
@@ -289,7 +309,7 @@ public class DungineGame : Game
         {
             // The game's own size bookkeeping catches up when the drag ends; until then the drawing area is
             // simply the window's new size.
-            GraphicsDevice.Viewport = new Microsoft.Xna.Framework.Graphics.Viewport(0, 0, width, height);
+            GraphicsDevice.Viewport = new Viewport(0, 0, width, height);
             Tick();
         }
         catch (Exception error)
@@ -331,9 +351,13 @@ public class DungineGame : Game
         }
 
         _graphics.ApplyChanges();
-        (int windowWidth, int windowHeight) = WindowLimits.GetSize(Window.Handle);
-        BoardDiagnostics.Say($"full screen {(_fullScreen ? "on" : "off")}: display mode {GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width}x{GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height}, "
-            + $"window {windowWidth}x{windowHeight}, drawing area {GraphicsDevice.PresentationParameters.BackBufferWidth}x{GraphicsDevice.PresentationParameters.BackBufferHeight}");
+        if (BoardDiagnostics.IsOn)
+        {
+            (int windowWidth, int windowHeight) = WindowLimits.GetSize(Window.Handle);
+            BoardDiagnostics.Say($"full screen {(_fullScreen ? "on" : "off")}: display mode {GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width}x{GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height}, "
+                + $"window {windowWidth}x{windowHeight}, drawing area {GraphicsDevice.PresentationParameters.BackBufferWidth}x{GraphicsDevice.PresentationParameters.BackBufferHeight}");
+        }
+
         if (!_fullScreen)
         {
             LimitWindowSize();
@@ -379,6 +403,8 @@ public class DungineGame : Game
     }
 
     /// <summary>Keeps the gameplay window at the board's width-to-height ratio while resizing.</summary>
+    /// <param name="sender">The window.</param>
+    /// <param name="args">Nothing.</param>
     private void KeepPlayWindowAspect(object? sender, EventArgs args)
     {
         if (OperatingSystem.IsMacOS() && WindowLimits.IsFullScreen(Window.Handle))
@@ -406,7 +432,7 @@ public class DungineGame : Game
         if (size == _playWindowSize || size.X <= 0 || size.Y <= 0)
             return size;
 
-        double ratio = (double)_settings.WindowWidth / _settings.WindowHeight;
+        double ratio = BoardRatio;
         int widthFromHeight = (int)Math.Round(size.Y * ratio);
         int heightFromWidth = (int)Math.Round(size.X / ratio);
         if (size.X == widthFromHeight || size.Y == heightFromWidth)
@@ -416,9 +442,7 @@ public class DungineGame : Game
         }
 
         bool followWidth = Math.Abs(size.X - _playWindowSize.X) >= Math.Abs(size.Y - _playWindowSize.Y) * ratio;
-        int minimumWidth = Math.Min(_largestWindow.X,
-            Math.Max(_settings.MinWindowWidth, (int)Math.Ceiling(_settings.MinWindowHeight * ratio)));
-        int width = Math.Clamp(followWidth ? size.X : widthFromHeight, minimumWidth, _largestWindow.X);
+        int width = Math.Clamp(followWidth ? size.X : widthFromHeight, SmallestPlayWidth(ratio), _largestWindow.X);
         _playWindowSize = new Point(width, (int)Math.Round(width / ratio));
         return _playWindowSize;
     }
@@ -434,12 +458,7 @@ public class DungineGame : Game
         WindowLimits.WatchLeftPresses();
         _scene = _flow.Start();
         if (_scene.ResizableWindow)
-        {
-            if (_scene.FreeWindow)
-                OpenFreeWindow();
-            else
-                OpenResizableWindow();
-        }
+            OpenPlayWindow(_scene);
     }
 
     /// <inheritdoc/>
@@ -456,7 +475,7 @@ public class DungineGame : Game
     protected override void Update(GameTime gameTime)
     {
         if (_resizeError is { } failed)
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed).Throw();
+            ExceptionDispatchInfo.Capture(failed).Throw();
 
         GamePadState gamePad = GamePad.GetState(PlayerIndex.One);
         KeyboardState keyboard = Keyboard.GetState();
@@ -512,7 +531,7 @@ public class DungineGame : Game
         _confirmWasDown = confirmDown;
         _cancelWasDown = cancelDown;
 
-        if (_largestWindow.X > 0 && Environment.TickCount64 >= _nextReport)
+        if (BoardDiagnostics.IsOn && _largestWindow.X > 0 && Environment.TickCount64 >= _nextReport)
         {
             _nextReport = Environment.TickCount64 + 1000;
             (int w, int h) = WindowLimits.GetSize(Window.Handle);
@@ -562,10 +581,7 @@ public class DungineGame : Game
                 }
                 else if (next.ResizableWindow && !scene.ResizableWindow)
                 {
-                    if (next.FreeWindow)
-                        OpenFreeWindow();
-                    else
-                        OpenResizableWindow();
+                    OpenPlayWindow(next);
                 }
                 else if (scene.FreeWindow && !next.ResizableWindow)
                 {
@@ -574,10 +590,7 @@ public class DungineGame : Game
                 else if (next.ResizableWindow && scene.ResizableWindow && next.FreeWindow != scene.FreeWindow)
                 {
                     // Between a free-shaped window (the town) and a fixed-ratio one (the dungeon).
-                    if (next.FreeWindow)
-                        OpenFreeWindow();
-                    else
-                        OpenResizableWindow();
+                    OpenPlayWindow(next);
                 }
 
                 scene.Dispose();

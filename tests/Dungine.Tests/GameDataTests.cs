@@ -61,6 +61,18 @@ public class GameDataTests
         Assert.Null(StudioLogoScene.HotspotAt(spots, 0, area, 1000, 1000, new(5, 5)));
     }
 
+    /// <summary>The input and message files are where the code names them, and they load from there.</summary>
+    [Fact]
+    public void InputAndMessageFilesLoadFromTheirNamedPaths()
+    {
+        using var data = new GameData(Root);
+
+        Assert.Equal("Game/Input.json", InputSettings.File);
+        Assert.Equal("Game/Messages.json", DialogSettings.File);
+        Assert.NotNull(data.Load<InputSettings>(InputSettings.File).Quit);
+        Assert.NotEmpty(data.Load<DialogSettings>(DialogSettings.File).Validate(DialogSettings.File).Dialogs);
+    }
+
     /// <summary>Every settings file loads, and the images and sounds they name are there.</summary>
     [Fact]
     public void ShippedFilesLoadAndTheirAssetsExist()

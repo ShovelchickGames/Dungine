@@ -1,5 +1,5 @@
-// 261207_code
-// 261203_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Runtime.InteropServices;
 using Dungine.Data;
@@ -123,13 +123,7 @@ internal sealed unsafe class UiFont : IDisposable
     public void DrawCentred(SpriteBatch sprites, string text, Vector2 centre, float size, Color color,
         float maxWidth = float.MaxValue)
     {
-        float width = Width(text, size);
-        if (width > maxWidth)
-        {
-            size *= maxWidth / width;
-            width = maxWidth;
-        }
-
+        (size, float width) = FitWidth(text, size, maxWidth);
         Draw(sprites, text, new Vector2(centre.X - width / 2, centre.Y - LineHeightFraction * size / 2), size, color);
     }
 
@@ -146,13 +140,7 @@ internal sealed unsafe class UiFont : IDisposable
     public void DrawMiddle(SpriteBatch sprites, string text, Vector2 centre, float size, Color color,
         float maxWidth = float.MaxValue)
     {
-        float width = Width(text, size);
-        if (width > maxWidth)
-        {
-            size *= maxWidth / width;
-            width = maxWidth;
-        }
-
+        (size, float width) = FitWidth(text, size, maxWidth);
         float top = centre.Y + CapHeightFraction * size / 2 - BaselineFraction * size;
         Draw(sprites, text, new Vector2(centre.X - width / 2, top), size, color);
     }
@@ -197,6 +185,8 @@ internal sealed unsafe class UiFont : IDisposable
     /// The ink of a line at size one, in ems: the left and right edges from where the line starts, and the
     /// bottom and top above the baseline.
     /// </summary>
+    /// <param name="text">The line.</param>
+    /// <returns>The ink's edges, in ems.</returns>
     private (float Left, float Right, float Bottom, float Top) InkBox(string text)
     {
         float pen = 0, left = float.MaxValue, right = float.MinValue, bottom = float.MaxValue, top = float.MinValue;
@@ -222,13 +212,18 @@ internal sealed unsafe class UiFont : IDisposable
     /// <param name="color">The text colour.</param>
     /// <param name="maxWidth">The width the text is shrunk to fit.</param>
     public void DrawLeft(SpriteBatch sprites, string text, Vector2 topLeft, float size, Color color,
-        float maxWidth = float.MaxValue)
+        float maxWidth = float.MaxValue) =>
+        Draw(sprites, text, topLeft, FitWidth(text, size, maxWidth).Size, color);
+
+    /// <summary>Shrinks a line's text size, if needed, so the line is no wider than a width.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="size">The text size wanted.</param>
+    /// <param name="maxWidth">The widest the line may be.</param>
+    /// <returns>The text size to draw at, and the line's width at that size.</returns>
+    private (float Size, float Width) FitWidth(string text, float size, float maxWidth)
     {
         float width = Width(text, size);
-        if (width > maxWidth)
-            size *= maxWidth / width;
-
-        Draw(sprites, text, topLeft, size, color);
+        return width > maxWidth ? (size * maxWidth / width, maxWidth) : (size, width);
     }
 
     /// <summary>Breaks text into lines at its spaces.</summary>
@@ -242,8 +237,9 @@ internal sealed unsafe class UiFont : IDisposable
         List<string> lines = [];
         foreach (string word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (lines.Count > 0 && (lines.Count == maxLines || Width($"{lines[^1]} {word}", size) <= maxWidth))
-                lines[^1] = $"{lines[^1]} {word}";
+            string joined = lines.Count > 0 ? $"{lines[^1]} {word}" : word;
+            if (lines.Count > 0 && (lines.Count == maxLines || Width(joined, size) <= maxWidth))
+                lines[^1] = joined;
             else
                 lines.Add(word);
         }
@@ -262,6 +258,11 @@ internal sealed unsafe class UiFont : IDisposable
     }
 
     /// <summary>Draws a line whose size already fits.</summary>
+    /// <param name="sprites">A sprite batch that has begun.</param>
+    /// <param name="text">The text.</param>
+    /// <param name="topLeft">The line's top left corner.</param>
+    /// <param name="size">The text size.</param>
+    /// <param name="color">The text colour.</param>
     private void Draw(SpriteBatch sprites, string text, Vector2 topLeft, float size, Color color)
     {
         float wanted = size * _scale;
@@ -290,6 +291,8 @@ internal sealed unsafe class UiFont : IDisposable
     }
 
     /// <summary>How far a letter moves the pen, as a part of the text size.</summary>
+    /// <param name="c">The letter.</param>
+    /// <returns>The distance, in ems.</returns>
     private float Advance(char c)
     {
         if (!_advances.TryGetValue(c, out float advance))
@@ -304,6 +307,8 @@ internal sealed unsafe class UiFont : IDisposable
     }
 
     /// <summary>Finds a letter in the font, or the question mark if the font has no such letter.</summary>
+    /// <param name="c">The letter.</param>
+    /// <returns>The glyph's index in the font.</returns>
     private int GlyphIndex(char c)
     {
         int glyph = StbTrueType.stbtt_FindGlyphIndex(_info, c);
@@ -311,6 +316,8 @@ internal sealed unsafe class UiFont : IDisposable
     }
 
     /// <summary>Gets the letter images for a size, freeing old sizes that are no longer drawn.</summary>
+    /// <param name="pixels">The text size on screen, in pixels.</param>
+    /// <returns>The letter images for that size, to the nearest step.</returns>
     private Strike GetStrike(float pixels)
     {
         int key = Math.Max(1, (int)MathF.Round(pixels * StepsPerPixel));
@@ -347,12 +354,22 @@ internal sealed unsafe class UiFont : IDisposable
     /// <summary>An image that letters are packed into, row by row.</summary>
     private sealed class Page(GraphicsDevice device, int size) : IDisposable
     {
+        /// <summary>The image.</summary>
         public Texture2D Image { get; } = new(device, size, size);
+
+        /// <summary>Where the next letter goes across the current row, in pixels.</summary>
         public int X { get; set; }
+
+        /// <summary>The current row's top, in pixels.</summary>
         public int Y { get; set; }
+
+        /// <summary>The height of the tallest letter in the current row, in pixels.</summary>
         public int RowHeight { get; set; }
+
+        /// <summary>The image's width and height, in pixels.</summary>
         public int Size => Image.Width;
 
+        /// <summary>Frees the image.</summary>
         public void Dispose() => Image.Dispose();
     }
 
@@ -364,6 +381,9 @@ internal sealed unsafe class UiFont : IDisposable
         private readonly Dictionary<char, Letter> _letters = [];
         private readonly List<Page> _pages = [];
 
+        /// <summary>Starts an empty set of letters for a size.</summary>
+        /// <param name="font">The font the letters are made from.</param>
+        /// <param name="pixels">The text size, in pixels.</param>
         public Strike(UiFont font, float pixels)
         {
             _font = font;
@@ -371,9 +391,15 @@ internal sealed unsafe class UiFont : IDisposable
             _scale = StbTrueType.stbtt_ScaleForMappingEmToPixels(font._info, pixels);
         }
 
+        /// <summary>The text size the letters are made at, in pixels.</summary>
         public float Pixels { get; }
+
+        /// <summary>When the size was last drawn, in milliseconds since the system started.</summary>
         public long LastUsed { get; set; }
 
+        /// <summary>Gets a letter's image, making it the first time.</summary>
+        /// <param name="c">The letter.</param>
+        /// <returns>Where the letter is, or an empty letter for one with no ink, such as a space.</returns>
         public Letter Get(char c)
         {
             if (!_letters.TryGetValue(c, out Letter letter))
@@ -382,6 +408,8 @@ internal sealed unsafe class UiFont : IDisposable
         }
 
         /// <summary>Makes a letter's image, clear of its neighbours by a transparent pixel on every side.</summary>
+        /// <param name="c">The letter.</param>
+        /// <returns>Where the letter is, or an empty letter for one with no ink.</returns>
         private Letter Make(char c)
         {
             StbTrueType.stbtt_fontinfo info = _font._info;
@@ -408,6 +436,11 @@ internal sealed unsafe class UiFont : IDisposable
         }
 
         /// <summary>Finds room for a rectangle, starting a new image when the last is full.</summary>
+        /// <param name="width">The rectangle's width, in pixels.</param>
+        /// <param name="height">The rectangle's height, in pixels.</param>
+        /// <param name="x">Where its left edge goes on the image.</param>
+        /// <param name="y">Where its top goes on the image.</param>
+        /// <returns>The image it goes on.</returns>
         private Page Place(int width, int height, out int x, out int y)
         {
             Page? page = _pages.Count > 0 ? _pages[^1] : null;
@@ -438,6 +471,7 @@ internal sealed unsafe class UiFont : IDisposable
             return page;
         }
 
+        /// <summary>Frees the images.</summary>
         public void Dispose()
         {
             foreach (Page page in _pages)
