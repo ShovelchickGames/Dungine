@@ -14,7 +14,6 @@ namespace Dungine.Scenes;
 internal sealed class DudeburgIntroScene : IScene
 {
     private const string SettingsFile = "Game/Intro/Intro.json";
-    private const string VoicesFile = "Game/Voices.json";
     private const string PronunciationsFile = "Game/Pronunciations.json";
     private static readonly string[] Headings = ["One", "Two"];
     private readonly GraphicsDevice _device;
@@ -46,8 +45,8 @@ internal sealed class DudeburgIntroScene : IScene
         if (!float.IsFinite(_settings.WatercolorVignetteOpacity) || _settings.WatercolorVignetteOpacity is < 0 or > 1)
             throw new InvalidDataException($"{SettingsFile}: watercolorVignetteOpacity must be 0 to 1.");
         string[] story = ReadChapters(data.AssetPath(_settings.Script));
-        VoiceSettings voices = data.Load<VoiceSettings>(VoicesFile).Validate(VoicesFile);
-        VoiceProfile narrator = voices.Find(_settings.Voice, VoicesFile);
+        VoiceSettings voices = VoiceSettings.Load(data);
+        VoiceProfile narrator = voices.Find(_settings.Voice, "the voice files");
         Lexicon lexicon = LoadLexicon(data, _settings.Pronunciations);
         _sampleRate = voices.SampleRate;
         _eastWatercolor = data.LoadTexture(device, _settings.EastWatercolor);

@@ -1,0 +1,22 @@
+{
+  "sampleRate": 22050,
+  "volume": 0.6,
+  "captionLingerSeconds": 1.5,
+  "voices": {
+    "LadyLight": {
+      "engine": "Formant",
+      "formantScale": 1.15,
+      "basePitchHertz": 210,
+      "pitchVariance": 0.14,
+      "waveform": "Sawtooth",
+      "syllableSeconds": 0.09,
+      "wordGapSeconds": 0.18,
+      "sentenceGapSeconds": 0.3,
+      "vowelStrength": 0.85,
+      "noiseFraction": 0.06,
+      "glide": 0.05,
+      "volume": 0.9,
+      "seed": 1
+    }
+  }
+}

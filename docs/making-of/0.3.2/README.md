@@ -17,7 +17,7 @@ Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 016.
+Numbering starts at 001 for each version. The next free number is 018.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -37,3 +37,4 @@ Numbering starts at 001 for each version. The next free number is 016.
 | 014 | 2026-12-11 | [Graphics style slider](014-graphics-style-slider.md) | The Options tick box becomes a slider: Classic (instant moves, torches at 3 fps and in step), Classic + (15 fps) and Modern (60 fps). |
 | 015 | 2026-12-11 | [Open door leaf order](015-open-door-leaf-order.md) | The two leaves of an open double door in a side wall are drawn far one first, so the near one is no longer covered. |
 | 016 | 2026-12-11 | [Darker intro orange](016-darker-intro-orange.md) | The "Shovelchick Games" wording in the startup intro fades to a darker, almost brown orange (`#8C4A12`). |
+| 017 | 2026-12-11 | [Voices split by speaker](017-voices-split-by-speaker.md) | `Voices.json` becomes `Dudeburg-Voice.json`, `EverwovenVoice.json` and `MobVoice.json`, read and joined at load. |

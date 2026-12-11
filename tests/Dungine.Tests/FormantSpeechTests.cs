@@ -203,7 +203,7 @@ public class FormantSpeechTests
     {
         Assert.Throws<InvalidDataException>(() => (Robot with { FormantScale = 3 }).Validate("Robot", "Voices.json"));
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        VoiceSettings voices = data.Load<VoiceSettings>("Game/Voices.json").Validate("Game/Voices.json");
+        VoiceSettings voices = VoiceSettings.Load(data);
         Assert.Contains(voices.Voices.Values, voice => voice.Engine == VoiceEngine.Formant);
         Assert.Contains(voices.Voices.Values, voice => voice.Engine == VoiceEngine.Babble);
     }
@@ -213,7 +213,7 @@ public class FormantSpeechTests
     public void StartOfStayIsNotHarsh()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        VoiceProfile voice = data.Load<VoiceSettings>("Game/Voices.json").Validate("Game/Voices.json").Find("LadyLight", "Game/Voices.json");
+        VoiceProfile voice = VoiceSettings.Load(data).Find("LadyLight", "the voice files");
         short[] samples = Say("Stay", voice);
         int window = Rate / 20;
         double hiss = Rms(samples[..window]);

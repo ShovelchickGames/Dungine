@@ -8,7 +8,7 @@ Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist i
 - Retired iterations (such as 0.1.0 The Knight and 0.1.1 The Wizard) are in the `AlphaBetaVersions` repository, without Git history; their making-of stays here. See "Retired iterations" in the conventions file before retiring another.
 - Game-specific resources, data and information go in `src/AppData/*`; engine-specific ones go in the source code. Define a feature's data first, then have the code read it.
 - Keep the keyword names and rules (see the conventions file); the Everwoven are the main characters of Vielloom; the game spans many genres.
-- TheLight's town, characters, opponents and mobs came across as placeholders. New Game on the title screen leads to the intro placeholder and then the town (see `Game/Flow.json`); voices live in `src/Audio` and `AppData/Game/Voices.json`.
+- TheLight's town, characters, opponents and mobs came across as placeholders. New Game on the title screen leads to the intro placeholder and then the town (see `Game/Flow.json`); voices live in `src/Audio` and `AppData/Game/Audio/Voice`.
 - Building and testing need the .NET 11 SDK: from the repository root, `dotnet build src/Dungine.slnx` and `dotnet test src/Dungine.slnx`. If you cannot run them, say so plainly and do not claim a change works.
 - Read a file back after writing it to confirm it saved, and keep its line endings.
 - Follow the file header stamps (`// YYMMDD_code`, `// YYMMDD_documentation`) described in the conventions file.

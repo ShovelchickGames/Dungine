@@ -10,12 +10,11 @@ namespace Dungine.Scenes;
 
 /// <summary>
 /// What the characters say. A click on a portrait babbles one of that character's lines in its voice (both come from
-/// AppData: the line and the voice name from the character's file, the voice from <c>Game/Voices.json</c>) and shows the
+/// AppData: the line and the voice name from the character's file, the voice from <c>Game/Audio/Voice</c>) and shows the
 /// line in a caption beside the portrait for as long as it sounds.
 /// </summary>
 internal sealed partial class GameBoardScene
 {
-    private const string VoicesFile = "Game/Voices.json";
     private const string PronunciationsFile = "Game/Pronunciations.json";
 
     private readonly VoiceSettings _voices;
@@ -30,7 +29,7 @@ internal sealed partial class GameBoardScene
         foreach (Side side in Match.BothSides)
         {
             if (_sides[side].Character.Voice is { } name)
-                _ = _voices.Find(name, VoicesFile);
+                _ = _voices.Find(name, "the voice files");
         }
     }
 
@@ -63,7 +62,7 @@ internal sealed partial class GameBoardScene
         if (character.Voice is not { } name || character.Lines is not { Length: > 0 } lines)
             return false;
 
-        VoiceProfile voice = _voices.Find(name, VoicesFile);
+        VoiceProfile voice = _voices.Find(name, "the voice files");
         string line = lines[_random.Next(lines.Length)];
         _voicePlayer.Speak(line, voice);
         _speech = (side, new TipText(character.Name, line), _voicePlayer.SecondsFor(line, voice) + _voices.CaptionLingerSeconds);

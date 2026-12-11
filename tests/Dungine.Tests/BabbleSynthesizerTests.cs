@@ -127,17 +127,17 @@ public class BabbleSynthesizerTests
     public void GameVoicesAndTheirSpeakersAreValid()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        VoiceSettings voices = data.Load<VoiceSettings>("Game/Voices.json").Validate("Game/Voices.json");
+        VoiceSettings voices = VoiceSettings.Load(data);
         Assert.NotEmpty(voices.Voices);
         string[] files = ["Actor/Everwoven/LadyLight/LadyLight.json", "Actor/Mob/Zombies/Zombies.json", "Actor/Mob/Rats/Rats.json", "Actor/Mob/Bats/Bats.json"];
         foreach (string file in files)
         {
             CharacterData character = data.Load<CharacterData>(file);
-            VoiceProfile voice = voices.Find(character.Voice!, "Game/Voices.json");
+            VoiceProfile voice = voices.Find(character.Voice!, "the voice files");
             Assert.NotEmpty(character.Lines!);
             Assert.All(character.Lines!, line => Assert.True(Peak(Say(line, voice)) > 0));
         }
 
-        Assert.Throws<InvalidDataException>(() => voices.Find("Nobody", "Game/Voices.json"));
+        Assert.Throws<InvalidDataException>(() => voices.Find("Nobody", "the voice files"));
     }
 }

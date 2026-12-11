@@ -1,6 +1,8 @@
 // 261208_code
 // 261208_documentation
 
+using Dungine.Data;
+
 namespace Dungine.Audio;
 
 /// <summary>The shape of the wave that a babble voice is built from, before the vowel sounds are shaped from it.</summary>
@@ -31,7 +33,7 @@ internal enum VoiceEngine
 
 /// <summary>
 /// How one speaker sounds: the numbers that shape its voice, whichever <see cref="VoiceEngine"/> it speaks with. The
-/// profiles are in <c>AppData/Game/Voices.json</c>.
+/// profiles are in <c>AppData/Game/Audio/Voice</c>.
 /// </summary>
 /// <remarks>
 /// Both engines use the pitch, the wave, the timing, the breath, the volume and the seed. Babble also uses the pitch
@@ -107,13 +109,43 @@ internal sealed record VoiceProfile(
     }
 }
 
-/// <summary>AppData/Game/Voices.json</summary>
+/// <summary>
+/// One voice file: <c>Dudeburg-Voice.json</c>, <c>EverwovenVoice.json</c> or <c>MobVoice.json</c> in <c>AppData/Game/Audio/Voice</c>.
+/// <see cref="Load"/> reads all three and joins their voices.
+/// </summary>
 /// <param name="SampleRate">How many samples a second the babble is made at. 22050 is plenty for speech and keeps the buffers small.</param>
 /// <param name="Volume">The overall volume of all voices, from 0 to 1.</param>
 /// <param name="CaptionLingerSeconds">How long a spoken line stays on the board after its sound ends.</param>
 /// <param name="Voices">The voice profiles by name. A character names one in its <c>voice</c> setting.</param>
 internal sealed record VoiceSettings(int SampleRate, float Volume, float CaptionLingerSeconds, Dictionary<string, VoiceProfile> Voices)
 {
+    /// <summary>The folder in AppData that holds the voice files.</summary>
+    public const string Folder = "Game/Audio/Voice";
+
+    /// <summary>The voice files, in the order they are read.</summary>
+    public static readonly string[] Files = [$"{Folder}/Dudeburg-Voice.json", $"{Folder}/EverwovenVoice.json", $"{Folder}/MobVoice.json"];
+
+    /// <summary>Reads and checks every voice file and joins their voices into one set.</summary>
+    /// <param name="data">The game data.</param>
+    /// <returns>The joined voices; the sample rate, volume and caption time are those of the first file.</returns>
+    /// <exception cref="InvalidDataException">A file is wrong, two files disagree on the shared settings, or two files name the same voice.</exception>
+    public static VoiceSettings Load(GameData data)
+    {
+        VoiceSettings? joined = null;
+        var voices = new Dictionary<string, VoiceProfile>();
+        foreach (string file in Files)
+        {
+            VoiceSettings part = data.Load<VoiceSettings>(file).Validate(file);
+            joined ??= part;
+            if (part.SampleRate != joined.SampleRate || part.Volume != joined.Volume || part.CaptionLingerSeconds != joined.CaptionLingerSeconds)
+                throw new InvalidDataException($"{file}: sampleRate, volume and captionLingerSeconds must match {Files[0]}.");
+            foreach ((string name, VoiceProfile voice) in part.Voices)
+                if (!voices.TryAdd(name, voice))
+                    throw new InvalidDataException($"{file}: the voice \"{name}\" is already in another voice file.");
+        }
+        return joined! with { Voices = voices };
+    }
+
     /// <summary>Checks the sample rate and volume, and every voice.</summary>
     /// <param name="file">The file the settings came from, used in the error message.</param>
     /// <returns>These settings.</returns>

@@ -3,25 +3,6 @@
   "volume": 0.6,
   "captionLingerSeconds": 1.5,
   "voices": {
-    "DudeburgNarrator": {
-      "engine": "Formant",
-      "formantScale": 0.97,
-      "basePitchHertz": 108,
-      "pitchVariance": 0.02,
-      "waveform": "Sawtooth",
-      "syllableSeconds": 0.076,
-      "wordGapSeconds": 0,
-      "sentenceGapSeconds": 0.55,
-      "vowelStrength": 0.85,
-      "noiseFraction": 0,
-      "glide": 0.08,
-      "volume": 0.92,
-      "seed": 31,
-      "declination": 0.17,
-      "accent": 0.1,
-      "jitter": 0.006,
-      "consonantNoiseScale": 0.12
-    },
     "Zombie": {
       "engine": "Formant",
       "formantScale": 0.85,
@@ -36,21 +17,6 @@
       "glide": 0.05,
       "volume": 0.8,
       "seed": 7
-    },
-    "LadyLight": {
-      "engine": "Formant",
-      "formantScale": 1.15,
-      "basePitchHertz": 210,
-      "pitchVariance": 0.14,
-      "waveform": "Sawtooth",
-      "syllableSeconds": 0.09,
-      "wordGapSeconds": 0.18,
-      "sentenceGapSeconds": 0.3,
-      "vowelStrength": 0.85,
-      "noiseFraction": 0.06,
-      "glide": 0.05,
-      "volume": 0.9,
-      "seed": 1
     },
     "Rat": {
       "basePitchHertz": 620,

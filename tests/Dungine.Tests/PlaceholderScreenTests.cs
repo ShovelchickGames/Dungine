@@ -75,8 +75,8 @@ public class PlaceholderScreenTests
     public void NarratedTwoPartVowelsAreOneShortSyllable()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        VoiceSettings voices = data.Load<VoiceSettings>("Game/Voices.json").Validate("Game/Voices.json");
-        VoiceProfile narrator = voices.Find("DudeburgNarrator", "Game/Voices.json");
+        VoiceSettings voices = VoiceSettings.Load(data);
+        VoiceProfile narrator = voices.Find("DudeburgNarrator", "the voice files");
         int Length(string sounds) => DudeburgIntroScene.RenderNarration("day", narrator, voices,
             Lexicon.From(new Dictionary<string, string> { ["day"] = sounds }, "test"), 0).Length;
 

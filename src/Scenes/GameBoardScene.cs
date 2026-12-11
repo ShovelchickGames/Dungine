@@ -149,7 +149,7 @@ internal sealed partial class GameBoardScene : IScene
         _cards = new CardRenderer(device, data, _settings, _frames, _sprites, _pixel, _rounded, _cardFont,
             data.LoadSetIcons(), data.LoadCardArt(), raritySettings);
 
-        _voices = data.Load<VoiceSettings>(VoicesFile).Validate(VoicesFile);
+        _voices = VoiceSettings.Load(data);
         _voicePlayer = new BabbleVoicePlayer(_voices,
             data.Load<PronunciationSettings>(PronunciationsFile).Build(PronunciationsFile));
         _setup = data.Load<MatchSettings>("Match.json");
