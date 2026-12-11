@@ -471,12 +471,12 @@ internal sealed record DungeonKeys(
 /// <param name="PromptWidthFraction">The width of a question box as a part of the window's width.</param>
 /// <param name="PanelTextFraction">The size of the words in the options for a cell as a part of a line's height; the lines share the height left under the information.</param>
 /// <param name="BackgroundColor">The screen behind the grid.</param>
-/// <param name="GridColor">An empty cell of the grid (light yellow).</param>
+/// <param name="GridColor">The graph-paper background of the grid.</param>
 /// <param name="RightColumnColor">The background of the space right of the grid, where the cell information and options go (light yellow).</param>
 /// <param name="GridLineColor">The lines between the grid's cells.</param>
 /// <param name="Art">How cells and edges are drawn.</param>
-/// <param name="HoverColor">The outline of the cell under the pointer, and a button or chooser line under it.</param>
-/// <param name="GlowColor">The light that circles the selected cell and the options that are set.</param>
+/// <param name="HoverColor">A button or chooser line under the pointer.</param>
+/// <param name="GlowColor">The light that circles options that are set.</param>
 /// <param name="GlowWidth">The width in pixels of that light's core.</param>
 /// <param name="GlowSeconds">How long the light takes to go once round.</param>
 /// <param name="CheckColor">The fill of a ticked box.</param>

@@ -280,40 +280,16 @@ public class MapEditorTests
         Assert.False(buttons[0].Intersects(buttons[1]));
     }
 
-    /// <summary>The cell information names the floor cell, its kind, edges, teleporter and start, and has nothing for a cell off the floor.</summary>
+    /// <summary>Hover text uses floor coordinates, or grid coordinates when a floor has not been loaded.</summary>
     [Fact]
-    public void CellInformationDescribesTheCell()
+    public void CellTooltipShowsCoordinatesOnly()
     {
-        using var data = new GameData(AppData);
-        MapEditorText text = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Text;
-        MapEditorInfoText words = text.Info;
-        FloorDocument file = FloorLibrary.Blank(1, "Floor 1", 20, 20) with { Objects = [FloorObject.Of("warp", 2, 3, null, ("to", new DungeonPoint(7, 8)))] };
-        var editor = FloorEditor.From(file);
-        int offset = (24 - editor.Height) / 2, across = (24 - editor.Width) / 2;
+        var editor = FloorEditor.From(FloorLibrary.Blank(1, "Floor 1", 20, 20));
+        (int column, int row) = MapEditorLayout.GridCell(24, editor.Width, editor.Height, 3, 7);
 
-        List<string> start = MapEditorInfo.Describe(text, editor, 24, across + file.Start.X, offset + file.Start.Y);
-        Assert.StartsWith($"{words.Cell} {file.Start.X}, {file.Start.Y}", start[0]);
-        Assert.Contains($"{words.Start} {file.Start.Facing.ToString().ToUpperInvariant()}", start);
-        Assert.Contains(start, line => line.StartsWith(words.North));
-        Assert.Contains(start, line => line.StartsWith(words.South));
-
-        var warp = new DungeonWarp(new DungeonPoint(2, 3), new DungeonPoint(7, 8));
-        List<string> warps = MapEditorInfo.Describe(text, editor, 24, across + warp.From.X, offset + warp.From.Y);
-        Assert.Contains($"{words.Teleporter} {warp.To.X}, {warp.To.Y}", warps);
-        Assert.Contains($"{words.Teleporter} {warp.From.X}, {warp.From.Y}",
-            MapEditorInfo.Describe(text, editor, 24, across + warp.To.X, offset + warp.To.Y));
-
-        Assert.Empty(MapEditorInfo.Describe(text, editor, 24, 23, 0));
-        Assert.Empty(MapEditorInfo.Describe(text, null, 24, 3, 4));
-        Assert.DoesNotContain(start, line => line.Contains("GRID", StringComparison.OrdinalIgnoreCase));
-
-        var keyed = FloorEditor.From(file);
-        int ky = offset + 2, kx = across + 2;
-        Assert.True(keyed.Toggle("key", 2, 2));
-        Assert.True(keyed.Toggle("door:E", 3, 2));
-        Assert.Contains($"{words.Opens} {words.None}", MapEditorInfo.Describe(text, keyed, 24, kx, ky));
-        Assert.True(keyed.LinkKey(2, 2, 3, 2, Facing.East));
-        Assert.Contains($"{words.Opens} 4, 2 {words.West}", MapEditorInfo.Describe(text, keyed, 24, kx, ky));
+        Assert.Equal("3, 7", MapEditorInfo.Coordinates(editor, 24, column, row));
+        Assert.Null(MapEditorInfo.Coordinates(editor, 24, 23, 0));
+        Assert.Equal("3, 4", MapEditorInfo.Coordinates(null, 24, 3, 4));
     }
 
     /// <summary>The options for a cell fit the area given them, do not overlap, and give each text box a tick box of its own.</summary>

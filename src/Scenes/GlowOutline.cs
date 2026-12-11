@@ -30,14 +30,18 @@ internal static class GlowOutline
     /// <param name="color">The light's colour.</param>
     /// <param name="width">The width of the core.</param>
     /// <param name="fill">Fills a rectangle with a colour.</param>
-    public static void Draw(Rectangle area, float phase, Color color, int width, Action<Rectangle, Color> fill)
+    /// <param name="halo">Whether to draw the additional layers outside the core.</param>
+    public static void Draw(Rectangle area, float phase, Color color, int width, Action<Rectangle, Color> fill, bool halo = true)
     {
         Ring(area, width, 1);
-        Rectangle halo = area;
-        halo.Inflate(2, 2);
-        Ring(halo, 2, 0.55f);
-        halo.Inflate(2, 2);
-        Ring(halo, 2, 0.25f);
+        if (halo)
+        {
+            Rectangle outer = area;
+            outer.Inflate(2, 2);
+            Ring(outer, 2, 0.55f);
+            outer.Inflate(2, 2);
+            Ring(outer, 2, 0.25f);
+        }
 
         void Ring(Rectangle ring, int thickness, float strength)
         {

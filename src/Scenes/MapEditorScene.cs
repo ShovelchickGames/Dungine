@@ -29,6 +29,8 @@ internal sealed class MapEditorScene : IScene
     private const double BackspaceDelay = 0.4;
     private const double BackspaceRepeat = 0.04;
     private const int MaxTextLength = 120;
+    private const int SelectionGlowWidth = 3;
+    private const int DungeonBorderWidth = 5;
 
     private readonly GraphicsDevice _device;
     private readonly GameData _data;
@@ -1100,7 +1102,7 @@ internal sealed class MapEditorScene : IScene
         _rounded.SetTransform(Matrix.Identity);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
         Rectangle grid = GridArea;
-        // The off-white goes on a little past the grid, so a floor's black outside walls show against the black window.
+        // Extend the graph paper beyond the grid to back the coordinate labels.
         Rectangle paper = grid;
         paper.Inflate(MapEditorLayout.GridMargin + _settings.GridNumberMargin, MapEditorLayout.GridMargin + _settings.GridNumberMargin);
         _art.Rect(_sprites, paper, _settings.GridColor);
@@ -1112,14 +1114,15 @@ internal sealed class MapEditorScene : IScene
         if (_view.IsZoomed)
         {
             clip = grid;
-            clip.Inflate(_art.LineWidth, _art.LineWidth);
+            int padding = Math.Max(_art.LineWidth, SelectionGlowWidth);
+            clip.Inflate(padding, padding);
         }
 
         _device.ScissorRectangle = Rectangle.Intersect(_device.Viewport.Bounds, clip);
         _sprites.Begin(samplerState: SamplerState.LinearClamp, rasterizerState: _clipped);
         DrawGrid(grid);
         if (_editor is not null)
-            DrawFloor(grid, _editor, _view);
+            DrawFloor(grid, _editor, _view, DungeonBorderWidth);
         if (_selected is { } link && _editor is not null)
         {
             DrawTeleporterLink(grid, _editor, link);
@@ -1127,14 +1130,12 @@ internal sealed class MapEditorScene : IScene
         }
 
         (int Column, int Row)? hovered = Asking ? null : _view.CellAt(grid, _pointer);
-        if (hovered is { } at)
-            _rounded.Outline(_sprites, _view.Cell(grid, at.Column, at.Row), 0, 2, _settings.HoverColor);
-        if (_selected is { } cell && _editor is not null)
-            DrawGlow(CellArea(grid, _editor, cell));
         if (_keyFrom is { } keyCell && _editor is not null)
             _rounded.Outline(_sprites, CellArea(grid, _editor, keyCell), 0, 3, _settings.FocusColor);
         if (_pairFrom is { } first && _editor is not null)
             _rounded.Outline(_sprites, CellArea(grid, _editor, first), 0, 3, _settings.FocusColor);
+        if (_selected is { } cell && _editor is not null)
+            DrawSelectedCell(CellArea(grid, _editor, cell));
 
         _sprites.End();
         _art.SetGridHeight(grid.Height);
@@ -1185,12 +1186,12 @@ internal sealed class MapEditorScene : IScene
         return _view.Cell(grid, column, row);
     }
 
-    /// <summary>Draws the thin grey lines between the squares in view.</summary>
+    /// <summary>Draws the one-pixel blue lines between the squares in view.</summary>
     /// <param name="grid">The grid's area.</param>
     private void DrawGrid(Rectangle grid)
     {
         int cells = _view.Cells;
-        int line = _art.LineWidth;
+        const int line = 1;
         for (int i = 0; i <= cells; i++)
         {
             int x = i == cells ? grid.Right - line : MapEditorLayout.Cell(grid, cells, i, 0).X;
@@ -1240,7 +1241,7 @@ internal sealed class MapEditorScene : IScene
         Rectangle map = MapEditorLayout.MiniMap(WindowWidth, WindowHeight, _settings.FloorRowFraction);
         _art.SetGridHeight(map.Height);
         _art.Rect(_sprites, map, _settings.GridColor);
-        DrawFloor(map, editor, MapEditorView.Whole(_gridCells));
+        DrawFloor(map, editor, MapEditorView.Whole(_gridCells), 1);
         _rounded.Outline(_sprites, map, 0, 1, _settings.GridLineColor);
         if (_view.IsZoomed)
             _rounded.Outline(_sprites, _view.AreaIn(map), 0, _settings.MiniMapViewWidth, _settings.MiniMapViewColor);
@@ -1251,9 +1252,9 @@ internal sealed class MapEditorScene : IScene
     /// <param name="grid">The area drawn in: the grid's, or the mini-map's.</param>
     /// <param name="editor">The floor.</param>
     /// <param name="view">The part of the grid's cells that the area shows.</param>
-    private void DrawFloor(Rectangle grid, FloorEditor editor, MapEditorView view)
+    /// <param name="borderWidth">The width of the blue perimeter in pixels.</param>
+    private void DrawFloor(Rectangle grid, FloorEditor editor, MapEditorView view, int borderWidth)
     {
-        int line = _art.LineWidth;
         for (int y = 0; y < editor.Height; y++)
         {
             for (int x = 0; x < editor.Width; x++)
@@ -1264,22 +1265,55 @@ internal sealed class MapEditorScene : IScene
             }
         }
 
-        // Each edge is drawn from the cell it belongs to, and the far edges of the floor from the last column and row.
+        // Draw interior edges first so they meet the blue border cleanly.
         for (int y = 0; y < editor.Height; y++)
         {
             for (int x = 0; x < editor.Width; x++)
             {
-                (int column, int row) = MapEditorLayout.GridCell(_gridCells, editor.Width, editor.Height, x, y);
-                Rectangle cell = view.Cell(grid, column, row);
-                DrawEdge(editor, x, y, Facing.North, new Point(cell.X, cell.Y), true, cell.Width);
-                DrawEdge(editor, x, y, Facing.West, new Point(cell.X, cell.Y), false, cell.Height);
-                // The floor's outside walls are twice as thick: the far ones are moved back by a line so they stay inside the
-                // floor, and by another where they meet the grid's last line.
-                bool shown = view.Shows(column, row);
-                if (x == editor.Width - 1)
-                    DrawEdge(editor, x, y, Facing.East, new Point((shown ? Math.Min(cell.Right, grid.Right - line) : cell.Right) - line, cell.Y), false, cell.Height);
-                if (y == editor.Height - 1)
-                    DrawEdge(editor, x, y, Facing.South, new Point(cell.X, (shown ? Math.Min(cell.Bottom, grid.Bottom - line) : cell.Bottom) - line), true, cell.Width);
+                Rectangle cell = Cell(x, y);
+                if (y > 0)
+                    DrawEdge(editor, x, y, Facing.North, cell.Location, true, cell.Width);
+                if (x > 0)
+                    DrawEdge(editor, x, y, Facing.West, cell.Location, false, cell.Height);
+            }
+        }
+
+        for (int x = 0; x < editor.Width; x++)
+        {
+            DrawBoundary(x, 0, Facing.North);
+            DrawBoundary(x, editor.Height - 1, Facing.South);
+        }
+        for (int y = 0; y < editor.Height; y++)
+        {
+            DrawBoundary(0, y, Facing.West);
+            DrawBoundary(editor.Width - 1, y, Facing.East);
+        }
+
+        Rectangle Cell(int x, int y)
+        {
+            (int column, int row) = MapEditorLayout.GridCell(_gridCells, editor.Width, editor.Height, x, y);
+            return view.Cell(grid, column, row);
+        }
+
+        void DrawBoundary(int x, int y, Facing side)
+        {
+            Rectangle cell = Cell(x, y);
+            bool horizontal = side is Facing.North or Facing.South;
+            bool wall = editor.EdgeAt(x, y, side) == DungeonEdge.Wall;
+            int width = wall ? borderWidth : 1;
+            var start = new Point(side == Facing.East ? cell.Right - width : cell.X,
+                side == Facing.South ? cell.Bottom - width : cell.Y);
+            int length = horizontal ? cell.Width : cell.Height;
+            if (wall)
+            {
+                Rectangle line = horizontal
+                    ? new Rectangle(start.X, start.Y, length, width)
+                    : new Rectangle(start.X, start.Y, width, length);
+                _art.Rect(_sprites, line, _settings.GridLineColor);
+            }
+            else
+            {
+                DrawEdge(editor, x, y, side, start, horizontal, length);
             }
         }
     }
@@ -1334,19 +1368,8 @@ internal sealed class MapEditorScene : IScene
     /// <param name="start">The top left end of the edge's line.</param>
     /// <param name="horizontal">Whether the line runs across the grid.</param>
     /// <param name="length">The line's length.</param>
-    private void DrawEdge(FloorEditor editor, int x, int y, Facing side, Point start, bool horizontal, int length)
-    {
-        bool outside = side switch
-        {
-            Facing.North => y == 0,
-            Facing.West => x == 0,
-            Facing.East => x == editor.Width - 1,
-            _ => y == editor.Height - 1,
-        };
-        DungeonEdge edge = editor.EdgeAt(x, y, side);
-        _art.DrawEdge(_sprites, start, horizontal, length, edge, editor.IsHidden(x, y, side),
-            outside && edge == DungeonEdge.Wall ? 2 * _art.LineWidth : 0);
-    }
+    private void DrawEdge(FloorEditor editor, int x, int y, Facing side, Point start, bool horizontal, int length) =>
+        _art.DrawEdge(_sprites, start, horizontal, length, editor.EdgeAt(x, y, side), editor.IsHidden(x, y, side));
 
     /// <summary>Draws a button of a question box, lighter under the pointer.</summary>
     /// <param name="button">The button's area.</param>
@@ -1373,26 +1396,24 @@ internal sealed class MapEditorScene : IScene
             _settings.LeftColumnTextColor, column.Width);
     }
 
-    /// <summary>Draws what is known about the grid cell under the pointer, one fact to a line, in a small tooltip below and right of the pointer.</summary>
+    /// <summary>Shows the coordinates of the square under the pointer.</summary>
     /// <param name="hovered">The grid cell under the pointer.</param>
     private void DrawCellTooltip((int Column, int Row) hovered)
     {
-        List<string> lines = MapEditorInfo.Describe(_settings.Text, _editor, _gridCells, hovered.Column, hovered.Row);
-        if (lines.Count == 0)
+        if (MapEditorInfo.Coordinates(_editor, _gridCells, hovered.Column, hovered.Row) is not { } coordinates)
             return;
 
         float size = InfoTextSize;
         float lineHeight = size * _controlFont.LineHeightFraction * 1.15f;
         int pad = Math.Max(3, (int)(size * 0.35f));
-        int width = (int)MathF.Ceiling(lines.Max(line => _controlFont.Width(line, size))) + 2 * pad;
-        var box = new Rectangle(0, 0, width, (int)MathF.Ceiling(lines.Count * lineHeight) + 2 * pad);
+        int width = (int)MathF.Ceiling(_controlFont.Width(coordinates, size)) + 2 * pad;
+        var box = new Rectangle(0, 0, width, (int)MathF.Ceiling(lineHeight) + 2 * pad);
         // Below and right of the pointer, or the other side of it where the window ends.
         box.X = _pointer.X + 16 + box.Width <= WindowWidth ? _pointer.X + 16 : Math.Max(0, _pointer.X - 8 - box.Width);
         box.Y = Math.Clamp(_pointer.Y + 16, 0, Math.Max(0, WindowHeight - box.Height));
         _rounded.Fill(_sprites, box, 3, _settings.TooltipColor);
         _rounded.Outline(_sprites, box, 3, 1, _settings.ButtonBorderColor);
-        for (int i = 0; i < lines.Count; i++)
-            _controlFont.DrawLeft(_sprites, lines[i], new Vector2(box.X + pad, box.Y + pad + i * lineHeight), size, _settings.TooltipTextColor, box.Width);
+        _controlFont.DrawLeft(_sprites, coordinates, new Vector2(box.X + pad, box.Y + pad), size, _settings.TooltipTextColor, box.Width);
     }
 
     /// <summary>Draws the lines that part the grid and its numbers from the columns either side.</summary>
@@ -1477,7 +1498,17 @@ internal sealed class MapEditorScene : IScene
         glowing.ForEach(DrawGlow);
     }
 
-    /// <summary>Draws the light that circles a selected square or option.</summary>
+    /// <summary>Draws the selection fill, border and rotating glow around a map cell.</summary>
+    private void DrawSelectedCell(Rectangle area)
+    {
+        _art.Rect(_sprites, area, Color.Red * 0.10f);
+        _rounded.Outline(_sprites, area, 0, 1, Color.Red);
+        area.Inflate(SelectionGlowWidth, SelectionGlowWidth);
+        GlowOutline.Draw(area, (float)(_time / _settings.GlowSeconds % 1), Color.Red, SelectionGlowWidth,
+            (piece, color) => _art.Rect(_sprites, piece, color), halo: false);
+    }
+
+    /// <summary>Draws the light that circles a selected option.</summary>
     /// <param name="area">The square.</param>
     private void DrawGlow(Rectangle area) => GlowOutline.Draw(area, (float)(_time / _settings.GlowSeconds % 1), _settings.GlowColor,
         _settings.GlowWidth, (piece, color) => _art.Rect(_sprites, piece, color));
@@ -1840,74 +1871,18 @@ internal sealed record DoorOptionsLayout(Rectangle Area, Rectangle[] Boxes, Rect
 /// <param name="Hidden">Whether the edge is a hidden door.</param>
 internal sealed record PanelIcon(string Key, EditorTile Tile, DungeonEdge Edge = DungeonEdge.Open, bool Hidden = false);
 
-/// <summary>Says in words what a grid cell holds.</summary>
+/// <summary>Formats the coordinates shown when the pointer is over a map square.</summary>
 internal static class MapEditorInfo
 {
-    /// <summary>Lists the facts about a grid cell, one to a line.</summary>
-    /// <param name="text">The words to use.</param>
-    /// <param name="editor">The floor, if one is loaded.</param>
-    /// <param name="cells">The number of cells across and down the grid.</param>
-    /// <param name="column">The grid column.</param>
-    /// <param name="row">The grid row from the top.</param>
-    /// <returns>
-    /// The lines: the cell's place on the floor, its kind, its four edges, its teleporter, whether the party starts there, and
-    /// what is noted on it; none when no floor is loaded or the grid cell is off the floor.
-    /// </returns>
-    public static List<string> Describe(MapEditorText text, FloorEditor? editor, int cells, int column, int row)
+    /// <summary>Returns grid coordinates for an empty editor, or floor coordinates for a square on the loaded floor.</summary>
+    internal static string? Coordinates(FloorEditor? editor, int cells, int column, int row)
     {
-        MapEditorInfoText words = text.Info;
         if (editor is null)
-            return [];
+            return $"{column}, {row}";
 
         (int x, int y) = MapEditorLayout.FloorCell(cells, editor.Width, editor.Height, column, row);
-        if (!editor.InFloor(x, y))
-            return [];
-
-        CellMarks? marks = editor.MarksAt(x, y);
-        string kind = editor.CellAt(x, y).ToString().ToUpperInvariant();
-        if (marks?.Rotator is { } rotator)
-            kind += $" {rotator}";
-
-        string Edge(Facing side) =>
-            (editor.IsHidden(x, y, side) ? $"{words.Hidden} " : "") + editor.EdgeAt(x, y, side).ToString().ToUpperInvariant();
-        var lines = new List<string>
-        {
-            $"{words.Cell} {x}, {y}",
-            $"{words.Type} {kind}",
-            $"{words.North} {Edge(Facing.North)}   {words.East} {Edge(Facing.East)}",
-            $"{words.South} {Edge(Facing.South)}   {words.West} {Edge(Facing.West)}",
-            $"{words.Teleporter} {(marks?.Partner is { } partner ? $"{partner.X}, {partner.Y}" : words.None)}",
-        };
-        if (editor.KeyDoorOf(x, y) is { } keyDoor || editor.CellAt(x, y) == DungeonCell.Key)
-            lines.Add($"{words.Opens} {(editor.KeyDoorOf(x, y) is { } door ? $"{door.X}, {door.Y} {SideWord(words, door.Side)}" : words.None)}");
-
-        if (editor.Start.X == x && editor.Start.Y == y)
-            lines.Add($"{words.Start} {editor.Start.Facing.ToString().ToUpperInvariant()}");
-
-        var noted = new List<string>();
-        if (marks?.MagicSeal == true)
-            noted.Add(text.Panel.MagicSeal);
-        if (marks?.Message is not null)
-            noted.Add(text.Panel.Message);
-        if (marks?.Comment is not null)
-            noted.Add(text.Panel.Comment);
-        if (marks?.Combat is not null)
-            noted.Add(text.Panel.Combat);
-        if (marks?.SpecialEvent == true)
-            noted.Add(text.Panel.SpecialEvent);
-        if (noted.Count > 0)
-            lines.Add($"{words.Notes} {string.Join(", ", noted)}");
-
-        return lines;
+        return editor.InFloor(x, y) ? $"{x}, {y}" : null;
     }
-
-    private static string SideWord(MapEditorInfoText words, Facing side) => side switch
-    {
-        Facing.North => words.North,
-        Facing.East => words.East,
-        Facing.South => words.South,
-        _ => words.West,
-    };
 }
 
 /// <summary>What a widget in the options for a cell is.</summary>
