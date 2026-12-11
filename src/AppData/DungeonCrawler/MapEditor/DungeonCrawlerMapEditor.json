@@ -119,6 +119,20 @@
     "picking": "CLICK A SQUARE OR SIDE TO PICK IT UP",
     "nothingToUndo": "NOTHING TO GO BACK TO"
   },
+  "inspector": {
+    "cell": "CELL {0}, {1}",
+    "floor": "FLOOR",
+    "ceiling": "CEILING",
+    "sides": ["NORTH", "EAST", "SOUTH", "WEST"],
+    "objects": "OBJECTS",
+    "noObjects": "NONE YET",
+    "add": "+ ADD OBJECT",
+    "whichSide": "WHICH SIDE FOR {0}?",
+    "notSet": "NOT SET",
+    "warpFrom": "WARP FROM {0}, {1}",
+    "pickCell": "CLICK THE SQUARE (ESC CANCELS)",
+    "pickEdge": "CLICK NEAR THE SIDE (ESC CANCELS)"
+  },
   "buttonTextFraction": 0.5,
   "labelTextFraction": 0.03,
   "infoTextFraction": 0.0145,

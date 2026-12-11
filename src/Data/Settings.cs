@@ -537,7 +537,7 @@ internal sealed record MapEditorSettings(
     Color ReadyHoverColor, Color ReadyTextColor, Color MiniMapViewColor, int MiniMapViewWidth,
     float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth, string[] PaintOptions,
     float ComponentsTextFraction, int VisibleDoorIconSide, int DoorSideBoxSide, int DoorSideBoxGap,
-    MapEditorPaletteSettings Palette)
+    MapEditorPaletteSettings Palette, MapEditorInspectorText Inspector)
 {
     /// <summary>Checks the numbers the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
@@ -573,9 +573,28 @@ internal sealed record MapEditorSettings(
         if (string.IsNullOrWhiteSpace(FloorsFolder) || string.IsNullOrWhiteSpace(MobsFolder))
             throw new InvalidDataException($"{file}: \"floorsFolder\" and \"mobsFolder\" must name folders.");
         Palette.Validate(file);
+        if (Inspector.Sides.Length != 4)
+            throw new InvalidDataException($"{file}: \"inspector.sides\" needs four entries.");
         return this;
     }
 }
+
+/// <summary>The words of the inspector, the right column's form for the selected cell.</summary>
+/// <param name="Cell">The heading; <c>{0}</c> and <c>{1}</c> stand for the cell's column and row.</param>
+/// <param name="Floor">The label of the cell's floor tile.</param>
+/// <param name="Ceiling">The label of the cell's ceiling tile.</param>
+/// <param name="Sides">The labels of the four sides, north first.</param>
+/// <param name="Objects">The heading over the objects.</param>
+/// <param name="NoObjects">What shows when the cell has none.</param>
+/// <param name="Add">The button that opens the list of object types.</param>
+/// <param name="WhichSide">The heading over the four sides to put an object on; <c>{0}</c> stands for the type.</param>
+/// <param name="NotSet">What a cell or side property shows before it is picked.</param>
+/// <param name="WarpFrom">The title of the far end of a warp; <c>{0}</c> and <c>{1}</c> stand for the near end's column and row.</param>
+/// <param name="PickCell">Shown while a click on a cell is awaited.</param>
+/// <param name="PickEdge">Shown while a click near a side is awaited.</param>
+internal sealed record MapEditorInspectorText(
+    string Cell, string Floor, string Ceiling, string[] Sides, string Objects, string NoObjects, string Add, string WhichSide,
+    string NotSet, string WarpFrom, string PickCell, string PickEdge);
 
 /// <summary>The palette of the Dungeon Crawler Map Editor: tabs for the tile layers and the tools that paint them.</summary>
 /// <param name="Tabs">The words on the tab buttons, in the order floor, ceiling, walls, objects.</param>

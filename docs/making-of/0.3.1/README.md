@@ -57,3 +57,4 @@ Numbering starts at 001 for each version. The next free number is 034.
 | 034 | 2026-12-11 | [White intros, and Shovelchick Software becomes Shovelchick Games](034-white-intros-software-to-games.md) | Both intro images sit on white, and the Shovelchick intro turns orange as Software morphs into Games. |
 | 035 | 2026-12-11 | [A palette and painting for the map editor](035-map-editor-palette-and-paint.md) | Floor and ceiling tabs fill themselves from the registry, with select, paint and erase tools. |
 | 036 | 2026-12-11 | [Walls, doors, bigger tools and undo for the map editor](036-map-editor-walls-tools-undo.md) | A walls tab, rectangle, fill and pick tools, and undo and redo. |
+| 037 | 2026-12-11 | [An inspector for the map editor's objects](037-map-editor-inspector.md) | The right column lists a square's objects and edits them from the registry. |
