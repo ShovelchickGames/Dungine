@@ -325,6 +325,9 @@ internal sealed record DungeonSettings(
         if (Combat is null || string.IsNullOrWhiteSpace(Combat.MobsFolder) || string.IsNullOrWhiteSpace(Combat.LeaveButton))
             throw new InvalidDataException($"{file}: \"combat\" needs a \"mobsFolder\" and a \"leaveButton\".");
         MovementOrDefault.Validate(file);
+        if (Overlays.Options is not { WindowFraction: > 0 and <= 1, DimOpacity: >= 0 and <= 1 } options
+            || string.IsNullOrWhiteSpace(options.Button) || string.IsNullOrWhiteSpace(options.Close))
+            throw new InvalidDataException($"{file}: \"options\" needs a \"button\" and \"close\", a \"windowFraction\" above 0 and at most 1, and a \"dimOpacity\" from 0 to 1.");
         return this;
     }
 }
@@ -2089,7 +2092,17 @@ internal sealed record FrameCompact(
 /// <param name="Buttons">The buttons in the left column.</param>
 /// <param name="Messages">The messages in the view's upper-left corner.</param>
 /// <param name="Text">The words the messages are made of.</param>
-internal sealed record DungeonOverlaySettings(bool ShowMessages, DungeonOverlayButtons Buttons, DungeonMessageSettings Messages, DungeonText Text);
+/// <param name="Options">The Options button at the bottom of the left column and the window it opens.</param>
+internal sealed record DungeonOverlaySettings(bool ShowMessages, DungeonOverlayButtons Buttons, DungeonMessageSettings Messages, DungeonText Text, DungeonOptionsSettings Options);
+
+/// <summary>The Options button and window of the dungeon: "options" in "overlays" in DungeonCrawlerUI.json.</summary>
+/// <param name="Button">The words on the button at the bottom of the left column.</param>
+/// <param name="Title">The heading of the window.</param>
+/// <param name="SmoothMovement">The words beside the smooth movement tick box.</param>
+/// <param name="Close">The words on the window's close button.</param>
+/// <param name="WindowFraction">How much of the game window's width and height the window takes, above 0 and at most 1.</param>
+/// <param name="DimOpacity">How strongly the screen behind the window is darkened, 0 to 1.</param>
+internal sealed record DungeonOptionsSettings(string Button, string Title, string SmoothMovement, string Close, float WindowFraction, float DimOpacity);
 
 /// <summary>The square buttons that stack down the left column: the map, then the messages.</summary>
 /// <param name="X">The left edge of the buttons, in design pixels.</param>
@@ -2105,6 +2118,10 @@ internal sealed record DungeonOverlayButtons(int X, int Y, int Size, int Gap, Co
     /// <summary>The area of a button, counting from the top.</summary>
     /// <param name="index">The button's place, 0 for the first.</param>
     public Rectangle AreaOf(int index) => new(X, Y + index * (Size + Gap), Size, Size);
+
+    /// <summary>The area of the Options button, which stands at the bottom of the column.</summary>
+    /// <param name="designHeight">The height of the design area.</param>
+    public Rectangle BottomArea(int designHeight) => new(X, designHeight - Y - Size, Size, Size);
 }
 
 /// <summary>The floor's name and the latest messages in the view's upper-left corner.</summary>

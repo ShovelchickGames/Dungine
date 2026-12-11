@@ -31,6 +31,9 @@ internal sealed class PlayerPreferences
     /// </summary>
     public bool MapEditorTutorialOffered { get; set; }
 
+    /// <summary>Whether the dungeon's moves are animated, as the player chose in its Options window; <see langword="null"/> until they choose, when the game's own setting decides.</summary>
+    public bool? SmoothMovement { get; set; }
+
     /// <summary>Finds the config file in the player's application-data folder.</summary>
     /// <param name="folder">The folder the game keeps its preferences in, from <c>Game/Game.json</c>.</param>
     /// <returns>The file's path.</returns>
@@ -47,6 +50,7 @@ internal sealed class PlayerPreferences
         Stored read = Read(path);
         bool[] stored = read.AutoAdvancePhase;
         preferences.MapEditorTutorialOffered = read.MapEditorTutorialOffered;
+        preferences.SmoothMovement = read.SmoothMovement;
         preferences.AutoAdvancePhase = new bool[Math.Max(0, triangles)];
         Array.Copy(stored, preferences.AutoAdvancePhase, Math.Min(stored.Length, preferences.AutoAdvancePhase.Length));
         return preferences;
@@ -64,7 +68,7 @@ internal sealed class PlayerPreferences
             if (File.Exists(path))
             {
                 Stored? stored = JsonSerializer.Deserialize<Stored>(File.ReadAllText(path));
-                return new Stored(stored?.AutoAdvancePhase ?? [], stored?.MapEditorTutorialOffered ?? false);
+                return new Stored(stored?.AutoAdvancePhase ?? [], stored?.MapEditorTutorialOffered ?? false, stored?.SmoothMovement);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
@@ -80,12 +84,12 @@ internal sealed class PlayerPreferences
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(new Stored(AutoAdvancePhase, MapEditorTutorialOffered), Options));
+            File.WriteAllText(_path, JsonSerializer.Serialize(new Stored(AutoAdvancePhase, MapEditorTutorialOffered, SmoothMovement), Options));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
     }
 
-    private sealed record Stored(bool[] AutoAdvancePhase, bool MapEditorTutorialOffered = false);
+    private sealed record Stored(bool[] AutoAdvancePhase, bool MapEditorTutorialOffered = false, bool? SmoothMovement = null);
 }

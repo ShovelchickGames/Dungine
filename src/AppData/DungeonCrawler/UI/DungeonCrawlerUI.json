@@ -84,6 +84,14 @@
       "lost": "The party falls back from {mob}.",
       "mapButton": "Map",
       "messagesButton": "Messages"
+    },
+    "options": {
+      "button": "Options",
+      "title": "Options",
+      "smoothMovement": "Smooth movement",
+      "close": "Close",
+      "windowFraction": 0.5,
+      "dimOpacity": 0.5
     }
   },
   "movement": {
