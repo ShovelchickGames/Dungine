@@ -9,6 +9,10 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 > The making-of for this version is in [docs/making-of/0.3.2](making-of/0.3.2/README.md); the release notes are in the [0.3.2 release notes](rn/rn0.3.2.md).
 
+### Added
+
+- Smooth movement: set `movement.mode` to `smooth` in `DungeonCrawlerUI.json` and the view glides between squares and swings between facings instead of jumping; `step`, the default, is unchanged ([chapter 011](making-of/0.3.2/011-smooth-movement.md)).
+
 ### Changed
 
 - The version is 0.3.2.0; the title screen reads "Dungine v0.3.2" and the title bar "Dungine 0.3.2" ([chapter 001](making-of/0.3.2/001-opening-0-3-2.md)).

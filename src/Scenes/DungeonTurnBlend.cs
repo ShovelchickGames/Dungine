@@ -38,6 +38,8 @@ internal sealed class DungeonTurnBlend : IDisposable
         Fit(ref _old, size);
         Fit(ref _new, size);
         var area = new Rectangle(Point.Zero, size);
+        // Whatever the frame is being drawn to is put back afterwards.
+        RenderTargetBinding[] previous = _device.GetRenderTargets();
         foreach ((RenderTarget2D target, Action<Rectangle> draw) in new[] { (_old!, drawOld), (_new!, drawNew) })
         {
             _device.SetRenderTarget(target);
@@ -45,7 +47,7 @@ internal sealed class DungeonTurnBlend : IDisposable
             draw(area);
         }
 
-        _device.SetRenderTarget(null);
+        _device.SetRenderTargets(previous);
     }
 
     /// <summary>Draws the turning view into the window, from the pictures last made by <see cref="Render"/>.</summary>

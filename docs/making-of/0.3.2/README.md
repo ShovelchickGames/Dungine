@@ -17,7 +17,7 @@ Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 010.
+Numbering starts at 001 for each version. The next free number is 012.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -30,3 +30,5 @@ Numbering starts at 001 for each version. The next free number is 010.
 | 007 | 2026-12-11 | [Door pictures A to F](007-door-letters.md) | Six versions of each door: single, mirrored, double, and each with a keyhole. The game draws C. |
 | 008 | 2026-12-11 | [Torches that flicker on their own](008-torch-flicker.md) | Each torch flickers and runs its flame on its own timing, and the light on nearby walls flickers with it. |
 | 009 | 2026-12-11 | [Map and message overlays](009-map-and-message-overlays.md) | Map and Messages buttons in the left column toggle transparent overlays in the view's upper corners. |
+| 010 | 2026-12-11 | [Swinging doors](010-swinging-doors.md) | A door swings open before the party steps through it, inward or outward as the map editor says. |
+| 011 | 2026-12-11 | [Smooth movement](011-smooth-movement.md) | A `movement` setting in `DungeonCrawlerUI.json` chooses instant steps (the default) or a view that glides between squares and swings between facings. |
