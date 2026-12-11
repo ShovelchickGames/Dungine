@@ -69,7 +69,7 @@ public class GameDataTests
 
         data.Load<GameSettings>("Game/Game.json");
         data.Load<InputSettings>("Game/Input.json");
-        data.Load<FlowSettings>("Game/Intro/Flow.json").Validate("Game/Intro/Flow.json");
+        FlowSettings.Load(data);
         StudioIntroSettings intro = data.Load<StudioIntroSettings>("Game/Intro/SGIntro/SGIntro.json");
         FontFile introFont = data.Load<FontFile>(intro.Ident.WordmarkFont);
         TitleSettings title = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");

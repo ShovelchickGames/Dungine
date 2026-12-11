@@ -18,6 +18,7 @@ internal sealed class TitleScene : IScene
     private readonly Func<IScene> _next;
     private readonly UiFont _menuFont;
     private readonly TitleSettings _settings;
+    private readonly string _titleText;
     private readonly SpriteBatch _sprites;
     private readonly UiFont _titleFont;
     private readonly SoundEffect? _appearanceSound;
@@ -35,6 +36,7 @@ internal sealed class TitleScene : IScene
         _device = device;
         _next = next;
         _settings = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");
+        _titleText = data.Load<GameSettings>("Game/Game.json").TitleText;
         _sprites = new SpriteBatch(device);
         _pixelTexture = new Texture2D(device, 1, 1);
         _pixelTexture.SetData([Color.White]);
@@ -115,7 +117,7 @@ internal sealed class TitleScene : IScene
         _device.Clear(_settings.BackgroundColor);
         _sprites.Begin(samplerState: SamplerState.LinearClamp);
         _titleFont.SetTransform(Matrix.Identity);
-        _titleFont.DrawMiddle(_sprites, _settings.Title, new Vector2(view.Width / 2f, view.Height / 2f), TitleSize,
+        _titleFont.DrawMiddle(_sprites, _titleText, new Vector2(view.Width / 2f, view.Height / 2f), TitleSize,
             _settings.TitleColor, view.Width * _settings.MaxTitleWidthFraction);
 
         if (ButtonShown)

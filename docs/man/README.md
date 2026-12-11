@@ -138,6 +138,6 @@ Design Mode is turned on separately; see [Design Mode and the map editor](#desig
 
 ## Where things are saved
 
-Player preferences, such as the phase-triangle toggle and whether the map editor's tutorial has been offered, are saved to `preferences.json` in the `TheVampireAndHisDog` folder of your application-data folder (the folder keeps the game's earlier name so that saved preferences still load). The game never writes to `AppData/` after unpacking it.
+Player preferences, such as the phase-triangle toggle and whether the map editor's tutorial has been offered, are saved to `preferences.json` in the `Dungine` folder of your application-data folder (`preferencesFolder` in `Game/Game.json`; a game's cart may name its own). Preferences saved by a build before 0.3.2 are in a folder with the game's earlier name; copy `preferences.json` from there to start with them. The game never writes to `AppData/` after unpacking it.
 
 For problems, see [Troubleshooting](../TROUBLESHOOTING.md).

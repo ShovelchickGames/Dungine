@@ -1,6 +1,5 @@
 {
   "backgroundColor": "#FFFFFF",
-  "title": "Dungine v0.3.2",
   "titleFont": "Game/Fonts/UiFont.json",
   "titleColor": "#000000",
   "titleHeightFraction": 0.14,

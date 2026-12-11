@@ -24,7 +24,7 @@ public class TitleMenuTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         TitleSettings title = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");
 
-        Assert.Equal("Dungine v0.3.2", title.Title);
+        Assert.Equal("Dungine v0.3.2", data.Load<GameSettings>("Game/Game.json").TitleText);
         Assert.Equal("Game/Fonts/UiFont.json", title.TitleFont);
         Assert.InRange(title.TitleHeightFraction, 0.05f, 0.3f);
         Assert.InRange(title.MaxTitleWidthFraction, 0.5f, 1f);
@@ -52,7 +52,7 @@ public class TitleMenuTests
     public void QuitAsksTheTitleScreensExitQuestion()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json");
+        FlowSettings flow = FlowSettings.Load(data);
         string question = Assert.IsType<string>(flow.Questions?[SceneId.Title]);
         Assert.Equal(DialogAction.ExitGame, data.Load<DialogSettings>("Game/Messages.json").Dialogs[question].OnConfirm);
     }

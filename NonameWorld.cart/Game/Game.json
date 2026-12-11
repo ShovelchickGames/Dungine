@@ -1,0 +1,11 @@
+{
+  "windowTitle": "Dungine 0.3.2",
+  "titleText": "Dungine v0.3.2",
+  "startWindowWidth": 1000,
+  "startWindowHeight": 700,
+  "windowWidth": 1280,
+  "windowHeight": 720,
+  "minWindowWidth": 1280,
+  "minWindowHeight": 720,
+  "preferencesFolder": "Dungine"
+}

@@ -21,7 +21,7 @@
 
 # Dungine
 
-Dungine is a game from Shovelchick Games, grown from *The Vampire and his Dog*, game 8 in its series, and built on the engine and content of *TheLight* 0.1.0.0. Its story is set in Vielloom, where the Everwoven are the main characters, and it spans many genres. It is a C# .NET 11 [MonoGame](https://monogame.net/) game.
+Dungine is a game from Shovelchick Games, game 8 in its series, built on the engine and content of *TheLight* 0.1.0.0. Its story is set in Vielloom, where the Everwoven are the main characters, and it spans many genres. It is a C# .NET 11 [MonoGame](https://monogame.net/) game.
 
 ## Status
 

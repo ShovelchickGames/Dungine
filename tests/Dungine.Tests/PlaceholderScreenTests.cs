@@ -61,7 +61,7 @@ public class PlaceholderScreenTests
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
 
-        Lexicon lexicon = DudeburgIntroScene.LoadLexicon(data, "Game/Intro/Pronunciations.json");
+        Lexicon lexicon = DudeburgIntroScene.LoadLexicon(data, "World/Dudeburg/Intro/Pronunciations.json");
 
         Assert.True(lexicon.TryFind("harvest", out PronouncedSound[] harvest));
         Assert.Contains(harvest, sound => sound.Phoneme == Phoneme.R);
@@ -89,7 +89,7 @@ public class PlaceholderScreenTests
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         TownSettings town = data.Load<TownSettings>("World/Dudeburg/Town.json");
-        FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json").Validate("Game/Intro/Flow.json");
+        FlowSettings flow = FlowSettings.Load(data);
 
         ButtonBox well = Assert.IsType<ButtonBox>(town.Well);
         Assert.True(well.Width > 0 && well.Height > 0 && well.X >= 0 && well.Y >= 0);

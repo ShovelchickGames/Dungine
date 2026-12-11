@@ -40,3 +40,4 @@ Numbering starts at 001 for each version. The next free number is 018.
 | 017 | 2026-12-11 | [Voices split by speaker](017-voices-split-by-speaker.md) | `Voices.json` becomes `Dudeburg-Voice.json`, `EverwovenVoice.json` and `MobVoice.json`, read and joined at load. |
 | 018 | 2026-12-11 | [AppData becomes Engine.pak](018-engine-pak-folder.md) | The genre data moves to a top-level `Engine.pak/`, and each game's own files to a `<GameName>.cart/`. |
 | 019 | 2026-12-11 | [Paths follow the new layout](019-paths-follow-the-new-layout.md) | The code, data and tests read the new paths; a build-time copy lays the cart over the engine; the Dungine splash scene is deleted. |
+| 020 | 2026-12-11 | [Game data moves to the cart](020-game-data-moves-to-the-cart.md) | Town sounds, game words, the Dudeburg intro settings, the flow after the intros and the game's title move to the cart; the preferences folder is `Dungine`. |

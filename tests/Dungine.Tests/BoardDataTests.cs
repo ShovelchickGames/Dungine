@@ -62,7 +62,7 @@ public class BoardDataTests
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         DialogSettings dialog = data.Load<DialogSettings>("Game/Messages.json");
-        FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json");
+        FlowSettings flow = FlowSettings.Load(data);
         Assert.All(flow.Questions!.Values, name => Assert.True(dialog.Dialogs.ContainsKey(name), name));
         Assert.Equal(SceneId.Intro, flow.Scenes[Array.IndexOf(flow.Scenes, SceneId.Title) + 1]);
         Assert.Equal(SceneId.Town, flow.Scenes[Array.IndexOf(flow.Scenes, SceneId.Intro) + 1]);

@@ -43,7 +43,7 @@ public class ReviewFixTests
         Assert.Contains("Game.json", Assert.Throws<InvalidDataException>(
             () => (game with { WindowHeight = 0 }).Validate("Game.json")).Message);
 
-        FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json");
+        FlowSettings flow = FlowSettings.Load(data);
         Assert.Contains("Game/Intro/Flow.json", Assert.Throws<InvalidDataException>(() =>
             (flow with { Scenes = [SceneId.Title, SceneId.Board], Questions = new() { [SceneId.Intro] = "exit" } }).Validate("Game/Intro/Flow.json")).Message);
 

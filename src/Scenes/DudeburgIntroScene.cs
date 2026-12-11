@@ -13,7 +13,7 @@ namespace Dungine.Scenes;
 /// <summary>Plays the two parts of the Dudeburg story in separate scrolling columns.</summary>
 internal sealed class DudeburgIntroScene : IScene
 {
-    private const string SettingsFile = "Game/Intro/Intro.json";
+    private const string SettingsFile = "World/Dudeburg/Intro/Intro.json";
     private static readonly string[] Headings = ["One", "Two"];
     private readonly GraphicsDevice _device;
     private readonly Func<IScene> _next;

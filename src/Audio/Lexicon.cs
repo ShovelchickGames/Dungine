@@ -118,8 +118,11 @@ internal sealed record PronunciationSettings(Dictionary<string, string> Words)
     /// <summary>The engine's words, which every game shares.</summary>
     public const string EngineFile = "Game/Audio/Voice/Pronunciation.json";
 
-    /// <summary>The words the Dudeburg intro needs, laid over the engine's, so a word in both takes the game's pronunciation.</summary>
-    public const string GameFile = "Audio/Voice/DudeburgIntro-Pronunciation.json";
+    /// <summary>The game's own words, such as its mobs' and characters' lines, laid over the engine's.</summary>
+    public const string GameFile = "Audio/Voice/Pronunciation.json";
+
+    /// <summary>The words the Dudeburg intro needs, laid over the others.</summary>
+    public const string IntroFile = "Audio/Voice/DudeburgIntro-Pronunciation.json";
 
     /// <summary>Builds the game's dictionary: the engine's words with the game's own laid over them, then any more files in order.</summary>
     /// <param name="data">The game data.</param>
@@ -128,7 +131,7 @@ internal sealed record PronunciationSettings(Dictionary<string, string> Words)
     /// <exception cref="InvalidDataException">A file is missing or a pronunciation cannot be read.</exception>
     public static Lexicon Load(GameData data, params string[] moreFiles)
     {
-        string[] files = [EngineFile, GameFile, .. moreFiles];
+        string[] files = [EngineFile, GameFile, IntroFile, .. moreFiles];
         var words = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (string file in files)
         {

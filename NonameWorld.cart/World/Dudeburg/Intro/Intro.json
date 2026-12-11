@@ -6,7 +6,7 @@
   "textColor": "#F0EADB",
   "headingColor": "#D9B986",
   "voice": "DudeburgNarrator",
-  "pronunciations": "Game/Intro/Pronunciations.json",
+  "pronunciations": "World/Dudeburg/Intro/Pronunciations.json",
   "paragraphPauseSeconds": 0.6,
   "eastWatercolor": "World/Dudeburg/Intro/Dudeburg-East-Watercolor.jpg",
   "wellWatercolor": "World/Dudeburg/Intro/Dudeburg-Well-Watercolor.jpg",

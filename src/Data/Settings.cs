@@ -12,6 +12,7 @@ namespace Dungine.Data;
 
 /// <summary>AppData/Game/Game.json</summary>
 /// <param name="WindowTitle">The window's title.</param>
+/// <param name="TitleText">The title shown on the title screen.</param>
 /// <param name="StartWindowWidth">The fixed window's width in pixels, for the intros and the title screen.</param>
 /// <param name="StartWindowHeight">The fixed window's height in pixels.</param>
 /// <param name="WindowWidth">The width in pixels the window takes when play begins.</param>
@@ -20,7 +21,7 @@ namespace Dungine.Data;
 /// <param name="MinWindowHeight">The least height the window can be resized to.</param>
 /// <param name="PreferencesFolder">The name of the folder, in the player's application-data folder, that holds their saved preferences.</param>
 internal sealed record GameSettings(
-    string WindowTitle, int StartWindowWidth, int StartWindowHeight,
+    string WindowTitle, string TitleText, int StartWindowWidth, int StartWindowHeight,
     int WindowWidth, int WindowHeight, int MinWindowWidth, int MinWindowHeight, string PreferencesFolder)
 {
     /// <summary>Checks that every window size is above zero, since the window's shape is worked out from them.</summary>
@@ -191,7 +192,6 @@ internal sealed record StudioLogoHotspot(int Image, string Action, int X, int Y,
 
 /// <summary>AppData/Game/TitleScreen/TitleScreen.json</summary>
 /// <param name="BackgroundColor">The screen's colour.</param>
-/// <param name="Title">The title, one line centred on the screen.</param>
 /// <param name="TitleFont">The font file of the title.</param>
 /// <param name="TitleColor">The title's colour.</param>
 /// <param name="TitleHeightFraction">The title's text size as a part of the window's height.</param>
@@ -200,7 +200,6 @@ internal sealed record StudioLogoHotspot(int Image, string Action, int X, int Y,
 /// <param name="AppearanceSound">Optional WAV file played when the title appears.</param>
 internal sealed record TitleSettings(
     Color BackgroundColor,
-    string Title,
     string TitleFont,
     Color TitleColor,
     float TitleHeightFraction,
@@ -1031,6 +1030,26 @@ internal enum SceneId
 /// </param>
 internal sealed record FlowSettings(SceneId[] Scenes, Dictionary<SceneId, string>? Questions = null)
 {
+    /// <summary>The intros every game shows, which the engine holds: the studio logo and "Powered by Dungine".</summary>
+    public const string EngineFile = "Game/Intro/Flow.json";
+
+    /// <summary>The rest of the flow, which the game's cart holds: the screens after the intros.</summary>
+    public const string GameFile = "Game/Flow.json";
+
+    /// <summary>Reads the engine's intros and the game's own flow, joins them in that order and checks the whole.</summary>
+    /// <param name="data">The game data.</param>
+    /// <returns>The joined flow.</returns>
+    /// <exception cref="InvalidDataException">A file is missing or the flow is wrong.</exception>
+    public static FlowSettings Load(GameData data)
+    {
+        FlowSettings intros = data.Load<FlowSettings>(EngineFile);
+        FlowSettings game = data.Load<FlowSettings>(GameFile);
+        Dictionary<SceneId, string> questions = new(intros.Questions ?? []);
+        foreach ((SceneId scene, string question) in game.Questions ?? [])
+            questions[scene] = question;
+        return (new FlowSettings([.. intros.Scenes, .. game.Scenes], questions.Count == 0 ? null : questions)).Validate($"{EngineFile} and {GameFile}");
+    }
+
     /// <summary>Checks that the flow ends at a screen that does not advance.</summary>
     /// <param name="file">The file named in the error.</param>
     /// <returns>These settings.</returns>

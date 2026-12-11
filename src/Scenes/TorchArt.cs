@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261211_code
+// 261211_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -8,8 +8,8 @@ namespace Dungine.Scenes;
 /// <summary>
 /// Paints the picture of a wall torch, pixel by pixel from numbers alone, so it needs no graphics device. The torch is
 /// upright in an iron plate bolted to the wall: a tapering wooden handle with grain, two iron bands, a head of
-/// pitch-soaked cloth with a glowing rim, a flame that is white-yellow at its heart and red at its edges, and a soft
-/// orange glow around it. Everything outside the torch and its glow is clear.
+/// pitch-soaked cloth with glowing ember crevices, a turbulent blackbody flame with rising sparks and faint soot wisps,
+/// and a soft orange glow around it. Everything outside the torch and its glow is clear.
 /// </summary>
 internal static class TorchArt
 {
@@ -43,10 +43,14 @@ internal static class TorchArt
                 {
                     Color art = fixture[row * width + column];
                     if (art.A > 0)
-                        Over(ref pixel, art.ToVector3() * (255f / art.A), art.A / 255f);
+                    {
+                        Vector3 lit = ApplyFixtureLighting(art.ToVector3() * (255f / art.A), p, rise);
+                        Over(ref pixel, lit, art.A / 255f);
+                    }
                 }
                 Embers(ref pixel, p, rise);
                 Flame(ref pixel, p, edge, rise, sway, phase);
+                Sparks(ref pixel, p, edge, rise, sway, phase);
                 pixels[row * width + column] = new Color(pixel.X, pixel.Y, pixel.Z, pixel.W);
             }
         }
@@ -98,6 +102,25 @@ internal static class TorchArt
         below = new Vector4(mixed, alpha);
     }
 
+    // Adds emissive light (firelight or sparks) over what is there, keeping straight alpha.
+    private static void AddLight(ref Vector4 below, Vector3 light, float cover)
+    {
+        cover = Math.Clamp(cover, 0, 1);
+        if (cover <= 0)
+            return;
+
+        if (below.W <= 0.001f)
+        {
+            below = new Vector4(Vector3.Min(light, Vector3.One), cover);
+            return;
+        }
+
+        float alpha = Math.Clamp(below.W + cover * (1f - below.W), 0, 1);
+        Vector3 baseCol = new(below.X, below.Y, below.Z);
+        Vector3 added = Vector3.Min(baseCol + light * cover, Vector3.One);
+        below = new Vector4(added, alpha);
+    }
+
     // The cover of a shape from its signed distance (negative inside), with an edge about a pixel wide.
     private static float Cover(float distance, float edge) => Math.Clamp(0.5f - distance / edge, 0, 1);
 
@@ -110,7 +133,7 @@ internal static class TorchArt
     private static float Ellipse(Vector2 p, Vector2 centre, Vector2 radius) =>
         (((p - centre) / radius).Length() - 1) * MathF.Min(radius.X, radius.Y);
 
-    // A steady scatter of numbers from 0 to 1 for a pair of whole numbers, for grain and pitting.
+    // A steady scatter of numbers from 0 to 1 for a pair of whole numbers, for grain, pitting, and noise.
     private static float Hash(int a, int b)
     {
         uint h = (uint)(a * 374761393 + b * 668265263);
@@ -118,12 +141,70 @@ internal static class TorchArt
         return ((h ^ (h >> 16)) & 0xFFFFu) / 65535f;
     }
 
+    // Smooth 2D value noise in [0, 1].
+    private static float Noise2D(float x, float y)
+    {
+        int ix = (int)MathF.Floor(x);
+        int iy = (int)MathF.Floor(y);
+        float fx = x - ix;
+        float fy = y - iy;
+        float ux = fx * fx * (3f - 2f * fx);
+        float uy = fy * fy * (3f - 2f * fy);
+
+        float a = Hash(ix, iy);
+        float b = Hash(ix + 1, iy);
+        float c = Hash(ix, iy + 1);
+        float d = Hash(ix + 1, iy + 1);
+        return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+    }
+
+    // Three-octave fractal Brownian motion in [0, 1].
+    private static float Fbm(float x, float y) =>
+        0.56f * Noise2D(x, y)
+        + 0.29f * Noise2D(x * 2.03f + 17.3f, y * 2.03f + 9.1f)
+        + 0.15f * Noise2D(x * 4.11f + 31.7f, y * 4.11f + 23.4f);
+
+    // Seamlessly looping upward-advected turbulence over phase in [0, 1).
+    private static float LoopingTurbulence(float x, float y, float phase, float scroll)
+    {
+        float p0 = phase - MathF.Floor(phase);
+        float p1 = p0 + 0.5f;
+        if (p1 >= 1f)
+            p1 -= 1f;
+
+        float n0 = Fbm(x, y + p0 * scroll);
+        float n1 = Fbm(x + 11.7f, y + p1 * scroll + 5.3f);
+        float w = 1f - MathF.Abs(2f * p0 - 1f);
+        return n0 * w + n1 * (1f - w);
+    }
+
+    // Adds pulsing ember glow in charred crevices and warm firelight bounce onto the fixture texture.
+    private static Vector3 ApplyFixtureLighting(Vector3 albedo, Vector2 p, float rise)
+    {
+        // Warm directional bounce from the flame above onto the top of the handle, bands, and bracket.
+        float dist = (p - new Vector2(0.5f, 0.34f)).Length();
+        float bounce = MathF.Exp(-dist * 4.2f) * (0.28f + 0.22f * rise);
+        Vector3 lit = albedo * (Vector3.One + new Vector3(1.1f, 0.52f, 0.14f) * bounce);
+
+        // Incandescent ember glow inside the dark charred crevices near the top of the pitch-soaked head.
+        if (p.Y is > 0.31f and < 0.43f)
+        {
+            float rim = 1f - Math.Clamp((p.Y - 0.31f) / 0.10f, 0f, 1f);
+            float lum = 0.299f * albedo.X + 0.587f * albedo.Y + 0.114f * albedo.Z;
+            float crevice = Math.Clamp((0.36f - lum) / 0.36f, 0f, 1f);
+            float ember = rim * rim * (0.35f + 0.65f * crevice) * (0.45f + 0.55f * rise);
+            lit += new Vector3(1.0f, 0.34f, 0.04f) * ember;
+        }
+
+        return Vector3.Clamp(lit, Vector3.Zero, Vector3.One);
+    }
+
     // The soft light the flame throws on the wall around it.
     private static void Glow(ref Vector4 pixel, Vector2 p, float rise)
     {
-        float distance = (p - new Vector2(0.5f, 0.2f)).Length() / 0.5f;
+        float distance = (p - new Vector2(0.5f, 0.21f)).Length() / 0.5f;
         if (distance < 1)
-            Over(ref pixel, new Vector3(1f, 0.62f, 0.2f), (0.26f + 0.16f * rise) * MathF.Pow(1 - distance, 2));
+            Over(ref pixel, new Vector3(1f, 0.56f, 0.16f), (0.28f + 0.18f * rise) * MathF.Pow(1 - distance, 2.1f));
     }
 
     // The iron plate on the wall at the foot, with two rivets.
@@ -196,87 +277,102 @@ internal static class TorchArt
     {
         float distance = ((p - new Vector2(0.5f, 0.355f)) / new Vector2(0.115f, 0.04f)).Length();
         if (distance < 1 && p.Y > 0.33f && pixel.W > 0.5f)
-            Over(ref pixel, new Vector3(1f, 0.5f, 0.1f), (0.35f + 0.25f * rise) * (1 - distance));
+            Over(ref pixel, new Vector3(1f, 0.48f, 0.08f), (0.35f + 0.25f * rise) * (1 - distance));
     }
 
-    // The flame is a stack of teardrop layers, wide and orange outside, narrow and pale inside, that sway and swirl a little
-    // out of step with each other, with thin tongues of fire licking up the sides.
+    // A turbulent, blackbody-shaded flame with organic licking tongues and faint soot wisps above the tip.
     private static void Flame(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
         const float baseY = 0.37f;
-        float tipY = 0.04f - (rise - 0.5f) * 0.08f;
+        float tipY = 0.045f - (rise - 0.5f) * 0.085f;
         float t = (baseY - p.Y) / (baseY - tipY);
-        if (t < -0.02f || t > 1.02f)
+        if (t < -0.02f || t > 1.18f)
             return;
 
-        float wave = phase * MathHelper.TwoPi;
-        float lowFade = Math.Clamp((t + 0.02f) / 0.12f, 0, 1);
-        for (int layer = 0; layer < FlameLayers.Length; layer++)
+        // Multi-scale advected turbulence: calm near the wick, vigorous curl toward the tip.
+        float turb = LoopingTurbulence(p.X * 14f, p.Y * 10f, phase, 4.0f);
+        float detail = LoopingTurbulence(p.X * 26f + 4.1f, p.Y * 20f, phase, 6.0f);
+        float swayShift = (sway - 0.5f) * 0.22f * MathF.Pow(Math.Clamp(t, 0, 1.15f), 1.7f);
+        float curl = (turb - 0.5f) * (0.04f + 0.13f * Math.Clamp(t, 0, 1.1f))
+            + (detail - 0.5f) * 0.045f * Math.Clamp(t, 0, 1f);
+        float centre = 0.5f + swayShift + curl;
+
+        // Natural buoyant plume envelope: swells just above the cloth head, then tapers into licking tongues.
+        float tc = Math.Clamp(t, 0, 1);
+        float widthScale = 1.08f - 0.20f * rise;
+        float half = 0.094f * widthScale * MathF.Pow(tc + 0.06f, 0.26f) * MathF.Pow(1.03f - tc, 0.72f);
+        float dx = MathF.Abs(p.X - centre) / MathF.Max(half, 0.002f);
+
+        // Temperature field: hot laminar core at the base, breaking into turbulent flamelets higher up.
+        float coreShape = MathF.Max(0f, 1f - dx * dx);
+        float heightCool = MathF.Pow(1f - Math.Clamp(t, 0, 1f), 0.75f);
+        float breakup = (turb * 0.65f + detail * 0.35f - 0.45f) * (0.35f + 0.95f * tc);
+        float temp = coreShape * (0.58f + 0.52f * heightCool) + breakup * (1f - 0.45f * dx);
+
+        // Keep the lower base softly blended onto the charred head.
+        float baseFade = Math.Clamp((t + 0.02f) / 0.10f, 0f, 1f);
+        temp *= baseFade;
+
+        if (t <= 1.03f && temp > 0.14f)
         {
-            (float length, float width, float soft, float alpha) = FlameLayers[layer];
-            float u = t / (length * (0.94f + 0.06f * rise));
-            if (u > 1)
-                continue;
-
-            float centre = FlameCentre(Math.Clamp(t, 0, 1), sway, wave, layer);
-            float half = width * (1.12f - 0.22f * rise) * Teardrop(u) * (1 + 0.1f * MathF.Sin(11 * u - 2 * wave + layer));
-            float cover = Cover(MathF.Abs(p.X - centre) - half, edge * soft);
-            if (cover <= 0)
-                continue;
-
-            // Streaks of hotter and cooler gas run up each layer, so it reads as flowing flame and not a flat shape.
-            float across = (p.X - centre) / MathF.Max(half, 0.001f);
-            float streak = 0.9f + 0.1f * MathF.Sin(7 * across + 9 * u - 4 * wave + layer * 1.7f);
-            Vector3 colour = LayerColour(layer, u) * streak;
-            float fade = 1 - 0.7f * u * u * u;
-            Over(ref pixel, Vector3.Min(colour, Vector3.One), cover * alpha * fade * lowFade);
+            float density = Math.Clamp((temp - 0.14f) / 0.36f, 0f, 1f);
+            // Smooth edge anti-aliasing.
+            density = Math.Clamp(density + (0.28f - dx) * edge * 10f, 0f, 1f);
+            Vector3 color = BlackbodyFire(Math.Clamp((temp - 0.14f) / 0.86f, 0f, 1f));
+            float alpha = Math.Clamp(density * (0.78f + 0.22f * heightCool), 0f, 1f);
+            if (temp > 0.52f)
+                alpha = 1f;
+            Over(ref pixel, color, alpha);
         }
 
-        for (int tongue = 0; tongue < FlameTongues.Length; tongue++)
+        // Faint dark soot/smoke wisps curling off the upper flame tips.
+        if (t is > 0.48f and < 1.18f && dx < 1.35f)
         {
-            (float start, float length, float side) = FlameTongues[tongue];
-            float along = (t - start) / length;
-            if (along is < 0 or > 1)
-                continue;
-
-            float lobe = MathF.Sin(MathHelper.Pi * along);
-            float shift = side * (0.05f + 0.06f * along) * (0.8f + 0.2f * rise) + 0.02f * MathF.Sin(6 * along - (tongue + 2) * wave);
-            float centre = FlameCentre(Math.Clamp(t, 0, 1), sway, wave, 0) + shift;
-            float cover = Cover(MathF.Abs(p.X - centre) - 0.016f * MathF.Pow(lobe, 0.8f), edge * 2.2f);
-            Over(ref pixel, Vector3.Lerp(new Vector3(1, 0.62f, 0.14f), new Vector3(1, 0.4f, 0.06f), along), cover * 0.7f * lobe);
+            float smokeEnv = MathF.Sin(MathHelper.Pi * Math.Clamp((t - 0.48f) / 0.70f, 0f, 1f))
+                * MathF.Max(0f, 1f - dx / 1.35f);
+            float wisp = Math.Clamp((detail - 0.42f) * 2.1f, 0f, 1f) * smokeEnv;
+            if (wisp > 0.01f && temp < 0.32f)
+                Over(ref pixel, new Vector3(0.10f, 0.07f, 0.06f), wisp * 0.16f);
         }
     }
 
-    // How far across the flame has leaned and swirled at a height from its foot (0) to its tip (1); higher layers lag behind.
-    private static float FlameCentre(float t, float sway, float wave, int layer)
+    // Blackbody fire ramp: deep crimson-red -> fire orange -> gold-yellow -> incandescent white-yellow core.
+    private static Vector3 BlackbodyFire(float heat)
     {
-        float lag = layer * 0.45f;
-        float swirl = 0.021f * MathF.Sin(9 * t - 3 * wave - lag) + 0.012f * MathF.Sin(17 * t - 5 * wave + 0.8f - lag);
-        return 0.5f + (sway - 0.5f) * 0.2f * t * t + swirl * MathF.Pow(t, 1.2f);
+        if (heat > 0.78f)
+            return Vector3.Lerp(new Vector3(1.0f, 0.84f, 0.34f), new Vector3(1.0f, 0.97f, 0.84f), (heat - 0.78f) / 0.22f);
+        if (heat > 0.48f)
+            return Vector3.Lerp(new Vector3(0.99f, 0.46f, 0.07f), new Vector3(1.0f, 0.84f, 0.34f), (heat - 0.48f) / 0.30f);
+        if (heat > 0.20f)
+            return Vector3.Lerp(new Vector3(0.84f, 0.17f, 0.02f), new Vector3(0.99f, 0.46f, 0.07f), (heat - 0.20f) / 0.28f);
+        return Vector3.Lerp(new Vector3(0.38f, 0.05f, 0.01f), new Vector3(0.84f, 0.17f, 0.02f), heat / 0.20f);
     }
 
-    // The outline of a flame layer from its foot (0) to its tip (1), as a fraction of its widest: a bulge low down
-    // that draws out into a long thin tip.
-    private static float Teardrop(float u) => 2.2f * MathF.Pow(u + 0.03f, 0.32f) * MathF.Pow(1 - u, 1.25f) * MathF.Min(1, 0.5f + 8 * u);
-
-    // The length (as a part of the flame's), half-width, edge softness and opacity of each layer, outermost first.
-    private static readonly (float Length, float Width, float Soft, float Alpha)[] FlameLayers =
-    [
-        (1f, 0.086f, 3.5f, 0.6f),
-        (0.84f, 0.071f, 2.6f, 0.8f),
-        (0.64f, 0.052f, 2f, 0.92f),
-        (0.4f, 0.031f, 1.6f, 0.97f),
-    ];
-
-    // Where each side tongue starts up the flame, how far it runs, and which side it is on.
-    private static readonly (float Start, float Length, float Side)[] FlameTongues =
-    [(0.2f, 0.5f, -1), (0.32f, 0.42f, 1), (0.1f, 0.34f, 1)];
-
-    // Deep orange outside, through orange and yellow, to a pale heart; each layer cools toward its tip.
-    private static Vector3 LayerColour(int layer, float u)
+    // Tiny glowing embers/sparks drifting upward from the torch head on looping paths.
+    private static void Sparks(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
-        Vector3[] near = [new(1f, 0.5f, 0.1f), new(1f, 0.64f, 0.14f), new(1f, 0.82f, 0.3f), new(1f, 0.97f, 0.78f)];
-        Vector3[] tip = [new(0.9f, 0.28f, 0.05f), new(1f, 0.45f, 0.08f), new(1f, 0.68f, 0.18f), new(1f, 0.9f, 0.5f)];
-        return Vector3.Lerp(near[layer], tip[layer], u);
+        if (p.Y > 0.36f || p.Y < 0.02f)
+            return;
+
+        const int count = 7;
+        for (int i = 0; i < count; i++)
+        {
+            float life = (phase + Hash(i, 19)) % 1f;
+            float sy = 0.35f - life * (0.25f + 0.08f * rise);
+            if (MathF.Abs(p.Y - sy) > 0.02f)
+                continue;
+
+            float side = (Hash(i, 43) - 0.5f) * 0.16f;
+            float drift = MathF.Sin(life * MathHelper.TwoPi * 1.5f + Hash(i, 71) * 6.28f) * 0.022f;
+            float sx = 0.5f + side + drift + (sway - 0.5f) * 0.16f * life * life;
+            float dist = (p - new Vector2(sx, sy)).Length();
+            float radius = 0.008f * (1f - 0.45f * life);
+            float cover = Cover(dist - radius, edge * 1.4f) * (1f - life * life);
+            if (cover > 0.01f)
+            {
+                Vector3 sparkCol = Vector3.Lerp(new Vector3(1.0f, 0.82f, 0.34f), new Vector3(1.0f, 0.36f, 0.05f), life);
+                AddLight(ref pixel, sparkCol, cover * 0.9f);
+            }
+        }
     }
 }
