@@ -17,9 +17,10 @@ Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 003.
+Numbering starts at 001 for each version. The next free number is 004.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
 | 001 | 2026-12-11 | [Opening 0.3.2](001-opening-0-3-2.md) | The version, title screen and title bar become 0.3.2. |
 | 002 | 2026-12-11 | [Retiring the arched door](002-retiring-the-arched-door.md) | The coded arched door is no longer drawn or offered; floors that name it show the oak door. |
+| 003 | 2026-12-11 | [A wispier torch flame](003-torch-flame.md) | The torch flame becomes tall, wispy and layered, with a glowing ember rim. |

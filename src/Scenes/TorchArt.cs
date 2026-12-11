@@ -45,6 +45,7 @@ internal static class TorchArt
                     if (art.A > 0)
                         Over(ref pixel, art.ToVector3() * (255f / art.A), art.A / 255f);
                 }
+                Embers(ref pixel, p, rise);
                 Flame(ref pixel, p, edge, rise, sway, phase);
                 pixels[row * width + column] = new Color(pixel.X, pixel.Y, pixel.Z, pixel.W);
             }
@@ -190,57 +191,92 @@ internal static class TorchArt
         Over(ref pixel, cloth, cover);
     }
 
-    // The flame leans and narrows into crowns of hot gas while cooler tongues peel off the sides.
-    private static void Flame(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
+    // The charred head glows where the flame feeds on it: a hot orange rim along its top.
+    private static void Embers(ref Vector4 pixel, Vector2 p, float rise)
     {
-        const float baseY = 0.34f;
-        float tipY = 0.05f - (rise - 0.5f) * 0.10f;
-        float t = (baseY - p.Y) / (baseY - tipY);
-        if (t < -0.05f || t > 1.02f)
-            return;
-
-        float tt = Math.Clamp(t, 0, 1);
-        float wave = phase * MathHelper.TwoPi;
-        float roll = MathF.Sin(15 * tt - 3 * wave);
-        float curl = MathF.Sin(26 * tt - 5 * wave + 0.8f);
-        float centre = 0.5f + (sway - 0.5f) * 0.18f * tt * tt
-            + tt * (roll * 0.023f + curl * 0.012f);
-        float half = (0.144f - 0.029f * rise) * MathF.Pow(1 - tt, 0.67f)
-            * (0.57f + 0.43f * MathF.Min(1, tt * 8)) * (1 + 0.16f * roll + 0.10f * curl);
-        if (tt is > 0.04f and < 0.89f)
-        {
-            float lobe = MathF.Sin(MathHelper.Pi * (tt - 0.04f) / 0.85f);
-            float tongueCenter = centre + 0.081f * lobe * MathF.Sin(wave * 2 + tt * 4);
-            float tongueDistance = MathF.Abs(p.X - tongueCenter) - 0.076f * lobe;
-            float fringe = Cover(tongueDistance, edge * 2.5f) * lobe * 0.64f;
-            Vector3 orangeTip = Vector3.Lerp(new Vector3(1, 0.59f, 0.12f), new Vector3(0.88f, 0.19f, 0.024f), tt);
-            Over(ref pixel, orangeTip, fringe);
-        }
-        float across = MathF.Abs(p.X - centre);
-        float distance = (across - half) * 0.8f;
-        if (t < 0)
-            distance = MathF.Max(distance, -t * (baseY - tipY));
-        float cover = Cover(distance, edge);
-        if (cover <= 0)
-            return;
-
-        float rollingHeat = 0.91f + 0.08f * roll + 0.08f * curl;
-        float heat = Math.Clamp((1 - across / MathF.Max(half, 0.001f)) * (1 - 0.43f * tt)
-            * (1.18f + 0.22f * rise) * rollingHeat, 0, 1);
-        Vector3 colour = Ramp(heat);
-        // Nearly clear at the very edge, so the flame is soft.
-        Over(ref pixel, colour, cover * (0.55f + 0.45f * MathF.Min(1, heat * 3)));
+        float distance = ((p - new Vector2(0.5f, 0.355f)) / new Vector2(0.115f, 0.04f)).Length();
+        if (distance < 1 && p.Y > 0.33f && pixel.W > 0.5f)
+            Over(ref pixel, new Vector3(1f, 0.5f, 0.1f), (0.35f + 0.25f * rise) * (1 - distance));
     }
 
-    // From the red-orange edge, through orange and yellow, to the white-yellow heart.
-    private static Vector3 Ramp(float heat)
+    // The flame is a stack of teardrop layers, wide and orange outside, narrow and pale inside, that sway and swirl a little
+    // out of step with each other, with thin tongues of fire licking up the sides.
+    private static void Flame(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
-        Vector3 red = new(0.82f, 0.18f, 0.04f), orange = new(1f, 0.47f, 0.07f), yellow = new(1f, 0.78f, 0.2f), white = new(1f, 0.96f, 0.72f);
-        return heat switch
+        const float baseY = 0.37f;
+        float tipY = 0.04f - (rise - 0.5f) * 0.08f;
+        float t = (baseY - p.Y) / (baseY - tipY);
+        if (t < -0.02f || t > 1.02f)
+            return;
+
+        float wave = phase * MathHelper.TwoPi;
+        float lowFade = Math.Clamp((t + 0.02f) / 0.12f, 0, 1);
+        for (int layer = 0; layer < FlameLayers.Length; layer++)
         {
-            < 0.25f => Vector3.Lerp(red, orange, heat / 0.25f),
-            < 0.55f => Vector3.Lerp(orange, yellow, (heat - 0.25f) / 0.3f),
-            _ => Vector3.Lerp(yellow, white, (heat - 0.55f) / 0.45f),
-        };
+            (float length, float width, float soft, float alpha) = FlameLayers[layer];
+            float u = t / (length * (0.94f + 0.06f * rise));
+            if (u > 1)
+                continue;
+
+            float centre = FlameCentre(Math.Clamp(t, 0, 1), sway, wave, layer);
+            float half = width * (1.12f - 0.22f * rise) * Teardrop(u) * (1 + 0.1f * MathF.Sin(11 * u - 2 * wave + layer));
+            float cover = Cover(MathF.Abs(p.X - centre) - half, edge * soft);
+            if (cover <= 0)
+                continue;
+
+            // Streaks of hotter and cooler gas run up each layer, so it reads as flowing flame and not a flat shape.
+            float across = (p.X - centre) / MathF.Max(half, 0.001f);
+            float streak = 0.9f + 0.1f * MathF.Sin(7 * across + 9 * u - 4 * wave + layer * 1.7f);
+            Vector3 colour = LayerColour(layer, u) * streak;
+            float fade = 1 - 0.7f * u * u * u;
+            Over(ref pixel, Vector3.Min(colour, Vector3.One), cover * alpha * fade * lowFade);
+        }
+
+        for (int tongue = 0; tongue < FlameTongues.Length; tongue++)
+        {
+            (float start, float length, float side) = FlameTongues[tongue];
+            float along = (t - start) / length;
+            if (along is < 0 or > 1)
+                continue;
+
+            float lobe = MathF.Sin(MathHelper.Pi * along);
+            float shift = side * (0.05f + 0.06f * along) * (0.8f + 0.2f * rise) + 0.02f * MathF.Sin(6 * along - (tongue + 2) * wave);
+            float centre = FlameCentre(Math.Clamp(t, 0, 1), sway, wave, 0) + shift;
+            float cover = Cover(MathF.Abs(p.X - centre) - 0.016f * MathF.Pow(lobe, 0.8f), edge * 2.2f);
+            Over(ref pixel, Vector3.Lerp(new Vector3(1, 0.62f, 0.14f), new Vector3(1, 0.4f, 0.06f), along), cover * 0.7f * lobe);
+        }
+    }
+
+    // How far across the flame has leaned and swirled at a height from its foot (0) to its tip (1); higher layers lag behind.
+    private static float FlameCentre(float t, float sway, float wave, int layer)
+    {
+        float lag = layer * 0.45f;
+        float swirl = 0.021f * MathF.Sin(9 * t - 3 * wave - lag) + 0.012f * MathF.Sin(17 * t - 5 * wave + 0.8f - lag);
+        return 0.5f + (sway - 0.5f) * 0.2f * t * t + swirl * MathF.Pow(t, 1.2f);
+    }
+
+    // The outline of a flame layer from its foot (0) to its tip (1), as a fraction of its widest: a bulge low down
+    // that draws out into a long thin tip.
+    private static float Teardrop(float u) => 2.2f * MathF.Pow(u + 0.03f, 0.32f) * MathF.Pow(1 - u, 1.25f) * MathF.Min(1, 0.5f + 8 * u);
+
+    // The length (as a part of the flame's), half-width, edge softness and opacity of each layer, outermost first.
+    private static readonly (float Length, float Width, float Soft, float Alpha)[] FlameLayers =
+    [
+        (1f, 0.086f, 3.5f, 0.6f),
+        (0.84f, 0.071f, 2.6f, 0.8f),
+        (0.64f, 0.052f, 2f, 0.92f),
+        (0.4f, 0.031f, 1.6f, 0.97f),
+    ];
+
+    // Where each side tongue starts up the flame, how far it runs, and which side it is on.
+    private static readonly (float Start, float Length, float Side)[] FlameTongues =
+    [(0.2f, 0.5f, -1), (0.32f, 0.42f, 1), (0.1f, 0.34f, 1)];
+
+    // Deep orange outside, through orange and yellow, to a pale heart; each layer cools toward its tip.
+    private static Vector3 LayerColour(int layer, float u)
+    {
+        Vector3[] near = [new(1f, 0.5f, 0.1f), new(1f, 0.64f, 0.14f), new(1f, 0.82f, 0.3f), new(1f, 0.97f, 0.78f)];
+        Vector3[] tip = [new(0.9f, 0.28f, 0.05f), new(1f, 0.45f, 0.08f), new(1f, 0.68f, 0.18f), new(1f, 0.9f, 0.5f)];
+        return Vector3.Lerp(near[layer], tip[layer], u);
     }
 }

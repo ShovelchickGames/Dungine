@@ -43,8 +43,8 @@
       "bcabdcbcadadbdcbacbbabcbcaabccbc",
       "dcaadcdcdddcdcdccdcccaabaabbbdbb",
       "daacdacbdabaaddacdddbcbcabcddaac",
-      "cdbccdaddbbbdcabbbbaaddadbbdbaca",
-      "dabbbdbcbdbadbbcdacbbccdadccdabb"
+      "cdbcddaddbbbdcabbbbaaddadbbdbaca",
+      "dabcbdbcbdbadbbcdacbbccdadccdabb"
     ],
     "ceiling": [
       "bccacdadaddadcbddabcdbadbaaccdac",
@@ -104,7 +104,7 @@
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "B                                                               C",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
-      "D                                                               B",
+      "D                                   o                           B",
       "+ + + + + + + + + + +d+ + + + + + + + + + + + + + + + + + + + + +",
       "B                                                               C",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
@@ -142,21 +142,17 @@
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "D                                                               A",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
-      "B                                                               A",
+      "B       s                                                       A",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
-      "C                                                               A",
+      "C       o                                                       A",
       "+D+A+D+A+A+C+D+A+B+C+B+A+D+D+D+C+B+B+D+B+B+A+D+C+A+B+B+A+D+D+A+D+"
     ]
   },
   "objects": [
+    { "id": "doorDetails", "x": 17, "y": 11, "side": "E", "ink": "#FFFFFF", "leftTorch": true, "rightTorch": true, "text": "" },
     { "id": "hiddenDoor", "x": 6, "y": 20, "side": "N" },
-    { "id": "warp", "x": 6, "y": 20, "to": { "x": 3, "y": 31 } },
     { "id": "hiddenDoor", "x": 7, "y": 20, "side": "W" },
     { "id": "doorDetails", "x": 0, "y": 26, "side": "N", "ink": "#FFFFFF", "leftTorch": true, "rightTorch": true, "text": "GO AWAY!" },
-    { "id": "torch", "x": 0, "y": 27, "side": "W" },
-    { "id": "torch", "x": 4, "y": 31, "side": "N" },
-    { "id": "torch", "x": 4, "y": 31, "side": "E" },
-    { "id": "torch", "x": 4, "y": 31, "side": "S" },
-    { "id": "torch", "x": 4, "y": 31, "side": "W" }
+    { "id": "torch", "x": 0, "y": 27, "side": "W" }
   ]
 }

@@ -33,9 +33,9 @@ public class TorchArtTests
     {
         Color[] pixels = TorchArt.Paint(Width, Height);
 
-        Color heart = At(pixels, 0.5f, 0.24f);
+        Color heart = At(pixels, 0.5f, 0.3f);
         Assert.Equal(255, heart.A);
-        Assert.True(heart.R > 230 && heart.G > 170 && heart.B > 40);
+        Assert.True(heart.R > 200 && heart.G > 170 && heart.B > 40);
 
         Color wood = At(pixels, 0.5f, 0.68f);
         Assert.Equal(255, wood.A);
@@ -73,7 +73,7 @@ public class TorchArtTests
             Color[] pixels = TorchArt.Paint(Width, Height, 0.5f, sway);
             float sum = 0;
             int count = 0;
-            for (int row = (int)(0.08f * Height); row < (int)(0.16f * Height); row++)
+            for (int row = (int)(0.14f * Height); row < (int)(0.24f * Height); row++)
             {
                 for (int column = 0; column < Width; column++)
                 {
