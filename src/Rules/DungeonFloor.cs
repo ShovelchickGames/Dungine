@@ -153,6 +153,22 @@ internal sealed class DungeonFloor
         ObjectsAt(face.X, face.Y).FirstOrDefault(item => item.Id == "doorDetails" && item.Side == face.Side) is { } item
             ? DoorDetails.From(item) : null;
 
+    /// <summary>Finds which way a door swings when the party walks through it.</summary>
+    /// <param name="face">The door as seen from the square the party leaves: that square and the side of it the door is on.</param>
+    /// <returns>
+    /// The swing the door face of the square the party leaves asks for; failing that, the one the door face on the far side
+    /// asks for; failing that, away from the party.
+    /// </returns>
+    internal DoorSwing SwingOf(DungeonEdgeMark face)
+    {
+        if (DetailsAt(face)?.Opens is { Length: > 0 } own)
+            return own == DoorDetails.Inward ? DoorSwing.Toward : DoorSwing.Away;
+
+        (int x, int y) = new DungeonPosition(face.X, face.Y, face.Side).Relative(1, 0);
+        var far = new DungeonEdgeMark(x, y, (Facing)(((int)face.Side + 2) % 4));
+        return DetailsAt(far)?.Opens is { Length: > 0 } other && other == DoorDetails.Outward ? DoorSwing.Toward : DoorSwing.Away;
+    }
+
     /// <summary>The floor's number, from 1.</summary>
     public int Number { get; }
 

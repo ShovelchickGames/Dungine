@@ -1273,6 +1273,10 @@ internal sealed class MapEditorScene : IScene
             editor.SetDoorDetails(face, details with { LeftTorch = !details.LeftTorch });
         else if (layout.RightTorch.Contains(_pointer))
             editor.SetDoorDetails(face, details with { RightTorch = !details.RightTorch });
+        else if (layout.Inward.Contains(_pointer))
+            editor.SetDoorDetails(face, details with { Opens = details.Opens == DoorDetails.Inward ? "" : DoorDetails.Inward });
+        else if (layout.Outward.Contains(_pointer))
+            editor.SetDoorDetails(face, details with { Opens = details.Opens == DoorDetails.Outward ? "" : DoorDetails.Outward });
         else if (layout.Writing.Contains(_pointer))
         {
             _focus = DoorWritingField;
@@ -2579,6 +2583,8 @@ internal sealed class MapEditorScene : IScene
             new Vector2(layout.LeftTorch.X, layout.LeftTorch.Y - 24), size, _settings.LeftColumnTextColor, layout.Area.Width);
         DrawTorchCheck(layout.LeftTorch, "Left torch", details.LeftTorch);
         DrawTorchCheck(layout.RightTorch, "Right torch", details.RightTorch);
+        DrawTorchCheck(layout.Inward, "Opens inward", details.Opens == DoorDetails.Inward);
+        DrawTorchCheck(layout.Outward, "Opens outward", details.Opens == DoorDetails.Outward);
         DrawField(layout.Writing, "Door writing", details.Text, DoorWritingField);
         DrawField(layout.Ink, "Writing color", details.Ink, DoorInkField);
 
@@ -2731,7 +2737,7 @@ internal sealed record DoorStyleOptions(DungeonDoorStyle Style, Rectangle Area, 
 
 /// <summary>The door styles and the controls for the active door face.</summary>
 internal sealed record DoorOptionsLayout(Rectangle Area, DoorStyleOptions[] Styles, Rectangle LeftTorch,
-    Rectangle RightTorch, Rectangle Writing, Rectangle Ink);
+    Rectangle RightTorch, Rectangle Inward, Rectangle Outward, Rectangle Writing, Rectangle Ink);
 
 /// <summary>The picture beside an option's tick boxes: a swatch of a tile or an edge.</summary>
 /// <param name="Key">Its name in <c>tooltips</c> in the editor's settings, where its tooltip is.</param>
@@ -3067,9 +3073,11 @@ internal static class MapEditorLayout
         int details = body.Y + styles.Length * (rowHeight + gap) + 28;
         var leftTorch = new Rectangle(body.X, details, body.Width, 22);
         var rightTorch = new Rectangle(body.X, leftTorch.Bottom + gap, body.Width, 22);
-        var writing = new Rectangle(body.X, rightTorch.Bottom + 26, body.Width, 25);
+        var inward = new Rectangle(body.X, rightTorch.Bottom + gap, body.Width, 22);
+        var outward = new Rectangle(body.X, inward.Bottom + gap, body.Width, 22);
+        var writing = new Rectangle(body.X, outward.Bottom + 26, body.Width, 25);
         var ink = new Rectangle(body.X, writing.Bottom + 26, body.Width, 25);
-        return new DoorOptionsLayout(new Rectangle(body.X, body.Y, body.Width, ink.Bottom - body.Y), rows, leftTorch, rightTorch, writing, ink);
+        return new DoorOptionsLayout(new Rectangle(body.X, body.Y, body.Width, ink.Bottom - body.Y), rows, leftTorch, rightTorch, inward, outward, writing, ink);
     }
 
     /// <summary>The compass blocks: the four kinds of door and the light source.</summary>

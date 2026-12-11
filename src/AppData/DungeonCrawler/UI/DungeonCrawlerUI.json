@@ -34,6 +34,8 @@
     "oakDoorTexture": "DungeonCrawler/Asset/OakDoor_C.png",
     "steelDoorTexture": "DungeonCrawler/Asset/SteelDoor_C.png",
     "editorCorner": 40,
+    "doorOpenSeconds": 0.5,
+    "doorOpenDegrees": 85,
     "sideShadeFraction": 0.26,
     "fogColor": "#0B0908",
     "signColor": "#A9743C",
@@ -61,6 +63,11 @@
   "map": {
     "x": 1056, "y": 24, "width": 200, "height": 200, "padding": 10,
     "floorColor": "#5A4B3D", "wallColor": "#33302A", "doorColor": "#C9772E", "oneWayColor": "#4FA3D9", "partyColor": "#C9A24B", "facingColor": "#F0EADB"
+  },
+  "movement": {
+    "mode": "step",
+    "stepSeconds": 0.25,
+    "turnSeconds": 0.22
   },
   "combat": {
     "mobsFolder": "Actor/Mob",

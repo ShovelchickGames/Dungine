@@ -277,11 +277,16 @@ internal sealed record PlaceholderSettings(
 /// <param name="ShowMap">Whether the top-down map of the level is drawn; it is kept for later and is off for now.</param>
 /// <param name="Map">The top-down map of the level.</param>
 /// <param name="Keys">The keys and gamepad buttons that move the party.</param>
+/// <param name="Movement">How the party's steps and turns are shown (<c>movement</c>); left out, they happen at once.</param>
 internal sealed record DungeonSettings(
     string Floor, BlankFloorSettings BlankFloor, string Question, int DesignWidth, int DesignHeight, string Font, Color BackgroundColor,
     Color PanelColor, Color PanelBorderColor, DungeonViewSettings View,
-    bool ShowMap, DungeonMapSettings Map, DungeonKeys Keys, string EntranceQuestion, DungeonCombatSettings Combat)
+    bool ShowMap, DungeonMapSettings Map, DungeonKeys Keys, string EntranceQuestion, DungeonCombatSettings Combat,
+    DungeonMovementSettings? Movement = null)
 {
+    /// <summary>How the party's moves are shown: the file's <c>movement</c>, or instant steps where it has none.</summary>
+    public DungeonMovementSettings MovementOrDefault => Movement ?? DungeonMovementSettings.Default;
+
     /// <summary>Checks the sizes and counts that the screen cannot work without.</summary>
     /// <param name="file">The file named in an error.</param>
     /// <returns>These settings.</returns>
@@ -303,6 +308,8 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: \"stoneTexture\" must name the wall image.");
         if (string.IsNullOrWhiteSpace(View.OakDoorTexture) || string.IsNullOrWhiteSpace(View.SteelDoorTexture))
             throw new InvalidDataException($"{file}: \"oakDoorTexture\" and \"steelDoorTexture\" must name the door images.");
+        if (!float.IsFinite(View.DoorOpenSeconds) || View.DoorOpenSeconds < 0 || !float.IsFinite(View.DoorOpenDegrees) || View.DoorOpenDegrees is < 0 or > 89)
+            throw new InvalidDataException($"{file}: \"doorOpenSeconds\" must be 0 or more and \"doorOpenDegrees\" from 0 to 89.");
         if (View.ExitSign is { } exitSign && (string.IsNullOrWhiteSpace(exitSign.Text)
             || !float.IsFinite(exitSign.LightRadius) || exitSign.LightRadius <= 0
             || !float.IsFinite(exitSign.SwingDegrees) || exitSign.SwingDegrees is < 0 or > 20
@@ -316,7 +323,36 @@ internal sealed record DungeonSettings(
             throw new InvalidDataException($"{file}: \"blankFloor\" needs a \"name\" and a \"width\" and \"height\" above 0.");
         if (Combat is null || string.IsNullOrWhiteSpace(Combat.MobsFolder) || string.IsNullOrWhiteSpace(Combat.LeaveButton))
             throw new InvalidDataException($"{file}: \"combat\" needs a \"mobsFolder\" and a \"leaveButton\".");
+        MovementOrDefault.Validate(file);
         return this;
+    }
+}
+
+/// <summary>How the party's steps and turns look in the dungeon view.</summary>
+internal enum DungeonMovementMode
+{
+    /// <summary>The view jumps to the new square or facing at once.</summary>
+    Step,
+    /// <summary>The view glides between squares and turns between facings; the party still moves one square or quarter turn at a time.</summary>
+    Smooth,
+}
+
+/// <summary>The dungeon's movement: "movement" in DungeonCrawlerUI.json.</summary>
+/// <param name="Mode">Whether moves happen at once (<c>step</c>) or are animated (<c>smooth</c>).</param>
+/// <param name="StepSeconds">How long a smooth step to the next square takes.</param>
+/// <param name="TurnSeconds">How long a smooth quarter turn takes.</param>
+internal sealed record DungeonMovementSettings(DungeonMovementMode Mode, float StepSeconds, float TurnSeconds)
+{
+    /// <summary>What a file with no <c>movement</c> gets: the instant steps the dungeon always had.</summary>
+    public static DungeonMovementSettings Default { get; } = new(DungeonMovementMode.Step, 0.25f, 0.22f);
+
+    /// <summary>Checks that the durations are sensible.</summary>
+    /// <param name="file">The file named in the error.</param>
+    /// <exception cref="InvalidDataException">A duration is not from 0.05 to 2 seconds.</exception>
+    public void Validate(string file)
+    {
+        if (!float.IsFinite(StepSeconds) || StepSeconds is < 0.05f or > 2 || !float.IsFinite(TurnSeconds) || TurnSeconds is < 0.05f or > 2)
+            throw new InvalidDataException($"{file}: \"movement\" needs \"stepSeconds\" and \"turnSeconds\" from 0.05 to 2.");
     }
 }
 
@@ -379,12 +415,15 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="ExitSign">The appearance and animation of the illuminated exit marker.</param>
 /// <param name="StoneVariants">Additional wall texture paths in B, C, D order.</param>
 /// <param name="DirtFloorTextures">The dirt floor texture paths in A, B, C, D order; the floor is a flat colour where none is named.</param>
+/// <param name="DoorOpenSeconds">How long a door takes to swing open before the party steps through; 0 opens it at once.</param>
+/// <param name="DoorOpenDegrees">How far a door swings open, from 0 to 89.</param>
 internal sealed record DungeonViewSettings(
     int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
     string OakDoorTexture = "DungeonCrawler/Asset/OakDoor_C.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor_C.png",
-    DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null, string[]? DirtFloorTextures = null)
+    DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null, string[]? DirtFloorTextures = null,
+    float DoorOpenSeconds = 0.5f, float DoorOpenDegrees = 85)
 {
     /// <summary>The view's area in a window: as tall as the window and against its right edge, or as wide as the window if it is too narrow.</summary>
     /// <param name="window">The window's size in pixels.</param>

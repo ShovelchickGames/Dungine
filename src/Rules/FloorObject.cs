@@ -49,9 +49,37 @@ internal sealed record FloorObject(string Id, int X, int Y, Facing? Side = null,
     private static readonly Dictionary<string, object> Empty = [];
 }
 
-/// <summary>Torches and writing on the face of a door as seen from one square.</summary>
-internal sealed record DoorDetails(bool LeftTorch = false, bool RightTorch = false, string Text = "", string Ink = "#FFFFFF")
+/// <summary>Which way a door swings when the party opens it.</summary>
+internal enum DoorSwing
 {
+    /// <summary>Away from the party, into the square it is walking to.</summary>
+    Away,
+    /// <summary>Toward the party, into the square it is walking from.</summary>
+    Toward,
+}
+
+/// <summary>Torches, writing and the swing of the face of a door as seen from one square.</summary>
+/// <param name="LeftTorch">A torch on the left of the door.</param>
+/// <param name="RightTorch">A torch on the right of the door.</param>
+/// <param name="Text">The writing on the door.</param>
+/// <param name="Ink">The colour of the writing, as <c>#RRGGBB</c>.</param>
+/// <param name="Opens">
+/// <see cref="Inward"/> if the door swings into the square it is seen from, <see cref="Outward"/> if it swings away from it, or
+/// empty to leave it to the party's way: away from the party.
+/// </param>
+internal sealed record DoorDetails(bool LeftTorch = false, bool RightTorch = false, string Text = "", string Ink = "#FFFFFF", string Opens = "")
+{
+    /// <summary>The door swings into the square it is seen from.</summary>
+    internal const string Inward = "inward";
+
+    /// <summary>The door swings away from the square it is seen from.</summary>
+    internal const string Outward = "outward";
+
+    /// <summary>Tells whether a value names a way of opening, or none.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> for <see cref="Inward"/>, <see cref="Outward"/> or empty.</returns>
+    internal static bool IsOpens(string value) => value is "" or Inward or Outward;
+
     internal static bool TryInk(string value, out uint rgb)
     {
         ReadOnlySpan<char> digits = value.AsSpan();
@@ -62,5 +90,6 @@ internal sealed record DoorDetails(bool LeftTorch = false, bool RightTorch = fal
     }
 
     internal static DoorDetails From(FloorObject item) =>
-        new(item.Get<bool>("leftTorch"), item.Get<bool>("rightTorch"), item.Get<string>("text") ?? "", item.Get<string>("ink") ?? "#FFFFFF");
+        new(item.Get<bool>("leftTorch"), item.Get<bool>("rightTorch"), item.Get<string>("text") ?? "", item.Get<string>("ink") ?? "#FFFFFF",
+            item.Get<string>("opens") ?? "");
 }

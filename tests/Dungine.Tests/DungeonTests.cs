@@ -396,6 +396,29 @@ public class DungeonTests
         Assert.DoesNotContain(back, face => face.Kind == DungeonFaceKind.Torch);
     }
 
+    /// <summary>Each torch has its own seed, and its flicker scales the light it throws and the faces that show it.</summary>
+    [Fact]
+    public void EachTorchFlickersOnItsOwn()
+    {
+        var view = new Rectangle(0, 0, 800, 500);
+        DungeonFloor corridor = new LegacyFloorFile(1, "Test", "In.", new DungeonStart(0, 5, Facing.North), 1, 6,
+            ["+#+", "# #", "+ +", "# #", "+ +", "# #", "+ +", "# #", "+ +", "# #", "+ +", "# #", "+#+"],
+            Notes: [new DungeonCellNotes(0, 0, Torches: "N")]).Validate("test.json");
+        float steady = corridor.LightAt(0.5f, 1.5f);
+
+        corridor.TorchFlicker = _ => 0.5f;
+        Assert.Equal(steady * 0.5f, corridor.LightAt(0.5f, 1.5f), 3);
+        corridor.TorchFlicker = seed => seed == DungeonFloor.TorchSeed(0, 0, Facing.North, 0) ? 0 : 1;
+        Assert.Equal(0, corridor.LightAt(0.5f, 1.5f));
+
+        Assert.NotEqual(DungeonFloor.TorchSeed(0, 0, Facing.North, 0), DungeonFloor.TorchSeed(0, 0, Facing.South, 0));
+        Assert.NotEqual(DungeonFloor.TorchSeed(0, 0, Facing.North, 1), DungeonFloor.TorchSeed(0, 0, Facing.North, 2));
+        Assert.NotEqual(DungeonFloor.TorchSeed(0, 0, Facing.North, 0), DungeonFloor.TorchSeed(1, 0, Facing.North, 0));
+        List<DungeonFace> faces = DungeonViewGeometry.Build(corridor, new DungeonPosition(0, 2, Facing.North), view, 6, 0.6f);
+        Assert.Equal(DungeonFloor.TorchSeed(0, 0, Facing.North, 0), faces.First(face => face.Kind == DungeonFaceKind.Torch).TorchSeed);
+        Assert.Equal(DungeonFloor.TorchSeed(0, 0, Facing.North, 0), faces.First(face => face.Kind == DungeonFaceKind.Glow).TorchSeed);
+    }
+
     /// <summary>Torchlight is full at the torch, fades with distance to nothing at its reach, and a view puts a glow behind each torch and light on the walls near it.</summary>
     [Fact]
     public void TorchesLightWhatIsNearThem()

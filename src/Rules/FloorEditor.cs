@@ -654,7 +654,7 @@ internal sealed class FloorEditor
     /// <summary>Changes the decorations on an existing door face.</summary>
     internal void SetDoorDetails(DungeonEdgeMark face, DoorDetails details)
     {
-        if (!IsDoor(face.X, face.Y, face.Side) || !DoorDetails.TryInk(details.Ink, out uint rgb))
+        if (!IsDoor(face.X, face.Y, face.Side) || !DoorDetails.TryInk(details.Ink, out uint rgb) || !DoorDetails.IsOpens(details.Opens))
             return;
 
         details = details with { Ink = $"#{rgb:X6}" };
@@ -826,7 +826,8 @@ internal sealed class FloorEditor
         }
 
         objects.AddRange(_doorDetails.Select(pair => FloorObject.Of("doorDetails", pair.Key.X, pair.Key.Y, pair.Key.Side,
-            ("leftTorch", pair.Value.LeftTorch), ("rightTorch", pair.Value.RightTorch), ("text", pair.Value.Text), ("ink", pair.Value.Ink))));
+            [("leftTorch", pair.Value.LeftTorch), ("rightTorch", pair.Value.RightTorch), ("text", pair.Value.Text), ("ink", pair.Value.Ink),
+                .. pair.Value.Opens.Length == 0 ? [] : (ReadOnlySpan<(string, object)>)[("opens", pair.Value.Opens)]])));
         objects.AddRange(_hidden.Select(mark => FloorObject.Of("hiddenDoor", mark.X, mark.Y, mark.Side)));
         FloorLegend legend = _legend.Copy();
         return _source with

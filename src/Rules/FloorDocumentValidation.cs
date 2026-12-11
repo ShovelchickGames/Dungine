@@ -209,6 +209,8 @@ internal sealed partial record FloorDocument
                     throw new InvalidDataException($"{file}: {where} needs a door on that side.");
                 if (item.Get<string>("ink") is { } ink && !DoorDetails.TryInk(ink, out _))
                     throw new InvalidDataException($"{file}: {where} needs a six-digit hex ink color.");
+                if (item.Get<string>("opens") is { } opens && !DoorDetails.IsOpens(opens))
+                    throw new InvalidDataException($"{file}: {where} must open \"inward\" or \"outward\".");
                 break;
             case "hiddenDoor":
                 if (!IsDoor(DungeonEdgeMark.Of(item.X, item.Y, item.Side!.Value), registry))

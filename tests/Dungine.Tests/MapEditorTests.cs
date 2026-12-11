@@ -204,7 +204,7 @@ public class MapEditorTests
             Assert.True(row.Boxes[(int)Facing.West].Bottom < row.Boxes[(int)Facing.South].Y);
         });
         Assert.Equal(8, door.Styles.SelectMany(row => row.Boxes).Distinct().Count());
-        Assert.All(new[] { door.LeftTorch, door.RightTorch, door.Writing, door.Ink },
+        Assert.All(new[] { door.LeftTorch, door.RightTorch, door.Inward, door.Outward, door.Writing, door.Ink },
             field => Assert.True(door.Area.Contains(field)));
     }
 

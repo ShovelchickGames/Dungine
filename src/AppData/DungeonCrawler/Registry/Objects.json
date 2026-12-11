@@ -2,7 +2,7 @@
   "objects": [
     { "id": "torch", "placement": "side", "unique": true },
     { "id": "sign", "placement": "side", "unique": true, "props": { "text": { "type": "string", "required": true } } },
-    { "id": "doorDetails", "placement": "side", "unique": true, "props": { "leftTorch": { "type": "bool" }, "rightTorch": { "type": "bool" }, "text": { "type": "string" }, "ink": { "type": "string" } } },
+    { "id": "doorDetails", "placement": "side", "unique": true, "props": { "leftTorch": { "type": "bool" }, "rightTorch": { "type": "bool" }, "text": { "type": "string" }, "ink": { "type": "string" }, "opens": { "type": "enum", "values": ["inward", "outward"] } } },
     { "id": "hiddenDoor", "placement": "side", "unique": true },
     { "id": "magicSeal", "placement": "cell", "unique": true },
     { "id": "message", "placement": "cell", "unique": true, "props": { "text": { "type": "string", "required": true } } },
