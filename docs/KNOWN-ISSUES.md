@@ -3,7 +3,7 @@
 
 # Dungine: Known issues
 
-Last updated 2026-12-11, when Dungine 0.3.1 closed.
+Last updated 2026-12-11, when Dungine 0.3.2 closed.
 
 ## Map editor
 
@@ -25,6 +25,16 @@ Most of 0.3.1 was checked by tests and by pictures rendered offscreen, not by pl
 - **Zombie hands and the skeleton** (chapters [023](making-of/0.3.1/023-zombies-emerge.md) to [033](making-of/0.3.1/033-skeleton-climbs-hand-over-hand.md)): the sequences were not reviewed in a running game.
 - **Dirt floors, rock ceilings and version 2 floors** in the first-person view, and the map editor opened from the converted `Floor01.json`.
 
+## 0.3.2: not checked on screen
+
+Most of 0.3.2 was checked by tests and by pictures drawn off screen, not by playing. Not confirmed in the running game:
+
+- **The torches**: the layered flames, the staggered flicker, the wall light and the warmer amber ([chapters 003](making-of/0.3.2/003-torch-flame.md), [008](making-of/0.3.2/008-torch-flicker.md) and [021](making-of/0.3.2/021-torch-light-and-rates-tuned.md)). Classic runs at 1 frame a second; whether that reads as fire is the owner's to judge.
+- **The doors**: the oak and steel versions, the swing and its inward and outward options, the doors that stay open, and the open double door in a side wall ([chapters 004](making-of/0.3.2/004-wider-doors.md) to [015](making-of/0.3.2/015-open-door-leaf-order.md)). Only the oak and steel doors have been drawn; the six versions of each have not been compared side by side in play.
+- **The overlays and the Options window**: the Map and Messages buttons, and the graphics slider and its three stops ([chapters 009](making-of/0.3.2/009-map-and-message-overlays.md), [012](making-of/0.3.2/012-options-window.md) and [014](making-of/0.3.2/014-graphics-style-slider.md)).
+- **Smooth movement and the turn**, in Classic + and Modern ([chapter 011](making-of/0.3.2/011-smooth-movement.md)).
+- **The intro's darker orange** ([chapter 016](making-of/0.3.2/016-darker-intro-orange.md)).
+
 ## Seen only in captured frames
 
 On 2026-12-07 the assistant looked at the signs, signposts, torches, the editor's colours and legend, the Design Mode corner and the CLOSE button, in frames captured from the running game on a scratch floor ([chapter 038](making-of/0.2.3/038-the-on-screen-pass.md)). The owner has not yet judged them by eye. Not tried at all: a real mouse wheel or trackpad on the floor list, and how the flicker looks in motion (only still frames were compared).
@@ -40,9 +50,10 @@ Left as they are by the owner for now: in the editor, long legend labels are dra
 - **Torchlight is approximate.** Each wall, floor and ceiling of a cell has one brightness, so the light changes in steps. A torch shows only on a side that is a wall.
 - **A published game outside the source tree keeps its floors to itself**, in the `AppData/` folder it unpacked, which a later version does not refresh.
 - **Floor files left in a build's `AppData/` are no longer read** when there is a source tree; the source's floors are.
-- **Messages no longer reach a log.** The message log was removed with the dungeon screen's other panels (chapter [018](making-of/0.3.1/018-simpler-dungeon-crawler-screen.md)), so a sign's words show only on the sign. The owner should say whether the log is wanted back.
+- **The Messages overlay is a short list.** It names the events of a visit (a floor entered, a wall or locked door in the way, a key taken, a sign, a stair, a fight won or lost), and the words of a sign show on the sign as well. It is not a full log.
 - **Coming back from the editor** makes a new dungeon screen on the same floor and square.
-- The dungeon is a basic interface: the map is hidden (`showMap` in `DungeonCrawlerUI.json`) and there is no saving of where the party is.
+- The dungeon is a basic interface: the map is hidden at start (`showMap` in `DungeonCrawlerUI.json`; its overlay is one button away) and there is no saving of where the party is.
+- **Doors do not close.** A door that has swung open stays open for the visit to its floor, and is shut again when the screen is made anew (a new game, or coming back from the map editor). Open doors are not saved.
 
 ## Carried over from TheLight
 

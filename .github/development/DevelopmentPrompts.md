@@ -24,12 +24,12 @@ We are coming the end of this development iteration.
   - `Dungine/CLAUDE.md`
   - `Dungine/.github/agents/*`
 - Update the following documentation/information:
-  `Dungine/README.md`
-  `Dungine/docs/making-of/%VERSION_NUMBER%/*`
-  `Dungine/docs/man/*`
-  `Dungine/docs/rn/rn$VERSION_NUMBER%.md`
-  `Dungine/docs/CHANGELOG.md`
-  `Dungine/docs/KNOWN-ISSUES.md`
+  - `Dungine/README.md`
+  - `Dungine/docs/making-of/%VERSION_NUMBER%/*`
+  - `Dungine/docs/man/*`
+  - `Dungine/docs/rn/rn$VERSION_NUMBER%.md`
+  - `Dungine/docs/CHANGELOG.md`
+  - `Dungine/docs/KNOWN-ISSUES.md`
 ```
 
 ## Code review

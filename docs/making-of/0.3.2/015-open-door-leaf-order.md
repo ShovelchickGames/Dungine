@@ -4,7 +4,7 @@
 # 015: Open door leaves in the right order
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done, awaiting a look on screen
 - **Area:** rendering
 
 ## The goal

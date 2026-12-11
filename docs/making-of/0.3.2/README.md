@@ -5,7 +5,7 @@
 
 A running, human-readable story of how the game gets built: what we decided, what we tried, what broke, and why things look the way they do. It is not a changelog (see [CHANGELOG](../../CHANGELOG.md) for releases) and not a raw commit log. Think of it as a developer diary you could hand to a curious player.
 
-Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-11 ([chapter 001](001-opening-0-3-2.md)).
+Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened and closed on 2026-12-11 ([chapter 001](001-opening-0-3-2.md)).
 
 ## How to write a chapter
 
@@ -17,7 +17,7 @@ Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 018.
+Numbering starts at 001 for each version. The next free number is 022.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -41,3 +41,4 @@ Numbering starts at 001 for each version. The next free number is 018.
 | 018 | 2026-12-11 | [AppData becomes Engine.pak](018-engine-pak-folder.md) | The genre data moves to a top-level `Engine.pak/`, and each game's own files to a `<GameName>.cart/`. |
 | 019 | 2026-12-11 | [Paths follow the new layout](019-paths-follow-the-new-layout.md) | The code, data and tests read the new paths; a build-time copy lays the cart over the engine; the Dungine splash scene is deleted. |
 | 020 | 2026-12-11 | [Game data moves to the cart](020-game-data-moves-to-the-cart.md) | Town sounds, game words, the Dudeburg intro settings, the flow after the intros and the game's title move to the cart; the preferences folder is `Dungine`. |
+| 021 | 2026-12-11 | [Torch light and the graphics rates, tuned](021-torch-light-and-rates-tuned.md) | The torch light is warmer and the flames more detailed; Classic runs at 1 frame a second and Classic + at 12. |

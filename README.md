@@ -25,11 +25,11 @@ Dungine is a game from Shovelchick Games, game 8 in its series, built on the eng
 
 ## Status
 
-Dungine 0.3.2 (version 0.3.2.0) opened on 2026-12-11, after 0.3.1 closed that day; 0.3.1 opened on 2026-12-08, and the iteration before it closed as 0.2.3.0 on 2026-12-07. The game does not have its own story or characters yet: it runs on *TheLight*'s engine and content, plus the first game style, a dungeon crawler, with the tools to make its floors.
+Dungine 0.3.2 (version 0.3.2.0) opened and closed on 2026-12-11; 0.3.1 opened on 2026-12-08, and the iteration before it closed as 0.2.3.0 on 2026-12-07. The game does not have its own story or characters yet: it runs on *TheLight*'s engine and content, plus the first game style, a dungeon crawler, with the tools to make its floors.
 
 What is new in this game:
 
-- **The dungeon crawler.** The town's well leads to a first-person, grid-based dungeon (floors can be up to 32×32) with textured stone walls, three door styles, one-way doors, locked doors and keys, teleporters, stairs, an entrance and exits with a swinging EXIT sign, wooden signs and flickering torches. Zombies and skeletons rise from the dirt before a fight, and stepping onto a combat square opens the card game, then returns you to the dungeon. Seven floors are in the repository.
+- **The dungeon crawler.** The town's well leads to a first-person, grid-based dungeon (floors can be up to 32×32) with textured stone walls, oak and steel doors, one-way doors, locked doors and keys, teleporters, stairs, an entrance and exits with a swinging EXIT sign, wooden signs and flickering torches. Zombies and skeletons rise from the dirt before a fight, and stepping onto a combat square opens the card game, then returns you to the dungeon. Two floors are in the repository.
 - **The Dungeon Crawler Map Editor**, in Design Mode (click the left torch on the Powered by Dungine startup screen): click the upper-left corner of the dungeon view to open it. It edits floors up to 32×32, floors 1 to 99, with a palette of floor, ceiling, wall and object tiles, six tools, undo and redo, an inspector for each square's objects, a tab for each floor, a 24-page tutorial and one SAVE for every changed floor.
 - **Title screen buttons:** NEW GAME, LOAD GAME, SETTINGS and QUIT. New Game plays a narrated story of Dudeburg and then opens the town; Load Game and Settings are placeholders. Quit, Esc and the window's Close button ask before leaving.
 - **Count Vorhees is the player,** purple and white, with a 40-card Purple and White deck.
@@ -51,7 +51,7 @@ dotnet test src/Dungine.slnx
 dotnet run --project src/Dungine.csproj
 ```
 
-On 2026-12-11 the build had no warnings and all 423 tests passed (on macOS arm64); see the [making-of](docs/making-of/README.md) for the story. `dotnet publish` makes a self-contained executable with `AppData.pak` beside it; choose the platform with `-r win-x64`, `-r osx-arm64` or `-r osx-x64`.
+On 2026-12-11 the build had no warnings and all 451 tests passed (on macOS arm64); see the [making-of](docs/making-of/README.md) for the story. `dotnet publish` makes a self-contained executable with `AppData.pak` beside it; choose the platform with `-r win-x64`, `-r osx-arm64` or `-r osx-x64`.
 
 ## Where things are
 

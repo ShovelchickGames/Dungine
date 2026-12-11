@@ -4,7 +4,7 @@
 # 005: Redrawn doors with matching frames
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done, awaiting a look on screen
 - **Area:** rendering, content
 
 ## The goal

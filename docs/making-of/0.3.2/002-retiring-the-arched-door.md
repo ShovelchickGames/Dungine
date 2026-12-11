@@ -4,7 +4,7 @@
 # 002: Retiring the arched door
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done
 - **Area:** rendering, map editor
 
 ## The goal

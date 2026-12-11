@@ -4,7 +4,7 @@
 # 001: Opening 0.3.2
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done
 - **Area:** project, docs
 
 ## The goal

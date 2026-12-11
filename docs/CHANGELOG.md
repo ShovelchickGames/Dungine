@@ -5,18 +5,38 @@
 
 Newest first. Each entry points to the making-of chapters that tell the story; the full list is in the [making-of index](making-of/README.md).
 
-## Version 0.3.2.0 (opened 2026-12-11)
+## Version 0.3.2.0 (opened and closed 2026-12-11)
 
-> The making-of for this version is in [docs/making-of/0.3.2](making-of/0.3.2/README.md); the release notes are in the [0.3.2 release notes](rn/rn0.3.2.md).
+> The making-of for this version is in [docs/making-of/0.3.2](making-of/0.3.2/README.md); the release notes are in the [0.3.2 release notes](rn/rn0.3.2.md). The build had no warnings and all 451 tests passed on 2026-12-11. Most of the new look and motion was checked in pictures, not in the running game; see [Known issues](KNOWN-ISSUES.md).
 
 ### Added
 
-- An Options button at the bottom of the dungeon's left column opens a window, half the size of the game window, with a graphics style slider (Classic, Classic + and Modern: how fast torches, moves and door swings animate, and whether moves are smooth) and a Close button; the choice is remembered ([chapters 012](making-of/0.3.2/012-options-window.md) and [014](making-of/0.3.2/014-graphics-style-slider.md)).
-- Smooth movement: the view glides between squares and swings between facings instead of jumping, chosen with the Options slider ([chapter 011](making-of/0.3.2/011-smooth-movement.md)).
+- Layered torch flames that sway out of step, with a glowing rim, and torches that flicker on their own timing; the wall light flickers with them ([chapters 003](making-of/0.3.2/003-torch-flame.md), [008](making-of/0.3.2/008-torch-flicker.md) and [021](making-of/0.3.2/021-torch-light-and-rates-tuned.md)).
+- Oak and steel doors in six versions each (single, mirrored, double, and each with a keyhole), with matching wooden and steel frames ([chapters 004](making-of/0.3.2/004-wider-doors.md) to [007](making-of/0.3.2/007-door-letters.md)).
+- Doors swing open before the party steps through, inward or outward as the map editor's "Opens inward" and "Opens outward" options say ([chapter 010](making-of/0.3.2/010-swinging-doors.md)). A door that has swung open stays open for the rest of the visit to the floor ([chapter 013](making-of/0.3.2/013-doors-stay-open.md)).
+- Map and Messages buttons in the dungeon's left column toggle transparent overlays in the view's upper corners ([chapter 009](making-of/0.3.2/009-map-and-message-overlays.md)).
+- An Options button at the bottom of the dungeon's left column opens a window with a graphics slider: Classic, Classic + and Modern. The choice is remembered ([chapters 012](making-of/0.3.2/012-options-window.md) and [014](making-of/0.3.2/014-graphics-style-slider.md)).
+- Smooth movement: steps and turns glide between squares and swing between facings in Classic + and Modern ([chapter 011](making-of/0.3.2/011-smooth-movement.md)).
+- `NonameWorld.cart/`, the game's own data folder, laid over `Engine.pak/` at build time ([chapters 018](making-of/0.3.2/018-engine-pak-folder.md) to [020](making-of/0.3.2/020-game-data-moves-to-the-cart.md)).
 
 ### Changed
 
+- The torchlight is warmer, amber-orange firelight, and the Classic stop runs at 1 frame a second (Classic + at 12; Modern at 60) ([chapter 021](making-of/0.3.2/021-torch-light-and-rates-tuned.md)).
+- The Shovelchick Games wording in the startup intro is a darker, burnt orange ([chapter 016](making-of/0.3.2/016-darker-intro-orange.md)).
+- The voices are in one file per speaker: `Dudeburg-Voice.json`, `CharacterVoice.json` and `MobVoice.json`, where `Voices.json` was ([chapter 017](making-of/0.3.2/017-voices-split-by-speaker.md)).
+- `src/AppData` is `Engine.pak/`, at the top of the repository. Pronunciations are layered from the engine's common words and the cart's own; the flow after the intros and the floor settings are in the cart ([chapters 018](making-of/0.3.2/018-engine-pak-folder.md) to [020](making-of/0.3.2/020-game-data-moves-to-the-cart.md)).
+- Preferences are kept in a folder named `Dungine`. Preferences saved by earlier builds are not read; copy `preferences.json` across ([chapter 020](making-of/0.3.2/020-game-data-moves-to-the-cart.md)).
 - The version is 0.3.2.0; the title screen reads "Dungine v0.3.2" and the title bar "Dungine 0.3.2" ([chapter 001](making-of/0.3.2/001-opening-0-3-2.md)).
+
+### Removed
+
+- The arched door is no longer drawn or offered; floors that name it show the oak door ([chapter 002](making-of/0.3.2/002-retiring-the-arched-door.md)).
+- The retired Dungine splash scene is deleted ([chapter 019](making-of/0.3.2/019-paths-follow-the-new-layout.md)).
+
+### Fixed
+
+- The two leaves of an open double door in a side wall are drawn far one first, so the near one is no longer covered by the far one ([chapter 015](making-of/0.3.2/015-open-door-leaf-order.md)).
+- A turn that changes the picture at its very last column no longer crashes the game ([chapter 011](making-of/0.3.2/011-smooth-movement.md)).
 
 ## Version 0.3.1.0 (opened 2026-12-08, closed 2026-12-11)
 

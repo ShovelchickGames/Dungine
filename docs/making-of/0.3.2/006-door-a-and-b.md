@@ -4,7 +4,7 @@
 # 006: Door pictures A and B
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done, awaiting a look on screen
 - **Area:** content, rendering
 
 ## The goal

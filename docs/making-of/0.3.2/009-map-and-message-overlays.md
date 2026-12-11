@@ -4,7 +4,7 @@
 # 009: Map and message overlays
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done, awaiting a look on screen
 - **Area:** gameplay, UI
 
 ## The goal

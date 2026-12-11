@@ -4,7 +4,7 @@
 # 003: A wispier torch flame
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done, awaiting a look on screen
 - **Area:** rendering
 
 ## The goal

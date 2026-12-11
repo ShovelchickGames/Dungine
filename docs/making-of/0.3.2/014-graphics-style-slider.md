@@ -4,7 +4,7 @@
 # 014: Graphics style slider
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done, awaiting a look on screen
 - **Area:** dungeon screen, AppData, preferences
 
 ## The goal

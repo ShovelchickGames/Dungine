@@ -11,11 +11,12 @@ For players and for anyone running the game from source. Dungine 0.3.2. It was s
 2. [The title screen](#the-title-screen)
 3. [The Dudeburg story and the town](#the-dudeburg-story-and-the-town)
 4. [The dungeon](#the-dungeon)
-5. [Design Mode and the map editor](#design-mode-and-the-map-editor)
-6. [The card game](#the-card-game)
-7. [Voices](#voices)
-8. [Debug mode](#debug-mode)
-9. [Where things are saved](#where-things-are-saved)
+5. [Overlays and options](#overlays-and-options)
+6. [Design Mode and the map editor](#design-mode-and-the-map-editor)
+7. [The card game](#the-card-game)
+8. [Voices](#voices)
+9. [Debug mode](#debug-mode)
+10. [Where things are saved](#where-things-are-saved)
 
 ## Starting the game
 
@@ -66,18 +67,30 @@ Esc or the window's Close button asks whether to leave town and return to the ti
 
 Click the well in the middle of the town to show the DUNGEON INTRO PLACEHOLDER screen, then [CONTINUE] to enter the dungeon, the Undercroft below the well. It is a first-person dungeon crawler on a grid: the party (Count Vorhees and Jeffery) moves one cell at a time and turns a quarter turn at a time.
 
-- **The view** fills the height of the window and sits on the right, with nothing else on the screen. It shows what is ahead, up to four cells deep, in stone walls that fade into the dark. Doors (arched, oak or steel) and one-way doors show on the walls.
+- **The view** fills the height of the window and sits on the right, with nothing else on the screen. It shows what is ahead, up to four cells deep, in stone walls that fade into the dark. Doors (oak or steel) and one-way doors show on the walls.
 - **Moving:** W, S, A and D to step, Q and E to turn. The arrow keys step forward and back and turn. A gamepad's D-pad and shoulder buttons do the same. There are no buttons to click.
-- **Floors and stairs:** seven floors, Floor01 to Floor07, come with the source. If there is no floor 1 when the party goes down, a blank 32×32 one, walled only round its edge, is made and saved. Step onto a down stair to go to the floor below, or onto an up stair to go up; the party arrives on the matching stair (or at the floor's start if the floor has none). The up stair of Floor 1 leads back to the town. A down stair with no floor below does nothing but say so.
+- **Floors and stairs:** two floors, Floor01 and Floor02, come with the source. If there is no floor 1 when the party goes down, a blank 32×32 one, walled only round its edge, is made and saved. Step onto a down stair to go to the floor below, or onto an up stair to go up; the party arrives on the matching stair (or at the floor's start if the floor has none). The up stair of Floor 1 leads back to the town. A down stair with no floor below does nothing but say so.
 - **Entrance and exits:** the party starts at the floor's entrance. Stepping onto an exit, under its hanging red EXIT sign, returns you to the town. Some entrances also ask, when you walk back onto them, whether to leave.
 - **Keys and teleporters:** step onto a silver key to pick it up; it opens its own door. Stepping onto a teleporter moves the party to its partner.
 - **Fights:** zombies or a skeleton rise from the dirt, and stepping onto a combat square opens [the card game](#the-card-game) against its mob. Win and the square stays quiet while you remain in the dungeon; lose and you are put back where you stepped from. There is no fleeing.
-- **Signs:** a message on a cell shows on a worn wooden sign on the cell's first wall (north, east, south, then west), or on a signpost if the cell has no wall. The dungeon no longer has a message log, so the words are read from the sign only.
+- **Signs:** a message on a cell shows on a worn wooden sign on the cell's first wall (north, east, south, then west), or on a signpost if the cell has no wall. The Messages button shows a short list of what has happened on the visit, beside the view (see [Overlays](#overlays-and-options)).
 - **Torches:** a cell may have a torch on the wall of any of its sides. The flame flickers, and its warm light brightens the walls, floor and ceiling within three cells.
-- **The map:** a top-down map of the level is kept but hidden in this build (`showMap` in `Genre/DungeonCrawler/UI/DungeonCrawlerUI.json`).
+- **The map:** a top-down map of the level is hidden when the screen opens (`showMap` in `Genre/DungeonCrawler/UI/DungeonCrawlerUI.json`). The Map button shows it as a transparent overlay in the view's upper corner, and the Messages button shows the list of events the same way.
 - **Leaving:** Esc or the window's Close button asks whether to leave the dungeon and return to the title screen.
 
 This is the first of the game's styles and only a basic interface. Pits, chutes, turn tables, seals, chests and special events can be placed on a floor in the editor, but the crawler does not act on them, and a hidden door works as an ordinary door.
+
+## Overlays and options
+
+- **Doors:** the doors are oak or steel, drawn as double doors with a matching wooden or steel frame. In Classic + and Modern a door swings open before the party steps through it, inward or outward as the map editor's "Opens inward" and "Opens outward" say, or away from the party if neither is ticked; in Classic it opens at once. A door that has swung open stays open for the rest of the visit to the floor. Open doors are not saved, so they are shut again after a new game or a return from the map editor.
+- **Torches** flicker on their own timing, and their flames are layered and sway out of step. The light is warm, amber-orange.
+- **Map and Messages** are the two buttons in the dungeon's left column. Each shows a transparent overlay in the view's upper corners: the Map button the level's top-down map, and the Messages button a short list of what has happened on the visit (a floor entered, a locked door, a key taken, a sign, a stair, a fight won or lost).
+- **Options** is the button at the bottom of the left column. It opens a window with a graphics slider of three stops, from left to right:
+  - **Classic** (the default): torches and the exit sign change once a second, and steps, turns and doors change at once.
+  - **Classic +**: torches, the exit sign, steps, turns and doors change 12 times a second, and steps, turns and doors are animated.
+  - **Modern**: the same, 60 times a second.
+  
+  The slider's choice is remembered, and Close shuts the window.
 
 ## Design Mode and the map editor
 
@@ -87,7 +100,7 @@ In the dungeon, click the upper-left corner of the view (a square of 40 design p
 
 The first time the editor opens, a question asks "Would you like a short tutorial?", with SHOW ME and NO THANKS. It is asked once. The **HELP** button at the bottom left opens the tutorial at any time: 24 pages, each with an animation and, for a page about one part of the screen, a light on that part.
 
-- **Floors:** the numbered tabs under the floor bar show every floor in `AppData/Genre/DungeonCrawler/Dudeburg/DungeonMap/`; click one to show it. A floor with unsaved edits is marked "*". When the floors do not all fit, the tabs show those round the shown floor, with "<" and ">" at the ends. The box with the floor's name is a drop-down for long lists. "+" asks whether to insert a blank floor above or below the shown one, and how many cells across and down (up to 32); "-" removes the shown floor and its file. Both ask first, and ask you to save or discard unsaved edits. Floors run from 1 to 99.
+- **Floors:** the numbered tabs under the floor bar show every floor in `NonameWorld.cart/Genre/DungeonCrawler/Dudeburg/DungeonMap/` (or its copy in `AppData/`, when the game runs without the source); click one to show it. A floor with unsaved edits is marked "*". When the floors do not all fit, the tabs show those round the shown floor, with "<" and ">" at the ends. The box with the floor's name is a drop-down for long lists. "+" asks whether to insert a blank floor above or below the shown one, and how many cells across and down (up to 32); "-" removes the shown floor and its file. Both ask first, and ask you to save or discard unsaved edits. Floors run from 1 to 99.
 - **Grid:** 32×32 cells, as tall as the window; a smaller floor is centred in it. Walls are black lines (2 pixels on the outside), doors are lines with arrows (one-way doors point the way they open; hidden doors are blue). The mouse wheel over the grid zooms, down to 8×8, and back out to the whole grid. While zoomed in, hold the right mouse button on the grid and drag to move it, a square at a time. The **mini-map** at the top left shows the whole floor; while the grid is zoomed in, a red outline on it marks the part you are looking at.
 - **Palette:** four tabs list the tiles to paint with. **FLOOR** and **CEILING** list the floor and ceiling textures. **WALLS** lists the open edge, the walls and the doors; a wall or door is painted on the side of a square nearest the pointer, which lights orange as you move. **OBJECTS** is the older list of options described below. Click a tile to pick it; picking it again puts it down.
 - **Tools:** **SELECT** (a click selects a square), **PAINT** (a click or drag puts the picked tile on each square crossed), **ERASE** (puts back the plain floor, ceiling or edge), **RECT** (drag out a block; on WALLS the walls or doors go round its outline, so a whole room takes one drag), **FILL** (paints the joined squares of one floor or ceiling tile; it does not work on WALLS) and **PICK** (takes the tile of a square or side as the one to paint with). The keys are S, P, E, R, F and I, while nothing is being typed. Esc goes back to SELECT.
@@ -110,17 +123,17 @@ The card game is *TheLight*'s: *Queen of the Darkness*'s, with Shards. You reach
 - **Shards.** In the Shard phase, drag a card from your hand onto your portrait to put it into the Shardwell. That raises your Shardwell and shards to spend by 1, and the shards can be spent the same turn. The Shardwell fills back up at the start of your turn. The Deck, Shard and Life counters are on your portrait; hover over one for what it shows.
 - **Colour circles.** Six circles sit between your Deck and Shards counters, one for each colour. A circle is dim until its colour is lit.
 - **Casting and combat.** Drag a card from the hand to a slot to cast it. Creatures cannot attack the turn they arrive. Interrupts can be cast at any time and resolve newest first; rituals are cast on your own turn. Right-click a card to enlarge it. The hand sorts by Name, Color, Cost, Type, Attack, Defense or Rarity with the button at the bottom of the screen.
-- **Keywords:** Formation, Quickstrike, Doublestrike, Aerial, Ward, Overrun, Revive, Alert, Guardian, Intercept, Swift and Lifedrain. Their reminder texts are in `AppData/Genre/CardBattle/Card/Keywords.json`.
+- **Keywords:** Formation, Quickstrike, Doublestrike, Aerial, Ward, Overrun, Revive, Alert, Guardian, Intercept, Swift and Lifedrain. Their reminder texts are in `Engine.pak/Genre/CardBattle/Card/Keywords.json`.
 - **Leaving.** In a dungeon fight, Esc asks whether to leave the dungeon for the title screen. When the game ends, its button returns you to the dungeon.
 
 ## Voices
 
-Characters speak without recorded speech. On the card board, click a portrait to hear the character say one of its lines, shown as a caption beside the portrait. Each voice in `AppData/Audio/Voice/` chooses an engine:
+Characters speak without recorded speech. On the card board, click a portrait to hear the character say one of its lines, shown as a caption beside the portrait. Each voice in `NonameWorld.cart/Audio/Voice/` chooses an engine:
 
 - **Babble:** one short blip per letter. It has a voice but no words.
-- **Formant:** robotic but understandable speech built from the spelling of the words, with stress, melody and rhythm. Words that sound wrong can be added, spelt out sound by sound, to `AppData/Game/Audio/Voice/Pronunciation.json`.
+- **Formant:** robotic but understandable speech built from the spelling of the words, with stress, melody and rhythm. Words that sound wrong can be added, spelt out sound by sound, to `Engine.pak/Game/Audio/Voice/Pronunciation.json` (shared by every game) or the cart's `NonameWorld.cart/Audio/Voice/Pronunciation.json`.
 
-The voices are the Dudeburg narrator, Zombie and LadyLight (formant) and Rat and Bat (babble). A separate arena-style announcer, set up in `AppData/Game/Audio/Voice/CheatCode.json`, calls out debug mode and design mode when each is switched on. Every setting is documented in the [AppData guide](../../Engine.pak/README.md). Voices were set by reading the numbers, not by ear, so expect to tune them.
+The voices are the Dudeburg narrator, Zombie and LadyLight (formant) and Rat and Bat (babble). A separate arena-style announcer, set up in `Engine.pak/Game/Audio/Voice/CheatCode.json`, calls out debug mode and design mode when each is switched on. Every setting is documented in the [AppData guide](../../Engine.pak/README.md). Voices were set by reading the numbers, not by ear, so expect to tune them.
 
 ## Debug mode
 
