@@ -77,7 +77,6 @@ internal sealed class MapEditorScene : IScene
     private const string DoorWritingField = "door-writing";
     private const string DoorInkField = "door-ink";
     private bool _replaceDoorInk;
-    private readonly Texture2D _archedDoor;
     private readonly Texture2D _oakDoor;
     private readonly Texture2D _steelDoor;
     private readonly FloorEdits _edits = new();
@@ -122,9 +121,6 @@ internal sealed class MapEditorScene : IScene
         DungeonViewSettings view = data.Load<DungeonSettings>(DungeonScene.SettingsFile).Validate(DungeonScene.SettingsFile).View;
         _oakDoor = DoorArt.FitToWall(device, data.LoadTexture(device, view.OakDoorTexture));
         _steelDoor = DoorArt.FitToWall(device, data.LoadTexture(device, view.SteelDoorTexture));
-        const int previewSize = 64;
-        _archedDoor = new Texture2D(device, previewSize, previewSize);
-        _archedDoor.SetData(DoorArt.Paint(previewSize, view.DoorColor, view.DoorIronColor, view.DoorFrameColor));
         _limits = DungeonLimits.Load(data);
         _gridCells = _limits.MaxFloorSize;
         _view = MapEditorView.Whole(_gridCells);
@@ -2546,7 +2542,7 @@ internal sealed class MapEditorScene : IScene
             {
                 DungeonDoorStyle.Oak => _oakDoor,
                 DungeonDoorStyle.Steel => _steelDoor,
-                _ => _archedDoor,
+                _ => _steelDoor,
             };
             Rectangle picture = area;
             picture.Inflate(-(_settings.IconBorderWidth + 3), -(_settings.IconBorderWidth + 3));
@@ -2686,7 +2682,6 @@ internal sealed class MapEditorScene : IScene
     /// <inheritdoc/>
     public void Dispose()
     {
-        _archedDoor.Dispose();
         _oakDoor.Dispose();
         _steelDoor.Dispose();
         _sprites.Dispose();
@@ -3058,7 +3053,7 @@ internal static class MapEditorLayout
         int step = boxSide + gap;
         int rowHeight = 3 * boxSide + 2 * gap;
         int icon = Math.Clamp(iconSide, boxSide, Math.Max(boxSide, Math.Min(rowHeight, body.Width - 3 * step)));
-        DungeonDoorStyle[] styles = Enum.GetValues<DungeonDoorStyle>();
+        DungeonDoorStyle[] styles = [.. Enum.GetValues<DungeonDoorStyle>().Where(style => style != DungeonDoorStyle.Arched)];
         var rows = new DoorStyleOptions[styles.Length];
         for (int index = 0; index < styles.Length; index++)
         {

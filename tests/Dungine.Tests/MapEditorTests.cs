@@ -193,7 +193,8 @@ public class MapEditorTests
 
         DoorOptionsLayout door = MapEditorLayout.DoorOptions(body, 22, 36, 4);
         Assert.True(body.Contains(door.Area));
-        Assert.Equal(3, door.Styles.Length);
+        Assert.Equal(2, door.Styles.Length);
+        Assert.DoesNotContain(door.Styles, row => row.Style == DungeonDoorStyle.Arched);
         Assert.All(door.Styles, row =>
         {
             Assert.Equal(4, row.Boxes.Length);
@@ -202,7 +203,7 @@ public class MapEditorTests
             Assert.True(row.Boxes[(int)Facing.North].Bottom < row.Boxes[(int)Facing.West].Y);
             Assert.True(row.Boxes[(int)Facing.West].Bottom < row.Boxes[(int)Facing.South].Y);
         });
-        Assert.Equal(12, door.Styles.SelectMany(row => row.Boxes).Distinct().Count());
+        Assert.Equal(8, door.Styles.SelectMany(row => row.Boxes).Distinct().Count());
         Assert.All(new[] { door.LeftTorch, door.RightTorch, door.Writing, door.Ink },
             field => Assert.True(door.Area.Contains(field)));
     }

@@ -70,7 +70,7 @@ internal sealed record EditorTool(string Option, bool IsCompass, string Sides = 
     /// <param name="y">The row.</param>
     /// <param name="doorStyle">The style picked for visible two-way doors.</param>
     /// <returns>What became of it.</returns>
-    public ToolResult Apply(FloorEditor floor, int x, int y, DungeonDoorStyle doorStyle = DungeonDoorStyle.Arched)
+    public ToolResult Apply(FloorEditor floor, int x, int y, DungeonDoorStyle doorStyle = DungeonDoorStyle.Oak)
     {
         if (IsCompass)
         {

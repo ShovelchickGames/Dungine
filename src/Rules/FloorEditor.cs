@@ -688,7 +688,7 @@ internal sealed class FloorEditor
     /// <see langword="false"/> if the option cannot be set there: a door beside solid rock, anything on rock, rock on the
     /// entrance, the entrance on an exit, an exit on the entrance, or a cell that is not on the floor. Nothing is changed then.
     /// </returns>
-    public bool Toggle(string option, int x, int y, DungeonDoorStyle doorStyle = DungeonDoorStyle.Arched)
+    public bool Toggle(string option, int x, int y, DungeonDoorStyle doorStyle = DungeonDoorStyle.Oak)
     {
         if (!InFloor(x, y))
             return false;

@@ -71,7 +71,6 @@ internal sealed class DungeonScene : IScene
 
     /// <summary>The width in pixels of the torch picture; it is twice as tall.</summary>
     private const int TorchPictureWidth = 96;
-    private const int DoorPictureSize = 512;
 
     /// <summary>The precomputed flame cycle runs at 60 frames per second.</summary>
     private const int FlickerRate = 60;
@@ -166,11 +165,12 @@ internal sealed class DungeonScene : IScene
         DungeonViewSettings view = _settings.View;
         Texture2D oak = data.LoadTexture(device, view.OakDoorTexture);
         Texture2D steel = data.LoadTexture(device, view.SteelDoorTexture);
+        Texture2D oakDoor = DoorArt.FitToWall(device, oak);
         _doors = new()
         {
-            [DungeonDoorStyle.Arched] = GameData.CreateMipped(device, DoorPictureSize, DoorPictureSize,
-                DoorArt.Paint(DoorPictureSize, view.DoorColor, view.DoorIronColor, view.DoorFrameColor)),
-            [DungeonDoorStyle.Oak] = DoorArt.FitToWall(device, oak),
+            [DungeonDoorStyle.Oak] = oakDoor,
+            // The coded arched door is retired for now; floors that still name it show the oak door.
+            [DungeonDoorStyle.Arched] = oakDoor,
             [DungeonDoorStyle.Steel] = DoorArt.FitToWall(device, steel),
         };
         _glow = new Texture2D(device, 64, 64);
