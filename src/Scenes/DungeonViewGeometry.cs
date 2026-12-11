@@ -72,11 +72,12 @@ internal enum DungeonFaceKind
 /// <param name="WallStyle">The texture index of the shared wall edge.</param>
 /// <param name="FloorStyle">For a floor, the index of its dirt texture, or -1 for a flat colour.</param>
 /// <param name="SurfaceDepths">For a floor or ceiling, the distances of its far and near edges.</param>
+/// <param name="TorchSeed">For a torch or its glow, which torch it is (<see cref="DungeonFloor.TorchSeed"/>), so each flickers on its own.</param>
 /// <param name="CeilingTexture">The asset name of a ceiling texture, when assigned.</param>
 internal readonly record struct DungeonFace(
     DungeonFaceKind Kind, Vector2[] Corners, float Fog, float StartU = 0, (int X, int Y)? Sign = null, float HeightCells = 1, float Light = 0,
     bool Dark = false, DungeonDoorStyle DoorStyle = DungeonDoorStyle.Arched,
-    ExitSignSurface? ExitSurface = null, int WallStyle = 0, int FloorStyle = -1, Vector2 SurfaceDepths = default, string? CeilingTexture = null, DungeonEdgeMark? DoorFace = null);
+    ExitSignSurface? ExitSurface = null, int WallStyle = 0, int FloorStyle = -1, Vector2 SurfaceDepths = default, string? CeilingTexture = null, DungeonEdgeMark? DoorFace = null, int TorchSeed = 0);
 
 /// <summary>
 /// Works out the first-person view of a dungeon floor: the walls, doors, floor and ceiling the party sees, as flat
@@ -255,7 +256,7 @@ internal static class DungeonViewGeometry
                     DoorDetails? details = floor.DetailsAt(face);
                     faces.Add(wall with { Kind = DungeonFaceKind.Door, DoorStyle = floor.DoorStyleAt(x, y, position.Facing), DoorFace = face });
                     if (details is not null)
-                        AddDoorTorches(details, DungeonFaceKind.Torch, (x, y), Fog(front), (u, v) => Project(right + u, v, front));
+                        AddDoorTorches(details, DungeonFaceKind.Torch, (x, y), position.Facing, Fog(front), (u, v) => Project(right + u, v, front));
                 }
                 AddExitReflection(x, y, right, front - 0.5f, Vector2.UnitY);
                 if (edge == DungeonEdge.Wall && floor.MessageWall(x, y) == position.Facing)
@@ -266,8 +267,9 @@ internal static class DungeonViewGeometry
                     // A torch beside a sign on the same wall, not in front of it.
                     float shift = floor.MessageWall(x, y) == position.Facing ? TorchBesideSign : 0;
                     faces.Add(Quad(DungeonFaceKind.Glow, Fog(front), Project(right - 0.5f, -0.5f, front), Project(right + 0.5f, -0.5f, front),
-                        Project(right + 0.5f, 0.5f, front), Project(right - 0.5f, 0.5f, front), 0, (x, y)));
-                    AddTorch(DungeonFaceKind.Torch, (x, y), Fog(front), (u, v) => Project(right + shift + u, v, front));
+                        Project(right + 0.5f, 0.5f, front), Project(right - 0.5f, 0.5f, front), 0, (x, y),
+                        torchSeed: DungeonFloor.TorchSeed(x, y, position.Facing, 0)));
+                    AddTorch(DungeonFaceKind.Torch, (x, y), position.Facing, Fog(front), (u, v) => Project(right + shift + u, v, front));
                 }
             }
 
@@ -322,7 +324,7 @@ internal static class DungeonViewGeometry
                     if (floor.DetailsAt(face) is { } details)
                     {
                         float mirror = boundary >= 1 ? -1 : 1;
-                        AddDoorTorches(details, DungeonFaceKind.TorchSide, (x, y), wall.Fog,
+                        AddDoorTorches(details, DungeonFaceKind.TorchSide, (x, y), wallSide, wall.Fog,
                             (u, v) => Project(across + mirror * SideTorchOut, v, front + 0.5f + mirror * u),
                             mirror < 0, u => front + 0.5f + mirror * u > ClipDistance);
                     }
@@ -347,35 +349,37 @@ internal static class DungeonViewGeometry
                 if (edge == DungeonEdge.Wall && torch && torchDepth - TorchHalfWidth * SideTorchCosine > ClipDistance)
                 {
                     faces.Add(Quad(DungeonFaceKind.GlowSide, Fog(middle), Project(across, -0.5f, sideNear), Project(across, -0.5f, back),
-                        Project(across, 0.5f, back), Project(across, 0.5f, sideNear), sideNear - front, (x, y)));
-                    AddTorch(DungeonFaceKind.TorchSide, (x, y), Fog(middle),
+                        Project(across, 0.5f, back), Project(across, 0.5f, sideNear), sideNear - front, (x, y),
+                        torchSeed: DungeonFloor.TorchSeed(x, y, wallSide, 0)));
+                    AddTorch(DungeonFaceKind.TorchSide, (x, y), wallSide, Fog(middle),
                         (u, v) => Project(across - towardParty * SideTorchOut + u * SideTorchSine, v, torchDepth - towardParty * u * SideTorchCosine));
                 }
             }
 
-            void AddDoorTorches(DoorDetails details, DungeonFaceKind kind, (int X, int Y) cell, float fog,
+            void AddDoorTorches(DoorDetails details, DungeonFaceKind kind, (int X, int Y) cell, Facing doorSide, float fog,
                 Func<float, float, Vector2> at, bool reverse = false, Func<float, bool>? visibleAt = null)
             {
                 const float offset = DungeonFloor.DoorTorchSpread, half = 0.051f;
                 if (details.LeftTorch)
-                    Add(-offset);
+                    Add(-offset, 1);
                 if (details.RightTorch)
-                    Add(offset);
+                    Add(offset, 2);
 
-                void Add(float center)
+                void Add(float center, int slot)
                 {
                     float first = center + (reverse ? half : -half), last = center + (reverse ? -half : half);
                     if (visibleAt is not null && (!visibleAt(first) || !visibleAt(last)))
                         return;
                     faces.Add(Quad(kind, fog, at(first, -0.31f), at(last, -0.31f),
-                        at(last, 0.045f), at(first, 0.045f), sign: cell, heightCells: 0.355f));
+                        at(last, 0.045f), at(first, 0.045f), sign: cell, heightCells: 0.355f, torchSeed: DungeonFloor.TorchSeed(cell.X, cell.Y, doorSide, slot)));
                 }
             }
 
             // A torch, drawn in a plane like a board: u along the wall as it is read and v up and down it, from the wall's middle.
-            void AddTorch(DungeonFaceKind kind, (int X, int Y) cell, float fog, Func<float, float, Vector2> at) =>
+            void AddTorch(DungeonFaceKind kind, (int X, int Y) cell, Facing side, float fog, Func<float, float, Vector2> at) =>
                 faces.Add(Quad(kind, fog, at(-TorchHalfWidth, TorchTop), at(TorchHalfWidth, TorchTop),
-                    at(TorchHalfWidth, TorchBottom), at(-TorchHalfWidth, TorchBottom), 0, cell, TorchBottom - TorchTop));
+                    at(TorchHalfWidth, TorchBottom), at(-TorchHalfWidth, TorchBottom), 0, cell, TorchBottom - TorchTop,
+                    torchSeed: DungeonFloor.TorchSeed(cell.X, cell.Y, side, 0)));
 
             // A message's board, drawn in a plane: u runs along it (left to right as it is read) and v up and down it,
             // both from the board's middle; its size comes from its text, and from whether a torch shares its wall. mirror is -1
@@ -441,8 +445,8 @@ internal static class DungeonViewGeometry
     private static Facing Turned(Facing facing, int quarters) => (Facing)(((int)facing + quarters) % 4);
 
     private static DungeonFace Quad(DungeonFaceKind kind, float fog, Vector2 a, Vector2 b, Vector2 c, Vector2 d, float startU = 0,
-        (int X, int Y)? sign = null, float heightCells = 1, float light = 0, bool dark = false) =>
-        new(kind, [a, b, c, d], fog, startU, sign, heightCells, light, dark);
+        (int X, int Y)? sign = null, float heightCells = 1, float light = 0, bool dark = false, int torchSeed = 0) =>
+        new(kind, [a, b, c, d], fog, startU, sign, heightCells, light, dark, TorchSeed: torchSeed);
 
     // The light on the wall of a side of a cell, at the middle of that wall.
     private static float WallLight(DungeonFloor floor, int x, int y, Facing side)

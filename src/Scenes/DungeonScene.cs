@@ -58,7 +58,6 @@ internal sealed class DungeonScene : IScene
     private bool _animated;
     private bool _exitAnimated;
     private int _drawnExitTick;
-    private float _flicker = 1;
     private readonly Dictionary<(int X, int Y), RenderTarget2D> _signs = [];
     private KeyboardState _keyboardBefore;
     private GamePadState _gamePadBefore;
@@ -80,17 +79,28 @@ internal sealed class DungeonScene : IScene
     private static float Wander(double t) => (float)((Math.Sin(t * 2.1) + 0.7 * Math.Sin(t * 3.7 + 1.3)
         + 0.5 * Math.Sin(t * 6.3 + 2.9) + 0.3 * Math.Sin(t * 11.3 + 0.4) + 0.2 * Math.Sin(t * 19.1)) / 2.7);
 
-    // The picture of the flame of the torch in a cell at this moment; each torch has its own time.
-    private Texture2D FlameOf((int X, int Y) cell)
+    // The picture of the flame of a torch at this moment: each torch starts at its own point in the cycle and runs a little
+    // faster or slower than the others, so no two flames move together.
+    private Texture2D FlameOf(int seed)
     {
-        int offset = (cell.X * 37 + cell.Y * 59) % TorchFrameCount;
-        return _torchFrames[(_drawnTick + offset) % TorchFrameCount];
+        int offset = seed % TorchFrameCount;
+        float speed = 0.85f + 0.3f * ((seed >> 8) % 100) / 100f;
+        return _torchFrames[((int)(_drawnTick * speed) + offset) % TorchFrameCount];
+    }
+
+    // How bright one torch is at this moment, from its seed: a wandering flicker of its own, which lights the walls it
+    // reaches and its glow alike. It dips well below and rises above 1 so the wall light visibly gutters.
+    private float FlickerOf(int seed)
+    {
+        double time = _drawnTick / (double)FlickerRate + (seed % 9973) * 0.37;
+        double pace = 0.8 + 0.4 * ((seed >> 12) % 100) / 100.0;
+        return Math.Max(0.15f, 0.82f + 0.3f * (float)Wander(time * 1.7 * pace) + 0.12f * (float)Wander(time * 7.3 * pace + 5) + 0.06f * (float)Wander(time * 17.9 * pace));
     }
 
     // Lights a colour with the torches' light: warmer and brighter by how much light there is.
     private Color Lit(Color color, float light)
     {
-        Vector3 warm = Vector3.Lerp(Vector3.One, new Vector3(1.9f, 1.4f, 0.8f), Math.Min(1, light * _flicker));
+        Vector3 warm = Vector3.Lerp(Vector3.One, new Vector3(1.9f, 1.4f, 0.8f), Math.Min(1, light));
         Vector3 lit = Vector3.Clamp(color.ToVector3() * warm, Vector3.Zero, Vector3.One);
         return new Color(lit.X, lit.Y, lit.Z, color.A / 255f);
     }
@@ -126,6 +136,7 @@ internal sealed class DungeonScene : IScene
                 resume = null;
         }
 
+        _floor.TorchFlicker = FlickerOf;
         _floorNumber = _floor.Number;
         _position = new DungeonPosition(_floor.Start.X, _floor.Start.Y, _floor.Start.Facing);
         // Back from the editor, to the same square, unless the edits made it rock or took it off the floor.
@@ -477,6 +488,7 @@ internal sealed class DungeonScene : IScene
 
         _floor = _data.LoadDungeonFloor(file, _limits);
         PrepareSigns();
+        _floor.TorchFlicker = FlickerOf;
         _floorNumber = _floor.Number;
         _position = _floor.Arrive(down ? DungeonCell.UpStairs : DungeonCell.DownStairs);
         _drawnArea = Rectangle.Empty;
@@ -542,7 +554,6 @@ internal sealed class DungeonScene : IScene
         {
             _drawnTick = tick;
             _drawnExitTick = exitTick;
-            _flicker = 0.88f + 0.2f * Wander(tick / (double)FlickerRate * 1.7 + 3) + 0.06f * Wander(tick / (double)FlickerRate * 13.5);
             _viewTriangles = BuildViewTriangles(area, settings);
             _drawnArea = area;
             _drawnPosition = _position;
@@ -605,7 +616,7 @@ internal sealed class DungeonScene : IScene
                 DungeonFaceKind.Door or DungeonFaceKind.SideDoor => face.DoorFace is { } doorFace
                     && _letteredDoors.TryGetValue(doorFace, out RenderTarget2D? lettered) ? lettered : _doors[face.DoorStyle],
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
-                DungeonFaceKind.Torch or DungeonFaceKind.TorchSide when face.Sign is { } torch => FlameOf(torch),
+                DungeonFaceKind.Torch or DungeonFaceKind.TorchSide => FlameOf(face.TorchSeed),
                 DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => _glow,
                 DungeonFaceKind.ExitCylinder => _exitLettering,
                 DungeonFaceKind.ExitGlow or DungeonFaceKind.ExitWallGlow or DungeonFaceKind.ExitCeilingGlow => _exitHalo,
@@ -628,7 +639,7 @@ internal sealed class DungeonScene : IScene
 
             // The glow flickers with the light on the walls.
             if (face.Kind is DungeonFaceKind.Glow or DungeonFaceKind.GlowSide)
-                surface = Color.White * Math.Clamp(0.55f + 0.7f * _flicker, 0, 1.2f);
+                surface = Color.White * Math.Clamp(0.3f + 0.75f * FlickerOf(face.TorchSeed), 0, 1.2f);
             Vector4 depths;
             float endU = 1, topV = 0, bottomV = 1;
             if (wall && face.Kind is DungeonFaceKind.Floor or DungeonFaceKind.Ceiling)

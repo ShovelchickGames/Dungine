@@ -80,7 +80,7 @@ internal sealed class DungeonFloor
     private readonly Dictionary<(int X, int Y), string> _torches = [];
     private readonly Dictionary<(int X, int Y), string> _combats = [];
     private readonly Dictionary<DungeonEdgeMark, List<DungeonPoint>> _locks = [];
-    private readonly List<(float X, float Y)> _doorLights = [];
+    private readonly List<(float X, float Y, int Seed)> _doorLights = [];
 
     /// <summary>Reads a floor whose file has been checked: every id in it names a tile of the registry.</summary>
     /// <param name="file">The checked file.</param>
@@ -123,9 +123,9 @@ internal sealed class DungeonFloor
                     float lightX = item.X + 0.5f + offsetX * TorchOffset;
                     float lightY = item.Y + 0.5f + offsetY * TorchOffset;
                     if (details.LeftTorch)
-                        _doorLights.Add((lightX + offsetY * DoorTorchSpread, lightY - offsetX * DoorTorchSpread));
+                        _doorLights.Add((lightX + offsetY * DoorTorchSpread, lightY - offsetX * DoorTorchSpread, TorchSeed(item.X, item.Y, doorSide, 1)));
                     if (details.RightTorch)
-                        _doorLights.Add((lightX - offsetY * DoorTorchSpread, lightY + offsetX * DoorTorchSpread));
+                        _doorLights.Add((lightX - offsetY * DoorTorchSpread, lightY + offsetX * DoorTorchSpread, TorchSeed(item.X, item.Y, doorSide, 2)));
                     break;
                 case "warp" when item.Get<DungeonPoint?>("to") is { } to: warps.Add(new DungeonWarp(item.Cell, to)); break;
                 case "key" when item.Get<DungeonEdgeMark?>("opens") is { } door:
@@ -261,6 +261,25 @@ internal sealed class DungeonFloor
     public bool HasTorch(int x, int y, Facing side) =>
         _torches.TryGetValue((x, y), out string? sides) && sides.Contains("NESW"[(int)side]);
 
+    /// <summary>
+    /// How much each torch's light is scaled at this moment, from its <see cref="TorchSeed"/>; null for steady light. The
+    /// scene sets it so that every torch flickers on its own and the walls it lights flicker with it.
+    /// </summary>
+    public Func<int, float>? TorchFlicker { get; set; }
+
+    /// <summary>Tells one torch from another, to give each its own flicker.</summary>
+    /// <param name="x">The column of the torch's cell.</param>
+    /// <param name="y">The row of the torch's cell.</param>
+    /// <param name="side">The side of the cell whose wall the torch is on.</param>
+    /// <param name="slot">0 for a torch on a wall, 1 for the left torch of a door and 2 for its right torch.</param>
+    /// <returns>A number that is the same for the same torch and scattered between different ones.</returns>
+    public static int TorchSeed(int x, int y, Facing side, int slot)
+    {
+        uint h = (uint)(x * 73856093) ^ (uint)(y * 19349663) ^ (uint)(((int)side * 4 + slot) * 83492791);
+        h = (h ^ (h >> 15)) * 2246822519u;
+        return (int)((h ^ (h >> 13)) & 0x7FFFFFFF);
+    }
+
     /// <summary>How far, in cells, the light of a torch reaches.</summary>
     public const float LightReach = 3f;
 
@@ -288,19 +307,19 @@ internal sealed class DungeonFloor
             {
                 (float dx, float dy) = letter switch { 'N' => (0f, -1f), 'E' => (1f, 0f), 'S' => (0f, 1f), _ => (-1f, 0f) };
                 float torchX = cellX + 0.5f + dx * TorchOffset, torchY = cellY + 0.5f + dy * TorchOffset;
-                AddLight(torchX, torchY);
+                AddLight(torchX, torchY, TorchSeed(cellX, cellY, (Facing)"NESW".IndexOf(letter), 0));
             }
         }
 
-        foreach ((float torchX, float torchY) in _doorLights)
-            AddLight(torchX, torchY);
+        foreach ((float torchX, float torchY, int seed) in _doorLights)
+            AddLight(torchX, torchY, seed);
         return MathF.Min(1, light);
 
-        void AddLight(float torchX, float torchY)
+        void AddLight(float torchX, float torchY, int seed)
         {
             float distance = MathF.Sqrt(MathF.Pow(x - torchX, 2) + MathF.Pow(y - torchY, 2));
             if (distance < LightReach && LightReaches(torchX, torchY, x, y))
-                light += MathF.Pow(1 - distance / LightReach, 2);
+                light += MathF.Pow(1 - distance / LightReach, 2) * (TorchFlicker?.Invoke(seed) ?? 1);
         }
     }
 
