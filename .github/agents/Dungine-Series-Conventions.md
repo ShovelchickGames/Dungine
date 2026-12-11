@@ -36,7 +36,7 @@ To retire an iteration, when the owner asks:
 - Repo-wide files sit at the root: `global.json`, `nuget.config`, `.config/dotnet-tools.json` and `.gitignore`.
 - The game project and the `.slnx` solution sit directly in `src/` (no per-project subfolder), and `tests/` holds the test projects, and `tools/` holds scripts that generate assets and the programs publishing runs.
 - `docs/` holds what people read, including `making-of/`.
-- Screens are `IScene` classes in `src/Scenes/`. `src/Data/` loads `AppData`.
+- Screens are `IScene` classes in `src/Scenes/`. `src/Data/` loads `AppData`, which is the built copy of `Engine.pak/`.
 
 ### Startup
 
@@ -49,16 +49,16 @@ To retire an iteration, when the owner asks:
 
 ### AppData-first design
 
-The game is defined by [`src/AppData/`](../../src/AppData/README.md); the source code is the engine that makes it work.
+The game is defined by [`Engine.pak/`](../../Engine.pak/README.md); the source code is the engine that makes it work.
 
-- Game-specific resources, data and information go in `AppData/*`; engine-specific ones go in the source code.
-- Put configuration, rules, lists, tuning values, text, colours and images in `AppData/`, as JSON wherever the content is data. Keep source files for code and logic.
+- Game-specific resources, data and information go in `Engine.pak/*`; engine-specific ones go in the source code.
+- Put configuration, rules, lists, tuning values, text, colours and images in `Engine.pak/`, as JSON wherever the content is data. Keep source files for code and logic.
 - When adding a feature, define its data first and have the code read it. Do not hard-code values that change what the game is.
 - A missing or misspelled setting is an error that names the file.
 - Files that set up the game as a whole sit in `Game/` (`Game.json`, `Input.json`, `Flow.json`, `Pak.json`, `Fonts/`, `SGIntro/`, `StudioLogo/`, `TitleScreen/`). Other screens have their own folders with their settings and images (`Dungine/`, `GameBoard/`).
 - The Everwoven (the main characters of Vielloom: heroes, villains and other named characters) go in `Actor/Everwoven/<Name>/`. Monsters go in `Actor/Mob/<Type>/`.
-- List new files and folders in `src/AppData/README.md`.
-- Publishing makes a self-contained executable and `AppData.pak`, a zip of `AppData/`, beside it. `AppData/` keeps art at full size; `tools/PakImages` applies `AppData/Game/Pak.json` to the packed copy only: its `exclude` list leaves files out (images the game does not use yet, such as the front and side views) and its `resize` list shrinks images. `AppData/` is not embedded in the executable.
+- List new files and folders in `Engine.pak/README.md`.
+- Publishing makes a self-contained executable and `AppData.pak`, a zip of `Engine.pak/`, beside it. `Engine.pak/` keeps art at full size; `tools/PakImages` applies `Engine.pak/Game/Pak.json` to the packed copy only: its `exclude` list leaves files out (images the game does not use yet, such as the front and side views) and its `resize` list shrinks images. `AppData/` is not embedded in the executable.
 - The first time it runs, a published game unpacks `AppData.pak` to `AppData/` beside itself; it reads that folder and never writes to it again.
 
 ### Naming
@@ -78,7 +78,7 @@ The game is defined by [`src/AppData/`](../../src/AppData/README.md); the source
 - Data files are PascalCase, named after the screen or thing they describe (`Game.json`, `TitleScreen.json`, `TitleScreenArt.json`, `SirRoderick.json`). Match the case exactly in code, because macOS and Linux file systems can be case-sensitive.
 - The hero of *The Knight* is Sir Roderick. Always spell it "Sir Roderick".
 - Mordenhalden's former apprentice is spelled "Shagobeth".
-- The version lives in `src/Dungine.csproj`, `src/app.manifest`, `src/ProjectInfo.cs`, `windowTitle` in `src/AppData/Game/Game.json`, `title` in `src/AppData/Game/TitleScreen/TitleScreen.json` and the title it expects in `tests/Dungine.Tests/TitleMenuTests.cs`; change them all together.
+- The version lives in `src/Dungine.csproj`, `src/app.manifest`, `src/ProjectInfo.cs`, `windowTitle` in `Engine.pak/Game/Game.json`, `title` in `Engine.pak/Game/TitleScreen/TitleScreen.json` and the title it expects in `tests/Dungine.Tests/TitleMenuTests.cs`; change them all together.
 
 ### File header stamps
 
@@ -101,8 +101,8 @@ The game is defined by [`src/AppData/`](../../src/AppData/README.md); the source
 ### Game styles and the dungeon crawler
 
 - The game will have several styles of play. The first is a first-person, grid-based dungeon crawler: `DungeonScene` in `src/Scenes/`, reached from the dungeon intro (the town's well, then [CONTINUE]). The card board is the dungeon's combat: a combat square (a note's `combat`) opens `GameBoardScene` over `DungeonScene` with a `BoardEncounter`, and `src/Rules/DungeonCombat.cs` picks the opponent.
-- Its screen is set in `DungeonCrawler/UI/DungeonCrawlerUI.json` (layout in design pixels of 1280×720, colours, words, keys, party) and its floors in `DungeonCrawler/DungeonMap/Floor<NN>.json` (version 2: per-cell floor, ceiling and edge tiles named by registry ids, plus objects; format in `src/AppData/README.md`; `floor` in `DungeonCrawlerUI.json` names the one the crawler starts on). Movement is `DungeonPosition` in `src/Rules/Dungeon.cs` and the floor is `DungeonFloor` in `src/Rules/DungeonFloor.cs`, built from a `FloorDocument` (`src/Rules/FloorDocument*.cs`) and the `FloorRegistry` that reads `DungeonCrawler/Registry/*.json`; a floor with no `version` is the first format and `LegacyFloorFile` converts it when it is read, and saving always writes version 2. A new kind of tile or object is added to the registry first, not to the code; the perspective is `DungeonViewGeometry`, which needs only numbers, so both are tested without a graphics device.
-- In a build or publish inside the source tree, the map editor saves floors to `src/AppData/DungeonCrawler/DungeonMap/Floor<NN>.json`. If `Floor01.json` is missing when the dungeon starts, a blank 32×32 floor is created (`blankFloor` in `DungeonCrawlerUI.json`).
+- Its screen is set in `DungeonCrawler/UI/DungeonCrawlerUI.json` (layout in design pixels of 1280×720, colours, words, keys, party) and its floors in `DungeonCrawler/DungeonMap/Floor<NN>.json` (version 2: per-cell floor, ceiling and edge tiles named by registry ids, plus objects; format in `Engine.pak/README.md`; `floor` in `DungeonCrawlerUI.json` names the one the crawler starts on). Movement is `DungeonPosition` in `src/Rules/Dungeon.cs` and the floor is `DungeonFloor` in `src/Rules/DungeonFloor.cs`, built from a `FloorDocument` (`src/Rules/FloorDocument*.cs`) and the `FloorRegistry` that reads `DungeonCrawler/Registry/*.json`; a floor with no `version` is the first format and `LegacyFloorFile` converts it when it is read, and saving always writes version 2. A new kind of tile or object is added to the registry first, not to the code; the perspective is `DungeonViewGeometry`, which needs only numbers, so both are tested without a graphics device.
+- In a build or publish inside the source tree, the map editor saves floors to `Engine.pak/DungeonCrawler/DungeonMap/Floor<NN>.json`. If `Floor01.json` is missing when the dungeon starts, a blank 32×32 floor is created (`blankFloor` in `DungeonCrawlerUI.json`).
 - A floor is at most 32×32 (`maxFloorSize` in `DungeonCrawler/Dungeon.json`). There are no Elevator squares: they were removed.
 - The map editor's window is fixed at 1440×920 while it is open (`windowWidth` and `windowHeight` in `DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json`).
 - The genre's well-known games are references for how it plays only: its layout, art and names are this game's own.

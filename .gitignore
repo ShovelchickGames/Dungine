@@ -10,9 +10,9 @@ AGENTS.override.md
 [Pp]ublishProfiles/
 
 #### These directories may contain sensitive data during development.
-*/AppData/Import/*
-*/AppData/Export/*
-*/AppData/Database/*
+Engine.pak/Import/*
+Engine.pak/Export/*
+Engine.pak/Database/*
 
 #### =======================================================
 #### Operating Systems

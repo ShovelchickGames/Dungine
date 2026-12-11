@@ -19,9 +19,9 @@
   <!--
     Publishing makes a self-contained executable and, beside it, AppData.pak. The .NET runtime, native
     libraries and content are inside the executable, and are unpacked to a temporary folder when the game
-    starts. AppData is not: it is zipped into AppData.pak, which the game unpacks beside itself the first
-    time it runs (see Data/AppDataFolder.cs).
-    These settings apply to "dotnet publish" only, so builds keep AppData as editable files.
+    starts. The engine's data is not: Engine.pak (a folder beside src) is zipped into AppData.pak, which the
+    game unpacks beside itself, as AppData, the first time it runs (see Data/AppDataFolder.cs).
+    These settings apply to "dotnet publish" only, so builds keep it as editable files in AppData.
     Pick the platform with -r win-x64, osx-arm64 or osx-x64; without it, the current one is used.
   -->
   <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
@@ -43,14 +43,14 @@
     <InternalsVisibleTo Include="Dungine.Tests" />
   </ItemGroup>
 
-  <!-- The files that define the game, copied beside a built executable. Publishing packs them instead. -->
+  <!-- The files that define the game (the Engine.pak folder), copied beside a built executable as AppData. Publishing packs them instead. -->
   <ItemGroup>
-    <None Update="AppData\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <None Include="..\Engine.pak\**\*" Link="AppData\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <!--
-    The pack is made from a staged copy of AppData, in which tools/PakImages shrinks the images that
-    AppData/Game/Pak.json names. AppData itself keeps them at full size.
+    The pack is made from a staged copy of Engine.pak, in which tools/PakImages shrinks the images that
+    Engine.pak/Game/Pak.json names. Engine.pak itself keeps them at full size.
     The Dungine video is the source of the splash's frames and sound. The game does not play it.
   -->
   <Target Name="PackAppData" AfterTargets="Publish">
@@ -58,9 +58,9 @@
       <PakStaging>$(IntermediateOutputPath)pak/</PakStaging>
     </PropertyGroup>
     <ItemGroup>
-      <PakFile Include="AppData/**/*" Exclude="AppData/Dungine/Dungine-Intro.mp4;AppData/Game/Pak.json;AppData/**/*.bak;AppData/**/*.saving;AppData/**/.DS_Store" />
+      <PakFile Include="../Engine.pak/**/*" Exclude="../Engine.pak/Dungine/Dungine-Intro.mp4;../Engine.pak/Game/Pak.json;../Engine.pak/**/*.bak;../Engine.pak/**/*.saving;../Engine.pak/**/.DS_Store" />
     </ItemGroup>
-    <!-- Staged afresh, so that a file since removed from AppData does not stay in the pack. -->
+    <!-- Staged afresh, so that a file since removed from Engine.pak does not stay in the pack. -->
     <RemoveDir Directories="$(PakStaging)" />
     <Copy SourceFiles="@(PakFile)" DestinationFiles="@(PakFile->'$(PakStaging)%(RecursiveDir)%(Filename)%(Extension)')" />
     <PropertyGroup>
@@ -68,7 +68,7 @@
       <PakDotnet Condition="'$(PakDotnet)' == ''">dotnet</PakDotnet>
     </PropertyGroup>
     <!-- The "." keeps a trailing slash from escaping the closing quote on Windows. -->
-    <Exec Command="&quot;$(PakDotnet)&quot; run --project &quot;$(MSBuildProjectDirectory)/../tools/PakImages/PakImages.csproj&quot; -c Release -- &quot;$(MSBuildProjectDirectory)/AppData/Game/Pak.json&quot; &quot;$(PakStaging).&quot;" />
+    <Exec Command="&quot;$(PakDotnet)&quot; run --project &quot;$(MSBuildProjectDirectory)/../tools/PakImages/PakImages.csproj&quot; -c Release -- &quot;$(MSBuildProjectDirectory)/../Engine.pak/Game/Pak.json&quot; &quot;$(PakStaging).&quot;" />
     <ZipDirectory SourceDirectory="$(PakStaging)" DestinationFile="$(PublishDir)AppData.pak" Overwrite="true" />
   </Target>
 

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Dungine.Tests;
 
-/// <summary>Floors are saved in the source tree's AppData where the game runs from a build inside it.</summary>
+/// <summary>Floors are saved in the source tree's Engine.pak where the game runs from a build inside it.</summary>
 public sealed class SourceFloorsTests : IDisposable
 {
     private const string Folder = "DungeonCrawler/DungeonMap";
@@ -22,11 +22,11 @@ public sealed class SourceFloorsTests : IDisposable
             Directory.Delete(_tree, recursive: true);
     }
 
-    // A project folder with its AppData, and the AppData of a build under its bin folder.
+    // A project folder with the Engine.pak folder beside it, and the AppData of a build under its bin folder.
     private (string Source, string Built) Tree(params string[] output)
     {
         string project = Path.Combine(_tree, "src");
-        string source = Path.Combine(project, "AppData");
+        string source = Path.Combine(_tree, "Engine.pak");
         string built = Path.Combine([project, "bin", .. output, "AppData"]);
         Directory.CreateDirectory(source);
         Directory.CreateDirectory(Path.Combine(built, Folder));

@@ -29,7 +29,7 @@ With no audio device the game stays quiet. Town ambience pauses when the window 
 
 ## A voice mispronounces a word
 
-Add the word to `AppData/Game/Pronunciations.json`, spelled out sound by sound (see the [AppData guide](../src/AppData/README.md)). No rebuild is needed beyond copying the file beside the game.
+Add the word to `AppData/Game/Pronunciations.json`, spelled out sound by sound (see the [Engine.pak guide](../Engine.pak/README.md)). No rebuild is needed beyond copying the file beside the game.
 
 ## New Game opens the town, not a match
 
@@ -41,7 +41,7 @@ Esc and the window's Close button ask the screen's own question: exit on the tit
 
 ## My edits to a floor are not in the project
 
-After SAVE the editor says where the floor went. "TO SOURCE" means `src/AppData/DungeonCrawler/DungeonMap/`. "TO THIS GAME ONLY" means the game is not inside the source tree, and the floor is in the `AppData/` folder beside it; copy it into the project by hand. A build or publish made before 2026-12-07 still saves beside itself: make it again.
+After SAVE the editor says where the floor went. "TO SOURCE" means `Engine.pak/DungeonCrawler/DungeonMap/`. "TO THIS GAME ONLY" means the game is not inside the source tree, and the floor is in the `AppData/` folder beside it; copy it into the project by hand. A build or publish made before 2026-12-07 still saves beside itself: make it again.
 
 ## A torch or sign I added does not show in the dungeon
 

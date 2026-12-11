@@ -56,7 +56,7 @@ internal sealed class GameData(string root) : IDisposable
         Path.GetFullPath(Path.Combine(IsKeptInSource(file) ? SourceRoot! : root, file));
 
     /// <summary>
-    /// The source tree's AppData folder, when the AppData being read belongs to a build inside the game's source; otherwise null.
+    /// The source tree's Engine.pak folder, when the AppData being read belongs to a build inside the game's source; otherwise null.
     /// </summary>
     public string? SourceRoot { get; } = FindSourceRoot(root);
 
@@ -80,7 +80,7 @@ internal sealed class GameData(string root) : IDisposable
         return _keptInSource.Any(folder => path.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
     }
 
-    // A build's output is under the project's bin folder, a publish included, and the project's own AppData is beside bin.
+    // A build's output is under the project's bin folder, a publish included, and the project's own data, the Engine.pak folder, is beside the project folder.
     private static string? FindSourceRoot(string built)
     {
         string project = typeof(GameData).Assembly.GetName().Name + ".csproj";
@@ -88,7 +88,7 @@ internal sealed class GameData(string root) : IDisposable
         {
             if (folder.Name.Equals("bin", StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(above.FullName, project)))
             {
-                string source = Path.Combine(above.FullName, "AppData");
+                string source = Path.Combine(above.Parent?.FullName ?? above.FullName, "Engine.pak");
                 return Directory.Exists(source) ? source : null;
             }
         }

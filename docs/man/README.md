@@ -97,7 +97,7 @@ The first time the editor opens, a question asks "Would you like a short tutoria
 - **SAVE**, right of "-", is grey while there is nothing to save. When a floor has unsaved edits it turns light green; click it and it asks, then writes every floor with unsaved edits back to its file (SAVE says "TO SOURCE" when the floors are in the source tree). The window's own Close button does not warn about unsaved edits.
 - **Pointing at a cell** lists what is known about it in a tooltip.
 - **The OBJECTS tab and the older options:** the options from earlier versions still work beside the inspector. Click a square and then an option, or click an option and then each square it goes on (for a door or light source, tick its sides first; clicking a square that has it takes it off). The visible two-way door's sides and style are under **COMPONENTS**, right of the grid. The options are: four kinds of door (visible or hidden, two-way or one-way) on each side, stairs up or down, **light source** (tick N, E, S and W, any number together, for a torch on each side's wall), darkness, magic seal, inaccessible, pit, chute, rotator (clockwise or counter-clockwise), message, comment, key, combat (a drop-down of RANDOM and every mob), special event, and teleporter start and end. A selected teleporter shows a dark green line to its other end. Esc steps back: it closes a drop-down, then a text box, then the selection.
-- **Where edits go:** when the game runs from a build or a publish inside the source tree, the floors are `src/AppData/DungeonCrawler/DungeonMap/` itself: the dungeon plays them and the editor's SAVE, "+" and "-" change them. Commit them to keep them. A copy of the game with no source around it uses the `AppData/` folder beside it and says so.
+- **Where edits go:** when the game runs from a build or a publish inside the source tree, the floors are `Engine.pak/DungeonCrawler/DungeonMap/` itself: the dungeon plays them and the editor's SAVE, "+" and "-" change them. Commit them to keep them. A copy of the game with no source around it uses the `AppData/` folder beside it and says so.
 
 **Quitting on a Mac:** Dungine > Quit Dungine, Cmd+Q and the Dock's Quit exit at once, without asking, and unsaved floor edits are lost. The window's Close button still asks first.
 
@@ -120,7 +120,7 @@ Characters speak without recorded speech. On the card board, click a portrait to
 - **Babble:** one short blip per letter. It has a voice but no words.
 - **Formant:** robotic but understandable speech built from the spelling of the words, with stress, melody and rhythm. Words that sound wrong can be added, spelt out sound by sound, to `AppData/Game/Pronunciations.json`.
 
-The voices are the Dudeburg narrator, Zombie and LadyLight (formant) and Rat and Bat (babble). A separate arena-style announcer, set up in `AppData/Game/Announcer.json`, calls out debug mode and design mode when each is switched on. Every setting is documented in the [AppData guide](../../src/AppData/README.md). Voices were set by reading the numbers, not by ear, so expect to tune them.
+The voices are the Dudeburg narrator, Zombie and LadyLight (formant) and Rat and Bat (babble). A separate arena-style announcer, set up in `AppData/Game/Announcer.json`, calls out debug mode and design mode when each is switched on. Every setting is documented in the [AppData guide](../../Engine.pak/README.md). Voices were set by reading the numbers, not by ear, so expect to tune them.
 
 ## Debug mode
 

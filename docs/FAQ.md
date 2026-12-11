@@ -17,7 +17,7 @@ Yes. Step onto a combat square in the dungeon and the card game opens against it
 
 ## Where is the game's data?
 
-In `src/AppData/`. It defines the game; the source is the engine. See the [AppData guide](../src/AppData/README.md).
+In `Engine.pak/`. It defines the game; the source is the engine. See the [Engine.pak guide](../Engine.pak/README.md).
 
 ## What can I do in the dungeon?
 
@@ -29,4 +29,4 @@ Turn on Design Mode (click the left torch on the Powered by Dungine startup scre
 
 ## Where did my edited floor go?
 
-When the game runs from a build or a publish inside the source tree, the editor saves to `src/AppData/DungeonCrawler/DungeonMap/` and the game plays those same files. A copy of the game with no source around it saves in its own `AppData/` folder, and the editor says so.
+When the game runs from a build or a publish inside the source tree, the editor saves to `Engine.pak/DungeonCrawler/DungeonMap/` and the game plays those same files. A copy of the game with no source around it saves in its own `AppData/` folder, and the editor says so.
