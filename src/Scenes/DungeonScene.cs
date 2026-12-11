@@ -588,7 +588,7 @@ internal sealed partial class DungeonScene : IScene
         }
 
         // Smooth movement shows a plain step or turn on its way; anything else (a wall, a stair, a teleporter, a fight) is shown at once.
-        _motion = _smooth && _fight is null && !_leaving && _floorNumber == floorBefore
+        _motion = _style.Smooth && _fight is null && !_leaving && _floorNumber == floorBefore
             ? DungeonMotion.For(before, _position, move, _movement, _style.FramesPerSecond)
             : null;
         _queuedMove = null;

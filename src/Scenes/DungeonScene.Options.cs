@@ -9,22 +9,29 @@ namespace Dungine.Scenes;
 
 /// <summary>
 /// The dungeon's Options button, at the bottom of the left column, and the window it opens in the middle of the game
-/// window: half its size, with a tick box for smooth movement and a Close button. While the window is open nothing
+/// window: half its size, with a slider that sets the graphics style and a Close button. While the window is open nothing
 /// behind it can be clicked and the party does not move.
 /// </summary>
 internal sealed partial class DungeonScene
 {
     private bool _optionsOpen;
-    // Whether steps and turns are animated: the player's choice if they have made one, otherwise the settings'.
-    private bool _smooth;
+    private bool _draggingStyle;
+    // How the view is animated: the stop of the Options slider the player chose, or the settings' default one.
+    private DungeonStyle _style = new("", 60, true, false);
     private PlayerPreferences _preferences = null!;
+    // The animation time the view is drawn at: the time rounded down to the style's frame rate.
+    private double _frameTime;
 
-    /// <summary>Reads whether the player has chosen smooth movement before, and starts from that or the settings.</summary>
+    /// <summary>Reads the style the player chose before, or takes the settings' default.</summary>
     private void StartOptions()
     {
         _preferences = PlayerPreferences.LoadAll(PlayerPreferences.PathIn(_data.Load<GameSettings>("Game/Game.json").PreferencesFolder));
-        _smooth = _preferences.SmoothMovement ?? _movement.Mode == DungeonMovementMode.Smooth;
+        _style = _settings.Overlays.Options.StyleNamed(_preferences.DungeonStyle);
     }
+
+    /// <summary>Rounds a time down to a whole frame of the style's frame rate, so what is animated changes only that often.</summary>
+    /// <param name="seconds">The time.</param>
+    private double Sample(double seconds) => Math.Floor(seconds * _style.FramesPerSecond) / _style.FramesPerSecond;
 
     /// <summary>The Options button's area in design pixels.</summary>
     private Rectangle OptionsButtonArea => _settings.Overlays.Buttons.BottomArea(_settings.DesignHeight);
@@ -44,8 +51,16 @@ internal sealed partial class DungeonScene
         }
     }
 
-    // The window's parts, from its own area: the tick box row, and the Close button.
-    private static Rectangle ToggleRow(Rectangle window) => new(window.X + window.Width / 10, window.Y + window.Height * 3 / 10, window.Width * 8 / 10, window.Height / 6);
+    // The window's parts, from its own area: the slider's row (words, track and stop names) and the Close button.
+    private static Rectangle SliderRow(Rectangle window) => new(window.X + window.Width / 10, window.Y + window.Height * 22 / 100, window.Width * 8 / 10, window.Height * 40 / 100);
+
+    // The track the knob runs along, from the first stop to the last.
+    private static (int Left, int Right, int Y) SliderTrack(Rectangle window)
+    {
+        Rectangle row = SliderRow(window);
+        int inset = row.Width / 8;
+        return (row.X + inset, row.Right - inset, row.Y + row.Height * 55 / 100);
+    }
 
     private static Rectangle CloseButton(Rectangle window)
     {
@@ -53,19 +68,44 @@ internal sealed partial class DungeonScene
         return new Rectangle(window.Center.X - width / 2, window.Bottom - height - window.Height / 12, width, height);
     }
 
-    /// <summary>Opens the window from its button and handles a click on the tick box or Close; nothing behind the window gets a click.</summary>
+    // The place of a stop along the track.
+    private int StopX(Rectangle window, int stop)
+    {
+        (int left, int right, _) = SliderTrack(window);
+        return left + (right - left) * stop / (_settings.Overlays.Options.Styles.Length - 1);
+    }
+
+    // Takes the stop nearest to an x position in design pixels.
+    private void ChooseStopAt(Rectangle window, int x)
+    {
+        DungeonStyle[] styles = _settings.Overlays.Options.Styles;
+        (int left, int right, _) = SliderTrack(window);
+        int stop = (int)MathF.Round(Math.Clamp((x - left) / (float)(right - left), 0, 1) * (styles.Length - 1));
+        if (styles[stop] != _style)
+            SetStyle(styles[stop]);
+    }
+
+    /// <summary>Opens the window from its button, and handles the slider and Close; nothing behind the window gets a click.</summary>
     /// <param name="input">This update's input.</param>
     /// <returns><see langword="true"/> if the window is open or the click was on its button, so the rest of the screen should ignore the input.</returns>
     private bool UpdateOptions(SceneInput input)
     {
         _pointer = input.Pointer;
+        if (!input.Held && !input.Clicked)
+            _draggingStyle = false;
+        Point point = Vector2.Transform(input.Pointer.ToVector2(), Matrix.Invert(DesignToScreen)).ToPoint();
+        if (_optionsOpen && _draggingStyle && input.Held)
+        {
+            ChooseStopAt(OptionsWindowArea, point.X);
+            return true;
+        }
+
         if (!input.Clicked)
             return _optionsOpen;
 
-        Point click = Vector2.Transform(input.Pointer.ToVector2(), Matrix.Invert(DesignToScreen)).ToPoint();
         if (!_optionsOpen)
         {
-            if (!OptionsButtonArea.Contains(click))
+            if (!OptionsButtonArea.Contains(point))
                 return false;
 
             _optionsOpen = true;
@@ -73,21 +113,29 @@ internal sealed partial class DungeonScene
         }
 
         Rectangle window = OptionsWindowArea;
-        if (CloseButton(window).Contains(click))
+        if (CloseButton(window).Contains(point))
+        {
             _optionsOpen = false;
-        else if (ToggleRow(window).Contains(click))
-            SetSmooth(!_smooth);
+        }
+        else if (SliderRow(window) is var row && new Rectangle(row.X, row.Y + row.Height * 25 / 100, row.Width, row.Height * 75 / 100).Contains(point))
+        {
+            _draggingStyle = true;
+            ChooseStopAt(window, point.X);
+        }
+
         return true;
     }
 
-    /// <summary>Turns smooth movement on or off, and keeps the choice for the next time the game runs.</summary>
-    /// <param name="smooth">Whether steps and turns are animated.</param>
-    private void SetSmooth(bool smooth)
+    /// <summary>Takes a graphics style, and keeps the choice for the next time the game runs.</summary>
+    /// <param name="style">The stop of the slider.</param>
+    private void SetStyle(DungeonStyle style)
     {
-        _smooth = smooth;
+        _style = style;
+        // A move or door swing under way ends at once, and the torches are looked at afresh.
         _motion = null;
         _queuedMove = null;
-        _preferences.SmoothMovement = smooth;
+        _drawnArea = Rectangle.Empty;
+        _preferences.DungeonStyle = style.Name;
         _preferences.Save();
     }
 
@@ -119,22 +167,28 @@ internal sealed partial class DungeonScene
         _font.DrawMiddle(_sprites, options.Title.ToUpperInvariant(), new Vector2(window.Center.X, window.Y + window.Height / 9f),
             window.Height / 9f, buttons.IconColor, window.Width - 40);
 
-        // The tick box and its words.
-        Rectangle row = ToggleRow(window);
-        int box = row.Height * 2 / 3;
-        var tick = new Rectangle(row.X, row.Center.Y - box / 2, box, box);
-        bool overRow = row.Contains(pointer);
-        _rounded.Fill(_sprites, tick, 6, _smooth ? buttons.ActiveColor : buttons.Color);
-        _rounded.Outline(_sprites, tick, 6, 2, overRow ? buttons.HoverColor : _settings.PanelBorderColor);
-        if (_smooth)
+        // The slider: its words, a track with a notch at each stop, a knob on the chosen one, and each stop's name.
+        Rectangle row = SliderRow(window);
+        float textSize = row.Height * 0.2f;
+        _font.DrawLeft(_sprites, options.StyleLabel, new Vector2(row.X, row.Y), textSize, buttons.IconColor, row.Width);
+        (int left, int right, int trackY) = SliderTrack(window);
+        int thickness = Math.Max(4, row.Height / 24);
+        _rounded.Fill(_sprites, new Rectangle(left, trackY - thickness / 2, right - left, thickness), thickness / 2, _settings.PanelBorderColor);
+        int knob = row.Height / 5;
+        for (int stop = 0; stop < options.Styles.Length; stop++)
         {
-            int mark = box / 4;
-            _rounded.Fill(_sprites, new Rectangle(tick.X + mark, tick.Y + mark, box - 2 * mark, box - 2 * mark), 4, buttons.IconColor);
+            int x = StopX(window, stop);
+            bool chosen = options.Styles[stop] == _style;
+            _rounded.Fill(_sprites, new Rectangle(x - thickness / 2, trackY - knob / 3, thickness, knob * 2 / 3), 0, _settings.PanelBorderColor);
+            _font.DrawCentred(_sprites, options.Styles[stop].Name, new Vector2(x, trackY + knob * 1.1f + textSize * 0.4f), textSize * 0.9f,
+                chosen ? buttons.IconColor : buttons.IconColor * 0.6f, (right - left) / (options.Styles.Length - 1) - 10);
+            if (chosen)
+            {
+                var knobArea = new Rectangle(x - knob / 2, trackY - knob / 2, knob, knob);
+                _rounded.Fill(_sprites, knobArea, knob / 2, buttons.HoverColor);
+                _rounded.Outline(_sprites, knobArea, knob / 2, 2, buttons.IconColor);
+            }
         }
-
-        float textSize = row.Height * 0.55f;
-        _font.DrawLeft(_sprites, options.SmoothMovement, new Vector2(tick.Right + box / 2f, row.Center.Y - _font.LineHeightFraction * textSize / 2),
-            textSize, buttons.IconColor, row.Right - tick.Right - box / 2f);
 
         Rectangle close = CloseButton(window);
         _rounded.Fill(_sprites, close, 8, buttons.Color);

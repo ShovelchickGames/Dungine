@@ -11,7 +11,7 @@ namespace Dungine.Tests;
 /// <summary>Tests for smooth movement: which moves animate and where the view is on the way.</summary>
 public class DungeonMotionTests
 {
-    private static readonly DungeonMovementSettings Smooth = new(DungeonMovementMode.Smooth, 0.25f, 0.2f);
+    private static readonly DungeonMovementSettings Smooth = new(0.25f, 0.2f);
     private const float Near = 0.6f;
 
     [Fact]
@@ -104,10 +104,26 @@ public class DungeonMotionTests
     }
 
     [Fact]
-    public void TheMovementSettingsDefaultToStepsAndAreChecked()
+    public void TheMovementSettingsHaveDefaultsAndAreChecked()
     {
-        Assert.Equal(DungeonMovementMode.Step, DungeonMovementSettings.Default.Mode);
-        Assert.Throws<InvalidDataException>(() => new DungeonMovementSettings(DungeonMovementMode.Smooth, 0, 0.2f).Validate("x.json"));
+        Assert.Equal(0.25f, DungeonMovementSettings.Default.StepSeconds);
+        Assert.Throws<InvalidDataException>(() => new DungeonMovementSettings(0, 0.2f).Validate("x.json"));
         Smooth.Validate("x.json");
+    }
+
+    [Fact]
+    public void AtASetFrameRateTheViewOnlyChangesThatOften()
+    {
+        var start = new DungeonPosition(5, 5, Facing.North);
+        var stop = new DungeonPosition(5, 4, Facing.North);
+        DungeonMotion motion = DungeonMotion.For(start, stop, DungeonMove.Forward, new DungeonMovementSettings(1, 0.2f), 4)!;
+        motion.Advance(0.30);
+        float first = motion.Progress;
+        motion.Advance(0.15);
+        Assert.Equal(first, motion.Progress);
+        motion.Advance(0.15);
+        Assert.NotEqual(first, motion.Progress);
+        motion.Advance(1);
+        Assert.Equal(1, motion.Progress);
     }
 }
