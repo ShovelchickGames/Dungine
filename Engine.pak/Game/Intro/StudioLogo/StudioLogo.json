@@ -1,7 +1,7 @@
 {
   "images": [
-    "Game/StudioLogo/ShovelchickGames-Figure.png",
-    "Game/StudioLogo/PoweredByDungine.png"
+    "Game/Intro/StudioLogo/ShovelchickGames-Figure.png",
+    "Game/Intro/StudioLogo/PoweredByDungine.png"
   ],
   "holdSeconds": 3,
   "slideSeconds": 1,

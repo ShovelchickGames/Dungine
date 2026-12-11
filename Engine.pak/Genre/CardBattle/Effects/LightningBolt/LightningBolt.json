@@ -7,7 +7,7 @@
   "explosionSeconds": 0.27,
   "bursts": [],
   "sparks": null,
-  "impactSound": "Effects/LightningBolt/Thunder.wav",
+  "impactSound": "Genre/CardBattle/Effects/LightningBolt/Thunder.wav",
   "electricArc": {
     "lengthFraction": 1,
     "width": 4.5,

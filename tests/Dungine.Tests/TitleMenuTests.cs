@@ -14,7 +14,7 @@ public class TitleMenuTests
     private static MenuButtonsSettings LoadMenu()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        return data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json").MenuButtons;
+        return data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json").MenuButtons;
     }
 
     /// <summary>The title is one line of text in the standard UI font.</summary>
@@ -22,7 +22,7 @@ public class TitleMenuTests
     public void TitleIsTextInTheStandardFont()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        TitleSettings title = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
+        TitleSettings title = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");
 
         Assert.Equal("Dungine v0.3.2", title.Title);
         Assert.Equal("Game/Fonts/UiFont.json", title.TitleFont);
@@ -52,9 +52,9 @@ public class TitleMenuTests
     public void QuitAsksTheTitleScreensExitQuestion()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        FlowSettings flow = data.Load<FlowSettings>("Game/Flow.json");
+        FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json");
         string question = Assert.IsType<string>(flow.Questions?[SceneId.Title]);
-        Assert.Equal(DialogAction.ExitGame, data.Load<DialogSettings>("Game/Dialog.json").Dialogs[question].OnConfirm);
+        Assert.Equal(DialogAction.ExitGame, data.Load<DialogSettings>("Game/Messages.json").Dialogs[question].OnConfirm);
     }
 
     /// <summary>All four buttons get an area, in one row from left to right, inside the window, without overlapping.</summary>

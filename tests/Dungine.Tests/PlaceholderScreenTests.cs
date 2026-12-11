@@ -16,7 +16,7 @@ public class PlaceholderScreenTests
     public void PlaceholderHasItsWordsAndAContinueButton()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        PlaceholderSettings settings = data.Load<PlaceholderSettings>("Game/DungeonIntro/DungeonIntro.json");
+        PlaceholderSettings settings = data.Load<PlaceholderSettings>("Genre/DungeonCrawler/Dudeburg/DungeonIntro.json");
 
         Assert.Equal("DUNGEON INTRO PLACEHOLDER", settings.Message);
         Assert.Equal("[CONTINUE]", settings.ButtonText);
@@ -27,7 +27,7 @@ public class PlaceholderScreenTests
     [Fact]
     public void DudeburgIntroLoadsBothChapters()
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "AppData", "DungeonCrawler", "Town", "Intro", "Narrator.md");
+        string path = Path.Combine(AppContext.BaseDirectory, "AppData", "World", "Dudeburg", "Intro", "Narrator.md");
 
         string[] chapters = DudeburgIntroScene.ReadChapters(path);
 
@@ -88,8 +88,8 @@ public class PlaceholderScreenTests
     public void TownHasAWellAndTheFlowHasAnIntro()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        TownSettings town = data.Load<TownSettings>("Game/Town/Town.json");
-        FlowSettings flow = data.Load<FlowSettings>("Game/Flow.json").Validate("Game/Flow.json");
+        TownSettings town = data.Load<TownSettings>("World/Dudeburg/Town.json");
+        FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json").Validate("Game/Intro/Flow.json");
 
         ButtonBox well = Assert.IsType<ButtonBox>(town.Well);
         Assert.True(well.Width > 0 && well.Height > 0 && well.X >= 0 && well.Y >= 0);

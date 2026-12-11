@@ -129,7 +129,7 @@ public class BabbleSynthesizerTests
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         VoiceSettings voices = VoiceSettings.Load(data);
         Assert.NotEmpty(voices.Voices);
-        string[] files = ["Actor/Everwoven/LadyLight/LadyLight.json", "Actor/Mob/Zombies/Zombies.json", "Actor/Mob/Rats/Rats.json", "Actor/Mob/Bats/Bats.json"];
+        string[] files = ["Actor/Character/LadyLight/LadyLight.json", "Actor/Mob/Zombies/Zombies.json", "Actor/Mob/Rats/Rats.json", "Actor/Mob/Bats/Bats.json"];
         foreach (string file in files)
         {
             CharacterData character = data.Load<CharacterData>(file);

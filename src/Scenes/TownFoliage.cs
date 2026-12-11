@@ -21,7 +21,7 @@ internal sealed class TownFoliage : IDisposable
         foreach (Rectangle region in bounds)
         {
             if (region.Width <= 0 || region.Height <= 0 || !art.Bounds.Contains(region))
-                throw new InvalidDataException("Game/Town/Town.json: each windTrees area must fit inside the artwork.");
+                throw new InvalidDataException("World/Dudeburg/Town.json: each windTrees area must fit inside the artwork.");
         }
 
         var source = new Color[art.Width * art.Height];

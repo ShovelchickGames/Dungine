@@ -8,12 +8,12 @@
   "dimmedTint": "#808080",
   "blockedCostColor": "#000000",
   "frames": {
-    "Purple": "Card/Frames/Purple.png",
-    "Red": "Card/Frames/Red.png",
-    "White": "Card/Frames/White.png",
-    "Blue": "Card/Frames/Blue.png",
-    "Green": "Card/Frames/Green.png",
-    "Colorless": "Card/Frames/Colorless.png"
+    "Purple": "Genre/CardBattle/Card/Frames/Purple.png",
+    "Red": "Genre/CardBattle/Card/Frames/Red.png",
+    "White": "Genre/CardBattle/Card/Frames/White.png",
+    "Blue": "Genre/CardBattle/Card/Frames/Blue.png",
+    "Green": "Genre/CardBattle/Card/Frames/Green.png",
+    "Colorless": "Genre/CardBattle/Card/Frames/Colorless.png"
   },
   "glowColors": {
     "Purple": "#9370DB",

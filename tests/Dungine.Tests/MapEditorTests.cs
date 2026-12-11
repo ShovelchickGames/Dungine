@@ -19,13 +19,13 @@ public class MapEditorTests
     public void ShippedEditorSettingsLoadAndTheBlankFloorFitsTheGrid()
     {
         using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Validate("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Validate("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
 
         int most = DungeonLimits.Load(data).MaxFloorSize;
         Assert.Equal(32, most);
         Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
-        Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Dialog.json").Dialogs.Keys);
-        BlankFloorSettings blank = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").BlankFloor;
+        Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Messages.json").Dialogs.Keys);
+        BlankFloorSettings blank = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json").BlankFloor;
         Assert.Equal((32, 32), (blank.Width, blank.Height));
         Assert.True(blank.Width <= most && blank.Height <= most, "the blank floor does not fit the grid");
     }
@@ -35,7 +35,7 @@ public class MapEditorTests
     public void EditorWindowIsItsSizeWhereTheDesktopHasRoom()
     {
         using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
         var wanted = new Point(settings.WindowWidth, settings.WindowHeight);
 
         Assert.Equal(new Point(1440, 920), wanted);
@@ -64,7 +64,7 @@ public class MapEditorTests
     public void NumberStripsFitBetweenTheGridAndTheColumnsInTheWindow()
     {
         using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
         Rectangle grid = MapEditorLayout.Grid(settings.WindowWidth, settings.WindowHeight, settings.GridNumberMargin);
         Rectangle outer = MapEditorLayout.Grid(settings.WindowWidth, settings.WindowHeight);
 
@@ -342,7 +342,7 @@ public class MapEditorTests
     public void OptionsPanelFitsItsAreaAndPairsTextBoxesWithTickBoxes(int width, int height)
     {
         using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
         Rectangle area = MapEditorLayout.OptionsArea(width, height, settings.FloorRowFraction);
         (List<PanelWidget> widgets, int rowHeight) = MapEditorLayout.PanelWidgets(area, settings.CompassPerRow, IconSideAt(width, height, settings), settings.CompassBoxSide, settings.CompassBoxGap, settings.VisibleDoorIconSide);
 
@@ -409,7 +409,7 @@ public class MapEditorTests
     public void StairsStandRightOfTheHiddenDoorBlocks()
     {
         using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
         (List<PanelWidget> widgets, _) = MapEditorLayout.PanelWidgets(new Rectangle(0, 0, 236, 616), settings.CompassPerRow, 32, settings.CompassBoxSide, settings.CompassBoxGap, settings.VisibleDoorIconSide);
         Rectangle Of(string option) => widgets.Single(widget => widget.Option == option).Area;
 
@@ -425,7 +425,7 @@ public class MapEditorTests
     [Fact]
     public void SavedFloorsLoadBackTheSame()
     {
-        const string name = "DungeonCrawler/DungeonMap/Floor01.json";
+        const string name = "Genre/DungeonCrawler/Dudeburg/DungeonMap/Floor01.json";
         FloorDocument floor = FloorLibrary.Blank(1, "Floor 1", 20, 20) with { Objects = [FloorObject.Of("warp", 2, 3, null, ("to", new DungeonPoint(7, 8)))] };
         string json = floor.ToJson();
 

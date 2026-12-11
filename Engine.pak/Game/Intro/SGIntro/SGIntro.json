@@ -2,7 +2,7 @@
   "holdSeconds": 3,
   "fadeSeconds": 1,
   "fadeColor": "#FFFFFF",
-  "music": "Game/SGIntro/SGIntro-Music.wav",
+  "music": "Game/Intro/SGIntro/SGIntro-Music.wav",
   "ident": {
     "wordmarkText": "Shovelchick Games",
     "wordmarkFont": "Game/Fonts/UiFont.json",

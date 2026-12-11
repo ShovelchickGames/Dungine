@@ -18,7 +18,7 @@ namespace Dungine.Scenes;
 internal sealed partial class DungeonScene : IScene
 {
     /// <summary>The crawler UI settings path inside AppData.</summary>
-    internal const string SettingsFile = "DungeonCrawler/UI/DungeonCrawlerUI.json";
+    internal const string SettingsFile = "Genre/DungeonCrawler/UI/DungeonCrawlerUI.json";
 
     // The two triangles that make up a four-cornered piece of the view.
     private static readonly int[] QuadTriangles = [0, 1, 2, 0, 2, 3];
@@ -175,8 +175,8 @@ internal sealed partial class DungeonScene : IScene
             : [primaryStone, primaryStone, primaryStone, primaryStone];
         _dirt = _settings.View.DirtFloorTextures is { } dirtFiles ? [.. dirtFiles.Select(file => data.LoadMippedTexture(device, file))] : [];
         _ceilings = data.FloorRegistry.CeilingTiles.Select(tile => tile.Texture!).Distinct()
-            .ToDictionary(name => name, name => data.LoadMippedTexture(device, $"DungeonCrawler/Asset/{name}.png"));
-        const string torchAsset = "DungeonCrawler/Asset/TorchFixture.png";
+            .ToDictionary(name => name, name => data.LoadMippedTexture(device, $"Genre/DungeonCrawler/Asset/{name}.png"));
+        const string torchAsset = "Genre/DungeonCrawler/Asset/TorchFixture.png";
         Color[]? fixture = null;
         if (File.Exists(data.AssetPath(torchAsset)))
         {

@@ -34,7 +34,7 @@ internal sealed class TitleScene : IScene
     {
         _device = device;
         _next = next;
-        _settings = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
+        _settings = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");
         _sprites = new SpriteBatch(device);
         _pixelTexture = new Texture2D(device, 1, 1);
         _pixelTexture.SetData([Color.White]);

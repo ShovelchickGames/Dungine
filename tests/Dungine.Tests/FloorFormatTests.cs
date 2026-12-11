@@ -215,7 +215,7 @@ public class FloorFormatTests
     [Fact]
     public void TheShippedFloorIsVersion2()
     {
-        const string file = "DungeonCrawler/DungeonMap/Floor01.json";
+        const string file = "Genre/DungeonCrawler/Dudeburg/DungeonMap/Floor01.json";
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         string text = File.ReadAllText(data.AssetPath(file));
 

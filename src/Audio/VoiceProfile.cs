@@ -33,7 +33,7 @@ internal enum VoiceEngine
 
 /// <summary>
 /// How one speaker sounds: the numbers that shape its voice, whichever <see cref="VoiceEngine"/> it speaks with. The
-/// profiles are in <c>AppData/Game/Audio/Voice</c>.
+/// profiles are in <c>AppData/Audio/Voice</c>.
 /// </summary>
 /// <remarks>
 /// Both engines use the pitch, the wave, the timing, the breath, the volume and the seed. Babble also uses the pitch
@@ -110,7 +110,7 @@ internal sealed record VoiceProfile(
 }
 
 /// <summary>
-/// One voice file: <c>Dudeburg-Voice.json</c>, <c>EverwovenVoice.json</c> or <c>MobVoice.json</c> in <c>AppData/Game/Audio/Voice</c>.
+/// One voice file: <c>Dudeburg-Voice.json</c>, <c>CharacterVoice.json</c> or <c>MobVoice.json</c> in <c>AppData/Audio/Voice</c>.
 /// <see cref="Load"/> reads all three and joins their voices.
 /// </summary>
 /// <param name="SampleRate">How many samples a second the babble is made at. 22050 is plenty for speech and keeps the buffers small.</param>
@@ -120,10 +120,10 @@ internal sealed record VoiceProfile(
 internal sealed record VoiceSettings(int SampleRate, float Volume, float CaptionLingerSeconds, Dictionary<string, VoiceProfile> Voices)
 {
     /// <summary>The folder in AppData that holds the voice files.</summary>
-    public const string Folder = "Game/Audio/Voice";
+    public const string Folder = "Audio/Voice";
 
     /// <summary>The voice files, in the order they are read.</summary>
-    public static readonly string[] Files = [$"{Folder}/Dudeburg-Voice.json", $"{Folder}/EverwovenVoice.json", $"{Folder}/MobVoice.json"];
+    public static readonly string[] Files = [$"{Folder}/Dudeburg-Voice.json", $"{Folder}/CharacterVoice.json", $"{Folder}/MobVoice.json"];
 
     /// <summary>Reads and checks every voice file and joins their voices into one set.</summary>
     /// <param name="data">The game data.</param>

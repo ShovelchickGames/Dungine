@@ -46,6 +46,9 @@
   <!-- The files that define the game (the Engine.pak folder), copied beside a built executable as AppData. Publishing packs them instead. -->
   <ItemGroup>
     <None Include="..\Engine.pak\**\*" Link="AppData\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <!-- Stopgap until carts are loaded as layers over the engine at run time: the game's own files (NonameWorld.cart) are copied
+         over the same AppData, so a file in the cart wins over the engine's. -->
+    <None Include="..\NonameWorld.cart\**\*" Exclude="..\NonameWorld.cart\README.md" Link="AppData\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <!--
@@ -58,7 +61,7 @@
       <PakStaging>$(IntermediateOutputPath)pak/</PakStaging>
     </PropertyGroup>
     <ItemGroup>
-      <PakFile Include="../Engine.pak/**/*" Exclude="../Engine.pak/Dungine/Dungine-Intro.mp4;../Engine.pak/Game/Pak.json;../Engine.pak/**/*.bak;../Engine.pak/**/*.saving;../Engine.pak/**/.DS_Store" />
+      <PakFile Include="../Engine.pak/**/*;../NonameWorld.cart/**/*" Exclude="../NonameWorld.cart/README.md;../NonameWorld.cart/**/.DS_Store;../Engine.pak/Dungine/Dungine-Intro.mp4;../Engine.pak/Game/Pak.json;../Engine.pak/**/*.bak;../Engine.pak/**/*.saving;../Engine.pak/**/.DS_Store" />
     </ItemGroup>
     <!-- Staged afresh, so that a file since removed from Engine.pak does not stay in the pack. -->
     <RemoveDir Directories="$(PakStaging)" />

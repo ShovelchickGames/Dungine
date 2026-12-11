@@ -202,7 +202,7 @@ public class DoorOpeningTests
         {
             foreach (char letter in "ABCDEF")
             {
-                string picture = $"DungeonCrawler/Asset/{door}_{letter}.png";
+                string picture = $"Genre/DungeonCrawler/Asset/{door}_{letter}.png";
                 Assert.True(File.Exists(Path.Combine(AppData, picture)));
                 string file = Path.ChangeExtension(picture, ".json");
                 DoorShape shape = data.Load<DoorShape>(file).Validate(file);
@@ -211,7 +211,7 @@ public class DoorOpeningTests
             }
         }
 
-        DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("DungeonCrawler/UI/DungeonCrawlerUI.json");
+        DungeonSettings settings = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json");
         Assert.True(settings.View.DoorOpenSeconds > 0 && settings.View.DoorOpenDegrees is > 0 and < 90);
         Assert.Throws<InvalidDataException>(() => (settings with { View = settings.View with { DoorOpenDegrees = 90 } }).Validate("x"));
         Assert.Throws<InvalidDataException>(() => (settings with { View = settings.View with { DoorOpenSeconds = -1 } }).Validate("x"));

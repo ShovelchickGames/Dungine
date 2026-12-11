@@ -43,7 +43,7 @@ internal sealed partial class GameBoardScene
         return Enum.TryParse(name.During, out TurnPhase phase)
             ? phase
             : throw new InvalidDataException(
-                $"GameBoard/GameBoard.json text.phases \"{name.Label}\" is during \"{name.During}\", which is not a turn state.");
+                $"Genre/CardBattle/GameBoard/GameBoard.json text.phases \"{name.Label}\" is during \"{name.During}\", which is not a turn state.");
     }
 
     /// <summary>

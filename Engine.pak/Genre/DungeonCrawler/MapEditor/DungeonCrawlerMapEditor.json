@@ -3,7 +3,7 @@
   "windowHeight": 920,
   "zoomMinCells": 5,
   "zoomStepCells": 4,
-  "floorsFolder": "DungeonCrawler/DungeonMap",
+  "floorsFolder": "Genre/DungeonCrawler/Dudeburg/DungeonMap",
   "mobsFolder": "Actor/Mob",
   "question": "leaveDungeon",
   "font": "Game/Fonts/UiFont.json",

@@ -17,7 +17,7 @@ public class BoardDataTests
     public void LargeCardsHaveBiggerRulesTextThatStaysOnTheFrame()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        CardFrameSettings frames = data.Load<CardFrameSettings>("Card/Frames.json");
+        CardFrameSettings frames = data.Load<CardFrameSettings>("Genre/CardBattle/Card/Frames.json");
         Assert.True(frames.LargeRules.Scale > 1);
         FrameRules rules = frames.Rules;
         // Two lines at the largest size must fit, so a longer text than today's one-line rules still has room.
@@ -34,7 +34,7 @@ public class BoardDataTests
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         GameSettings game = data.Load<GameSettings>("Game/Game.json");
-        BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
         Assert.Equal((double)board.DesignWidth / board.DesignHeight, (double)game.WindowWidth / game.WindowHeight, 3);
         Assert.Equal((board.DesignWidth, board.DesignHeight), (game.WindowWidth, game.WindowHeight));
         Assert.Equal((board.DesignWidth, board.DesignHeight), (game.MinWindowWidth, game.MinWindowHeight));
@@ -61,12 +61,12 @@ public class BoardDataTests
     public void TheQuestionsTheGameAsksAreInData()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        DialogSettings dialog = data.Load<DialogSettings>("Game/Dialog.json");
-        FlowSettings flow = data.Load<FlowSettings>("Game/Flow.json");
+        DialogSettings dialog = data.Load<DialogSettings>("Game/Messages.json");
+        FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json");
         Assert.All(flow.Questions!.Values, name => Assert.True(dialog.Dialogs.ContainsKey(name), name));
         Assert.Equal(SceneId.Intro, flow.Scenes[Array.IndexOf(flow.Scenes, SceneId.Title) + 1]);
         Assert.Equal(SceneId.Town, flow.Scenes[Array.IndexOf(flow.Scenes, SceneId.Intro) + 1]);
-        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", "Game", "Town", "Town.png")));
+        Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", "World", "Dudeburg", "Town.png")));
         Assert.Equal(DialogAction.ReturnToTitle, dialog.Dialogs[flow.Questions[SceneId.Town]].OnConfirm);
         Assert.Equal(DialogAction.ReturnToTitle, dialog.Dialogs["forfeit"].OnConfirm);
         Assert.Equal(DialogAction.ExitGame, dialog.Dialogs[flow.Questions[SceneId.Title]].OnConfirm);

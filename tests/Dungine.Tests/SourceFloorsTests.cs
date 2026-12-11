@@ -10,7 +10,7 @@ namespace Dungine.Tests;
 /// <summary>Floors are saved in the source tree's Engine.pak where the game runs from a build inside it.</summary>
 public sealed class SourceFloorsTests : IDisposable
 {
-    private const string Folder = "DungeonCrawler/DungeonMap";
+    private const string Folder = "Genre/DungeonCrawler/Dudeburg/DungeonMap";
     private const string First = Folder + "/Floor01.json";
     private static readonly BlankFloorSettings BlankFloor = new("Floor 1", 24, 24);
     private readonly string _tree = Path.Combine(Path.GetTempPath(), "TvhdSource-" + Guid.NewGuid().ToString("N"));
@@ -57,7 +57,7 @@ public sealed class SourceFloorsTests : IDisposable
         Assert.Single(Directory.GetFiles(Path.Combine(source, Folder)));
         Assert.Equal("stale", File.ReadAllText(Path.Combine(built, First)));
         // Everything else is still read from the build's own copy.
-        Assert.StartsWith(built, data.AssetPath("DungeonCrawler/Dungeon.json"));
+        Assert.StartsWith(built, data.AssetPath("Genre/DungeonCrawler/Dungeon.json"));
     }
 
     /// <summary>A floor already in the source is not replaced by the blank one.</summary>

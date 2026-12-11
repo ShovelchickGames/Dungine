@@ -371,7 +371,7 @@ internal sealed record DungeonCombatSettings(string MobsFolder, string LeaveButt
 internal sealed record DungeonLimits(int MaxFloorSize, int MaxFloorNumber)
 {
     /// <summary>The file inside AppData.</summary>
-    public const string File = "DungeonCrawler/Dungeon.json";
+    public const string File = "Genre/DungeonCrawler/Dungeon.json";
 
     /// <summary>Reads and checks the limits.</summary>
     /// <param name="data">The loader for the AppData files.</param>
@@ -425,7 +425,7 @@ internal sealed record DungeonViewSettings(
     int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
-    string OakDoorTexture = "DungeonCrawler/Asset/OakDoor_C.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor_C.png",
+    string OakDoorTexture = "Genre/DungeonCrawler/Asset/OakDoor_C.png", string SteelDoorTexture = "Genre/DungeonCrawler/Asset/SteelDoor_C.png",
     DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null, string[]? DirtFloorTextures = null,
     float DoorOpenSeconds = 0.5f, float DoorOpenDegrees = 85)
 {

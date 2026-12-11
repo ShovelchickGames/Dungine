@@ -16,7 +16,7 @@ public class GameSpecificDataTests
     public void ButtonWordsComeFromData()
     {
         using var data = new GameData(AppData);
-        BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
 
         Assert.False(string.IsNullOrWhiteSpace(board.Text.NextPhase));
     }
@@ -26,7 +26,7 @@ public class GameSpecificDataTests
     public void PhaseStripAndEndTurnLightAreTunedInData()
     {
         using var data = new GameData(AppData);
-        BoardStyle style = data.Load<BoardSettings>("GameBoard/GameBoard.json").Style;
+        BoardStyle style = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").Style;
 
         Assert.InRange(style.Phases.IconFillFraction, 0.01f, 1f);
         Assert.True(style.Phases.SeparatorEdgeDistance > 1);

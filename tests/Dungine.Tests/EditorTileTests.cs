@@ -92,7 +92,7 @@ public class EditorTileTests
     public void ShippedArtSettingsAreSound()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        MapEditorArtSettings art = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Art;
+        MapEditorArtSettings art = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Art;
         float cell = art.ReferenceHeight / 32f;
 
         Assert.Equal(1, art.LineWidth);
@@ -142,7 +142,7 @@ public class EditorTileTests
     public void ShippedGridIsOffWhite()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
+        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json");
 
         Assert.True(settings.GridColor.R > 220 && settings.GridColor.G > 220 && settings.GridColor.B > 200);
     }

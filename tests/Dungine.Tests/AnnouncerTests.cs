@@ -10,7 +10,7 @@ namespace Dungine.Tests;
 /// <summary>Tests of the mode announcer: its data and the sound it makes.</summary>
 public class AnnouncerTests
 {
-    private const string File = "Game/Announcer.json";
+    private const string File = "Game/Audio/Voice/CheatCode.json";
 
     private static AnnouncerSettings Load(GameData data) => data.Load<AnnouncerSettings>(File).Validate(File);
 
@@ -22,7 +22,7 @@ public class AnnouncerTests
     {
         using GameData data = ShippedData();
         AnnouncerSettings announcer = Load(data);
-        StudioLogoAnnouncements lines = data.Load<StudioLogoSettings>("Game/StudioLogo/StudioLogo.json").Announcements;
+        StudioLogoAnnouncements lines = data.Load<StudioLogoSettings>("Game/Intro/StudioLogo/StudioLogo.json").Announcements;
 
         foreach (string line in new[] { lines.Debug, lines.Design })
         {

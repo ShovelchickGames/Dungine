@@ -33,7 +33,7 @@ internal sealed class TownAtmosphere : IDisposable
     {
         if (well is not null && (!art.Bounds.Contains(well.X, well.Y) ||
             !art.Bounds.Contains(well.X, well.GroundY) || well.GroundY <= well.Y))
-            throw new InvalidDataException("Game/Town/Town.json: wellMist must start above its ground position inside the artwork.");
+            throw new InvalidDataException("World/Dudeburg/Town.json: wellMist must start above its ground position inside the artwork.");
 
         _well = well;
         _chimneys = chimneys;
@@ -58,7 +58,7 @@ internal sealed class TownAtmosphere : IDisposable
 
         _bellArea = bell.Bounds;
         if (_bellArea.Width <= 0 || _bellArea.Height <= 0 || !art.Bounds.Contains(_bellArea))
-            throw new InvalidDataException("Game/Town/Town.json: bell must fit inside the town artwork.");
+            throw new InvalidDataException("World/Dudeburg/Town.json: bell must fit inside the town artwork.");
 
         var original = new Color[_bellArea.Width * _bellArea.Height];
         art.GetData(0, _bellArea, original, 0, original.Length);

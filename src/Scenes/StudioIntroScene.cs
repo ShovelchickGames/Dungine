@@ -31,7 +31,7 @@ internal sealed class StudioIntroScene : IScene
     {
         _device = device;
         _next = next;
-        _settings = data.Load<StudioIntroSettings>("Game/SGIntro/SGIntro.json");
+        _settings = data.Load<StudioIntroSettings>("Game/Intro/SGIntro/SGIntro.json");
         _music = _settings.Music is { } music ? data.LoadSound(music)?.CreateInstance() : null;
         _wordmarkFont = new UiFont(device, data, _settings.Ident.WordmarkFont);
         _intro = new ShovelchickIntro(device, _wordmarkFont, _settings.Ident);

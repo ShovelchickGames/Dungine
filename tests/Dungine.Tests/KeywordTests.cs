@@ -57,11 +57,11 @@ public class KeywordTests
     {
         using var data = new GameData(AppData);
         KeywordSettings keywords = data.LoadKeywords();
-        void Check(CardDefinition card) => keywords.CheckCard(card, Colors, "Set/X/X.json");
+        void Check(CardDefinition card) => keywords.CheckCard(card, Colors, "Genre/CardBattle/Set/X/X.json");
 
         Check(Creature("Fine", 1, 1, "Red", new CardKeyword("Swift"), new CardKeyword("Ward", "Blue"), new CardKeyword("Revive", null, 1)));
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => Check(Creature("A", 1, 1, null, new CardKeyword("Flying"))));
-        Assert.Contains("Set/X/X.json", error.Message);
+        Assert.Contains("Genre/CardBattle/Set/X/X.json", error.Message);
         Assert.Contains("\"Flying\"", error.Message);
         Assert.Contains("takes a \"color\"", Assert.Throws<InvalidDataException>(() => Check(Creature("B", 1, 1, null, new CardKeyword("Ward")))).Message);
         Assert.Contains("one of Red, Blue", Assert.Throws<InvalidDataException>(() => Check(Creature("B", 1, 1, null, new CardKeyword("Ward", "Green")))).Message);

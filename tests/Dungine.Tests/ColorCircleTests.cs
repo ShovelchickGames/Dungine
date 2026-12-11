@@ -76,7 +76,7 @@ public class ColorCircleTests
     public void EveryCircleColourHasAnEntryInThePortraitRingColours()
     {
         using var data = new GameData(AppData);
-        BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
 
         ShardColorCircles circles = board.Style.ShardColorCircles;
 

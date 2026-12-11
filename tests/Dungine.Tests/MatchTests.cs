@@ -580,14 +580,14 @@ public class MatchTests
     public void TheShippedDataPlaysComputerAgainstComputerToTheEnd()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        GameRules rules = data.Load<GameRules>("Rules/Rules.json");
-        MatchSettings setup = data.Load<MatchSettings>("Match.json");
+        GameRules rules = data.Load<GameRules>("Genre/CardBattle/Rules.json");
+        MatchSettings setup = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
         Assert.Equal("Count Vorhees", data.Load<CharacterData>(setup.Player.Character).Name);
         Assert.Equal(["Zombies", "Rats", "Bats"],
             setup.Opponents.Select(side => data.Load<CharacterData>(side.Character).Name));
 
         // Sir Roderick is in no match, but his deck must load and play.
-        SideSettings roderick = setup.Player with { Character = "Actor/Everwoven/SirRoderick/SirRoderick.json" };
+        SideSettings roderick = setup.Player with { Character = "Actor/Character/SirRoderick/SirRoderick.json" };
         Assert.Equal(40, data.LoadDeck(roderick, rules).Count);
         for (int seed = 0; seed < 20; seed++)
         {
@@ -697,11 +697,11 @@ public class MatchTests
     [Fact]
     public void ImpossibleOrdersAreRefused()
     {
-        Assert.Contains("Match.json", Assert.Throws<InvalidDataException>(() =>
-            new CampaignRules(CampaignStep.Next, CampaignStep.Next, CampaignStep.Restart).Validate("Match.json"))
+        Assert.Contains("Genre/CardBattle/Match.json", Assert.Throws<InvalidDataException>(() =>
+            new CampaignRules(CampaignStep.Next, CampaignStep.Next, CampaignStep.Restart).Validate("Genre/CardBattle/Match.json"))
             .Message);
-        Assert.Contains("Game/Flow.json", Assert.Throws<InvalidDataException>(() =>
-            new FlowSettings([SceneId.Board, SceneId.Title]).Validate("Game/Flow.json")).Message);
+        Assert.Contains("Game/Intro/Flow.json", Assert.Throws<InvalidDataException>(() =>
+            new FlowSettings([SceneId.Board, SceneId.Title]).Validate("Game/Intro/Flow.json")).Message);
     }
 
     /// <summary>A defense bonus ends at its side's next turn unless the rules make it permanent.</summary>

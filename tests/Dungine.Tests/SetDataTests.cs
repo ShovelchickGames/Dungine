@@ -25,7 +25,7 @@ public class SetDataTests
         if (!File.Exists(library))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(library)!);
-            File.WriteAllText(library, """{ "setFolder": "Set", "ownerFolders": [ "Mob" ], "artExtension": ".png" }""");
+            File.WriteAllText(library, """{ "setFolder": "Genre/CardBattle/Set", "ownerFolders": [ "Mob" ], "artExtension": ".png" }""");
         }
     }
 
@@ -34,17 +34,17 @@ public class SetDataTests
     public void AlphaHasItsOwnCards()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        SetFile alpha = data.Load<SetFile>("Set/Alpha/Alpha.json").Validate("Set/Alpha/Alpha.json");
+        SetFile alpha = data.Load<SetFile>("Genre/CardBattle/Set/Alpha/Alpha.json").Validate("Genre/CardBattle/Set/Alpha/Alpha.json");
         Assert.Equal(("Alpha", "ALPH"), (alpha.Name, alpha.Code));
         Assert.Equal(276, alpha.Cards.Length);
         Assert.All(alpha.Cards, card => Assert.StartsWith("ALPH-", card.Id));
         Assert.Contains(alpha.Cards, card => card.Color == "Purple");
 
         var others = new HashSet<string>(
-            Directory.GetDirectories(Path.Combine(AppContext.BaseDirectory, "AppData", "Set"))
+            Directory.GetDirectories(Path.Combine(AppContext.BaseDirectory, "AppData", "Genre", "CardBattle", "Set"))
                 .Select(Path.GetFileName)
                 .Where(name => name is not ("Alpha" or "Beta" or "Unlimited"))
-                .SelectMany(name => data.Load<SetFile>($"Set/{name}/{name}.json").Cards)
+                .SelectMany(name => data.Load<SetFile>($"Genre/CardBattle/Set/{name}/{name}.json").Cards)
                 .Select(card => card.Name));
         Assert.DoesNotContain(alpha.Cards, card => others.Contains(card.Name));
     }
@@ -57,8 +57,8 @@ public class SetDataTests
     public void BetaReprintsAlphaWithOneNewCardAndRarities()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        SetFile alpha = data.Load<SetFile>("Set/Alpha/Alpha.json");
-        SetFile beta = data.Load<SetFile>("Set/Beta/Beta.json").Validate("Set/Beta/Beta.json");
+        SetFile alpha = data.Load<SetFile>("Genre/CardBattle/Set/Alpha/Alpha.json");
+        SetFile beta = data.Load<SetFile>("Genre/CardBattle/Set/Beta/Beta.json").Validate("Genre/CardBattle/Set/Beta/Beta.json");
         Assert.Equal(("Beta", "BETA"), (beta.Name, beta.Code));
         Assert.Equal(277, beta.Cards.Length);
         Assert.All(beta.Cards, card => Assert.StartsWith("BETA-", card.Id));
@@ -81,9 +81,9 @@ public class SetDataTests
     public void CountVorheesPlaysAPurpleAndWhiteUnlimitedDeck()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        GameRules rules = data.Load<GameRules>("Rules/Rules.json");
-        MatchSettings setup = data.Load<MatchSettings>("Match.json");
-        Assert.Equal("Actor/Everwoven/CountVorhees/CountVorhees.json", setup.Player.Character);
+        GameRules rules = data.Load<GameRules>("Genre/CardBattle/Rules.json");
+        MatchSettings setup = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
+        Assert.Equal("Actor/Character/CountVorhees/CountVorhees.json", setup.Player.Character);
         Assert.Equal(["Purple", "White"], Assert.IsType<string[]>(data.Load<CharacterData>(setup.Player.Character).Colors));
         Assert.True(File.Exists(Path.Combine(AppContext.BaseDirectory, "AppData", setup.Player.Portrait)));
         List<CardDefinition> deck = data.LoadDeck(setup.Player, rules);
@@ -103,7 +103,7 @@ public class SetDataTests
         string root = Directory.CreateTempSubdirectory().FullName;
         try
         {
-            string sets = Directory.CreateDirectory(Path.Combine(root, "Set")).FullName;
+            string sets = Directory.CreateDirectory(Path.Combine(root, "Genre", "CardBattle", "Set")).FullName;
             static string Set(string code, string card) =>
                 $$"""{ "name": "S", "code": "{{code}}", "cards": [ { "id": "{{code}}-{{card}}", "name": "{{card}}", "cost": 1, "defense": 1 } ] }""";
             WriteSetFile(sets, "One", Set("AAAA", "Alpha"));
@@ -127,7 +127,7 @@ public class SetDataTests
         string root = Directory.CreateTempSubdirectory().FullName;
         try
         {
-            string sets = Directory.CreateDirectory(Path.Combine(root, "Set")).FullName;
+            string sets = Directory.CreateDirectory(Path.Combine(root, "Genre", "CardBattle", "Set")).FullName;
             static string Set(string code, string icon) =>
                 $$"""{ "name": "S", "code": "{{code}}", {{icon}} "cards": [ { "id": "{{code}}-A", "name": "A", "cost": 1, "defense": 1 } ] }""";
             WriteSetFile(sets, "One", Set("AAAA", "\"icon\": \"Icon.png\","));
@@ -136,7 +136,7 @@ public class SetDataTests
 
             Assert.Throws<InvalidDataException>(() => data.LoadSetIcons());
             File.WriteAllBytes(Path.Combine(sets, "One", "Icon.png"), []);
-            Assert.Equal(new Dictionary<string, string> { ["AAAA"] = "Set/One/Icon.png" }, data.LoadSetIcons());
+            Assert.Equal(new Dictionary<string, string> { ["AAAA"] = "Genre/CardBattle/Set/One/Icon.png" }, data.LoadSetIcons());
         }
         finally
         {
@@ -151,12 +151,12 @@ public class SetDataTests
         string root = Directory.CreateTempSubdirectory().FullName;
         try
         {
-            string sets = Directory.CreateDirectory(Path.Combine(root, "Set")).FullName;
+            string sets = Directory.CreateDirectory(Path.Combine(root, "Genre", "CardBattle", "Set")).FullName;
             WriteSetFile(sets, "One", """{ "name": "S", "code": "AAAA", "cards": [] }""");
             File.WriteAllBytes(Path.Combine(sets, "One", "AAAA-Alpha.png"), []);
             using var data = new GameData(root);
 
-            Assert.Equal(new Dictionary<string, string> { ["AAAA-Alpha"] = "Set/One/AAAA-Alpha.png" }, data.LoadCardArt());
+            Assert.Equal(new Dictionary<string, string> { ["AAAA-Alpha"] = "Genre/CardBattle/Set/One/AAAA-Alpha.png" }, data.LoadCardArt());
         }
         finally
         {
@@ -171,7 +171,7 @@ public class SetDataTests
         string root = Directory.CreateTempSubdirectory().FullName;
         try
         {
-            string sets = Directory.CreateDirectory(Path.Combine(root, "Set")).FullName;
+            string sets = Directory.CreateDirectory(Path.Combine(root, "Genre", "CardBattle", "Set")).FullName;
             string mob = Directory.CreateDirectory(Path.Combine(root, "Mob", "Imps")).FullName;
             WriteSetFile(sets, "One",
                 """{ "name": "S", "code": "AAAA", "cards": [ { "id": "AAAA-N", "name": "N", "cost": 1, "defense": 1 } ] }""");
@@ -200,17 +200,17 @@ public class SetDataTests
     public void TheShippedSetAndDecksAreAsDesigned()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        GameRules rules = data.Load<GameRules>("Rules/Rules.json");
+        GameRules rules = data.Load<GameRules>("Genre/CardBattle/Rules.json");
         CardSet library = data.LoadSets();
         Assert.Equal(1320, library.Cards.Length);
         Assert.Equal(1320, library.Cards.Select(card => card.Id).Distinct().Count());
         Assert.All(library.Cards, card => card.Validate("library"));
 
-        CardFrameSettings frames = data.Load<CardFrameSettings>("Card/Frames.json");
+        CardFrameSettings frames = data.Load<CardFrameSettings>("Genre/CardBattle/Card/Frames.json");
         Assert.All(library.Cards, card => Assert.Contains(card.Color!, frames.Frames.Keys));
 
-        SetFile rogueFile = data.Load<SetFile>("Set/TheRogue/TheRogue.json").Validate("Set/TheRogue/TheRogue.json");
-        SetFile dragonFile = data.Load<SetFile>("Set/TheDragon/TheDragon.json").Validate("Set/TheDragon/TheDragon.json");
+        SetFile rogueFile = data.Load<SetFile>("Genre/CardBattle/Set/TheRogue/TheRogue.json").Validate("Genre/CardBattle/Set/TheRogue/TheRogue.json");
+        SetFile dragonFile = data.Load<SetFile>("Genre/CardBattle/Set/TheDragon/TheDragon.json").Validate("Genre/CardBattle/Set/TheDragon/TheDragon.json");
         Assert.Equal(("The Rogue", "RGUE"), (rogueFile.Name, rogueFile.Code));
         Assert.Equal(("The Dragon", "DRGN"), (dragonFile.Name, dragonFile.Code));
         CardSet alpha = new(rogueFile.Cards);
@@ -238,12 +238,12 @@ public class SetDataTests
 
         (string Character, string Color)[] decks =
         [
-            ("Actor/Everwoven/SirRoderick/SirRoderick.json", "White"),
-            ("Actor/Everwoven/LadyLight/LadyLight.json", "White"),
-            ("Actor/Everwoven/CountVorhees/CountVorhees.json", "Purple and White"),
-            ("Actor/Everwoven/Mordenhalden/Mordenhalden.json", "Blue"),
-            ("Actor/Everwoven/Abbazagorath/Abbazagorath.json", "Red"),
-            ("Actor/Everwoven/Shagobeth/Shagobeth.json", "Purple"),
+            ("Actor/Character/SirRoderick/SirRoderick.json", "White"),
+            ("Actor/Character/LadyLight/LadyLight.json", "White"),
+            ("Actor/Character/CountVorhees/CountVorhees.json", "Purple and White"),
+            ("Actor/Character/Mordenhalden/Mordenhalden.json", "Blue"),
+            ("Actor/Character/Abbazagorath/Abbazagorath.json", "Red"),
+            ("Actor/Character/Shagobeth/Shagobeth.json", "Purple"),
             ("Actor/Mob/Rats/Rats.json", "Purple"),
             ("Actor/Mob/Zombies/Zombies.json", "Purple"),
             ("Actor/Mob/Bats/Bats.json", "Purple"),
@@ -275,11 +275,11 @@ public class SetDataTests
     public void ACardInSeveralSetsIsTheSameCard()
     {
         string root = Path.Combine(Path.GetTempPath(), "queenofthedarkness-sets-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(root, "Set"));
+        Directory.CreateDirectory(Path.Combine(root, "Genre", "CardBattle", "Set"));
         static string Card(string code, string name, int attack, string? color = "Red") =>
             $"{{ \"id\": \"{code}-{name.Replace(' ', '_')}\", \"name\": \"{name}\", \"cost\": 1, \"attack\": {attack}, \"defense\": 1, \"color\": \"{color}\" }}";
         void Write(string file, string name, string code, params string[] cards) => WriteSetFile(
-            Path.Combine(root, "Set"), Path.GetFileNameWithoutExtension(file),
+            Path.Combine(root, "Genre", "CardBattle", "Set"), Path.GetFileNameWithoutExtension(file),
             $"{{ \"name\": \"{name}\", \"code\": \"{code}\", \"cards\": [ {string.Join(", ", cards)} ] }}");
         try
         {
@@ -323,7 +323,7 @@ public class SetDataTests
     public void MobColorsNameFrames()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        string[] frames = [.. data.Load<CardFrameSettings>("Card/Frames.json").Frames.Keys];
+        string[] frames = [.. data.Load<CardFrameSettings>("Genre/CardBattle/Card/Frames.json").Frames.Keys];
         foreach ((string name, string[] colors) in new (string, string[])[]
             {
                 ("Bats", ["Purple"]), ("Hags", ["Purple"]), ("Kobolds", ["Red"]), ("Ogres", ["Red"]),
@@ -336,7 +336,7 @@ public class SetDataTests
             Assert.Equal(colors, data.Load<CharacterData>(file).Validate(file, frames).Colors);
         }
 
-        foreach (string file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AppData", "Actor", "Everwoven"), "*.json", SearchOption.AllDirectories))
+        foreach (string file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "AppData", "Actor", "Character"), "*.json", SearchOption.AllDirectories))
         {
             string relative = Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "AppData"), file);
             data.Load<CharacterData>(relative).Validate(relative, frames);
@@ -355,7 +355,7 @@ public class SetDataTests
     public void EveryFrameColorHasARingColor()
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
-        BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
         string[] frames = [.. data.Load<CardFrameSettings>(board.CardFrames).Frames.Keys];
         Assert.All(frames, color => Assert.Contains(color, board.Style.PortraitRing.Colors.Keys));
     }
@@ -369,9 +369,9 @@ public class SetDataTests
         var cards = data.LoadSets().Cards;
         string[] files = [.. cards.Select(card => card.Effect).OfType<string>()];
 
-        Assert.Contains("Effects/Fireball/Fireball.json", files);
-        Assert.Contains("Effects/Zap/Zap.json", files);
-        Assert.Contains("Effects/LightningBolt/LightningBolt.json", files);
+        Assert.Contains("Genre/CardBattle/Effects/Fireball/Fireball.json", files);
+        Assert.Contains("Genre/CardBattle/Effects/Zap/Zap.json", files);
+        Assert.Contains("Genre/CardBattle/Effects/LightningBolt/LightningBolt.json", files);
         foreach (string file in files)
         {
             SpellEffect effect = data.Load<SpellEffect>(file);
@@ -399,8 +399,8 @@ public class SetDataTests
         string root = Directory.CreateTempSubdirectory().FullName;
         try
         {
-            Directory.CreateDirectory(Path.Combine(root, "Card"));
-            File.WriteAllText(Path.Combine(root, "Card", "Library.json"),
+            Directory.CreateDirectory(Path.Combine(root, "Genre", "CardBattle", "Card"));
+            File.WriteAllText(Path.Combine(root, "Genre", "CardBattle", "Card", "Library.json"),
                 """{ "setFolder": "Decks", "ownerFolders": [ "Beasts" ], "artExtension": ".jpg" }""");
             WriteSetFile(Path.Combine(root, "Decks"), "One",
                 """{ "name": "S", "code": "AAAA", "cards": [ { "id": "AAAA-Alpha", "name": "Alpha", "cost": 1, "defense": 1 } ] }""");
@@ -427,10 +427,10 @@ public class SetDataTests
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
         LibrarySettings library = data.LoadLibrary();
-        Assert.Equal("Set", library.SetFolder);
+        Assert.Equal("Genre/CardBattle/Set", library.SetFolder);
         Assert.Contains("Library.json", Assert.Throws<InvalidDataException>(
-            () => (library with { SetFolder = " " }).Validate("Card/Library.json")).Message);
-        Assert.Throws<InvalidDataException>(() => (library with { ArtExtension = "png" }).Validate("Card/Library.json"));
+            () => (library with { SetFolder = " " }).Validate("Genre/CardBattle/Card/Library.json")).Message);
+        Assert.Throws<InvalidDataException>(() => (library with { ArtExtension = "png" }).Validate("Genre/CardBattle/Card/Library.json"));
     }
 }
 

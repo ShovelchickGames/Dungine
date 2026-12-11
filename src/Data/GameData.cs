@@ -53,10 +53,21 @@ internal sealed class GameData(string root) : IDisposable
     /// <param name="file">The path inside AppData.</param>
     /// <returns>The absolute asset path.</returns>
     internal string AssetPath(string file) =>
-        Path.GetFullPath(Path.Combine(IsKeptInSource(file) ? SourceRoot! : root, file));
+        Path.GetFullPath(Path.Combine(IsKeptInSource(file) ? SourceFolderFor(file) : root, file));
+
+    // Until carts are loaded as layers, the game's files (the cart) are copied over the engine's into AppData. A kept folder that
+    // the cart holds is the cart's own in the source tree; any other is the engine's.
+    private string SourceFolderFor(string file)
+    {
+        string? cart = SourceRoot is null ? null : Path.Combine(Path.GetDirectoryName(SourceRoot)!, "NonameWorld.cart");
+        string relative = file.Replace('\\', '/').TrimEnd('/');
+        bool inCart = cart is not null && (Directory.Exists(Path.Combine(cart, relative)) || File.Exists(Path.Combine(cart, relative))
+            || _keptInSource.Any(folder => (relative + "/").StartsWith(folder, StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.Combine(cart, folder))));
+        return inCart ? cart! : SourceRoot!;
+    }
 
     /// <summary>
-    /// The source tree's Engine.pak folder, when the AppData being read belongs to a build inside the game's source; otherwise null.
+    /// The source tree's Engine.pak folder (its NonameWorld.cart beside it holds the game's own files), when the AppData being read belongs to a build inside the game's source; otherwise null.
     /// </summary>
     public string? SourceRoot { get; } = FindSourceRoot(root);
 
@@ -213,7 +224,7 @@ internal sealed class GameData(string root) : IDisposable
                 if (card.Keywords is { Length: > 0 })
                 {
                     keywords ??= LoadKeywords();
-                    colors ??= [.. Load<CardFrameSettings>(Load<BoardSettings>("GameBoard/GameBoard.json").CardFrames).Frames.Keys];
+                    colors ??= [.. Load<CardFrameSettings>(Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").CardFrames).Frames.Keys];
                     keywords.CheckCard(card, colors, file);
                 }
 
@@ -284,17 +295,17 @@ internal sealed class GameData(string root) : IDisposable
     /// <summary>Reads the keywords cards may have.</summary>
     /// <returns>The keywords.</returns>
     /// <exception cref="InvalidDataException">Card/Keywords.json is missing or is not valid.</exception>
-    public KeywordSettings LoadKeywords() => Load<KeywordSettings>("Card/Keywords.json").Validate("Card/Keywords.json");
+    public KeywordSettings LoadKeywords() => Load<KeywordSettings>("Genre/CardBattle/Card/Keywords.json").Validate("Genre/CardBattle/Card/Keywords.json");
 
     /// <summary>Reads where the game's cards are kept.</summary>
     /// <returns>The folders of the sets and of those that own cards, and the type of the cards' art.</returns>
     /// <exception cref="InvalidDataException">Card/Library.json is missing or is not valid.</exception>
-    public LibrarySettings LoadLibrary() => Load<LibrarySettings>("Card/Library.json").Validate("Card/Library.json");
+    public LibrarySettings LoadLibrary() => Load<LibrarySettings>("Genre/CardBattle/Card/Library.json").Validate("Genre/CardBattle/Card/Library.json");
 
     /// <summary>Reads the official rarities, from the most common to the rarest, and how their set icons look.</summary>
     /// <returns>The rarities and the numbers their icons share.</returns>
     /// <exception cref="InvalidDataException">Card/Rarities.json is missing or is not a valid list of rarities.</exception>
-    public RaritySettings LoadRarities() => Load<RaritySettings>("Card/Rarities.json").Validate("Card/Rarities.json");
+    public RaritySettings LoadRarities() => Load<RaritySettings>("Genre/CardBattle/Card/Rarities.json").Validate("Genre/CardBattle/Card/Rarities.json");
 
     /// <summary>Reads one side's deck from the cards in all the sets, and checks it against the rules.</summary>
     /// <param name="side">The files the side uses.</param>
@@ -307,7 +318,7 @@ internal sealed class GameData(string root) : IDisposable
     public List<CardDefinition> LoadDeck(SideSettings side, GameRules rules, CardSet? library = null)
     {
         CharacterData character = Load<CharacterData>(side.Character);
-        character.Validate(side.Character, Load<CardFrameSettings>(Load<BoardSettings>("GameBoard/GameBoard.json").CardFrames).Frames.Keys);
+        character.Validate(side.Character, Load<CardFrameSettings>(Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").CardFrames).Frames.Keys);
         DeckEntry[]? own = character.Deck;
         if ((own is null) == (side.Deck is null))
         {

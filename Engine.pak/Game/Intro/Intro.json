@@ -1,5 +1,5 @@
 {
-  "script": "DungeonCrawler/Town/Intro/Narrator.md",
+  "script": "World/Dudeburg/Intro/Narrator.md",
   "font": "Game/Fonts/UiFont.json",
   "skipText": "[SKIP]",
   "backgroundColor": "#13110F",
@@ -8,8 +8,8 @@
   "voice": "DudeburgNarrator",
   "pronunciations": "Game/Intro/Pronunciations.json",
   "paragraphPauseSeconds": 0.6,
-  "eastWatercolor": "DungeonCrawler/Town/Intro/Dudeburg-East-Watercolor.jpg",
-  "wellWatercolor": "DungeonCrawler/Town/Intro/Dudeburg-Well-Watercolor.jpg",
+  "eastWatercolor": "World/Dudeburg/Intro/Dudeburg-East-Watercolor.jpg",
+  "wellWatercolor": "World/Dudeburg/Intro/Dudeburg-Well-Watercolor.jpg",
   "watercolorFadeSeconds": 4,
   "watercolorVignetteOpacity": 0.35
 }

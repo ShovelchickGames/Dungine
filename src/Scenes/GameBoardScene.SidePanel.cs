@@ -254,7 +254,7 @@ internal sealed partial class GameBoardScene
     private Color RingColor(string name, string setting) =>
         Style.PortraitRing.Colors.TryGetValue(name, out Color color)
             ? color
-            : throw new InvalidDataException($"GameBoard/GameBoard.json portraitRing.colors has no color for \"{name}\" ({setting}).");
+            : throw new InvalidDataException($"Genre/CardBattle/GameBoard/GameBoard.json portraitRing.colors has no color for \"{name}\" ({setting}).");
 
     /// <summary>
     /// Draws a circle for each colour in an arc up the left of the player's portrait, in line with the counters' boxes,

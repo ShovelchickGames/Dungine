@@ -53,7 +53,7 @@ internal sealed record PaletteLayout(Rectangle[] Tabs, Rectangle[] Tools, Rectan
 /// </summary>
 internal sealed class MapEditorPalette : IDisposable
 {
-    private const string TextureFolder = "DungeonCrawler/Asset";
+    private const string TextureFolder = "Genre/DungeonCrawler/Asset";
 
     private readonly MapEditorPaletteSettings _settings;
     private readonly Dictionary<PaletteTab, List<FloorTile>> _tiles;

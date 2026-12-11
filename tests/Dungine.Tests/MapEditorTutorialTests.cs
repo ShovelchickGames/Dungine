@@ -11,7 +11,7 @@ namespace Dungine.Tests;
 /// <summary>Tests the map editor's tutorial: its pages, its animations and the memory that it was offered.</summary>
 public class MapEditorTutorialTests
 {
-    private const string File = "DungeonCrawler/MapEditor/Tutorial.json";
+    private const string File = "Genre/DungeonCrawler/MapEditor/Tutorial.json";
     private static readonly string AppData = Path.Combine(AppContext.BaseDirectory, "AppData");
 
     private static TutorialStep Move(double at, double x, double y) => new(at, "move", x, y);

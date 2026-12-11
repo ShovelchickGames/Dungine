@@ -123,7 +123,7 @@ internal sealed partial class GameBoardScene : IScene
         _device = device;
         _data = data;
         _random = random ?? Random.Shared;
-        _settings = data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
+        _settings = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").Validate("Genre/CardBattle/GameBoard/GameBoard.json");
         _preferences = PlayerPreferences.Load(
             PlayerPreferences.PathIn(data.Load<GameSettings>("Game/Game.json").PreferencesFolder), Math.Max(0, _settings.Text.Phases.Length - 1));
         if (_settings.Style.Phases.IconAtlas is { } iconAtlas)
@@ -152,8 +152,8 @@ internal sealed partial class GameBoardScene : IScene
         _voices = VoiceSettings.Load(data);
         _voicePlayer = new BabbleVoicePlayer(_voices,
             data.Load<PronunciationSettings>(PronunciationsFile).Build(PronunciationsFile));
-        _setup = data.Load<MatchSettings>("Match.json");
-        _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Match.json"));
+        _setup = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
+        _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Genre/CardBattle/Match.json"));
         StartMatch();
     }
 
@@ -170,8 +170,8 @@ internal sealed partial class GameBoardScene : IScene
     [MemberNotNull(nameof(_match), nameof(_setup), nameof(_behavior))]
     private void StartMatch()
     {
-        GameRules rules = _data.Load<GameRules>("Rules/Rules.json");
-        _setup = _data.Load<MatchSettings>("Match.json");
+        GameRules rules = _data.Load<GameRules>("Genre/CardBattle/Rules.json");
+        _setup = _data.Load<MatchSettings>("Genre/CardBattle/Match.json");
         SideSettings opponent = _encounter?.Opponent ?? _setup.Opponents[_campaign.Opponent];
         foreach ((Side side, SideSettings who) in new[] { (Side.Player, _setup.Player), (Side.Opponent, opponent) })
         {

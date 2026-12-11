@@ -39,7 +39,7 @@ internal sealed class ConfirmDialog : IDisposable
     public ConfirmDialog(GraphicsDevice device, GameData data)
     {
         _device = device;
-        _settings = data.Load<DialogSettings>("Game/Dialog.json").Validate("Game/Dialog.json");
+        _settings = data.Load<DialogSettings>("Game/Messages.json").Validate("Game/Messages.json");
         _sprites = new SpriteBatch(device);
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);
@@ -76,7 +76,7 @@ internal sealed class ConfirmDialog : IDisposable
     {
         _open = _settings.Dialogs.ContainsKey(name)
             ? name
-            : throw new InvalidDataException($"Game/Dialog.json has no dialog \"{name}\".");
+            : throw new InvalidDataException($"Game/Messages.json has no dialog \"{name}\".");
     }
 
     /// <summary>Reads what the player did, while a question is open.</summary>

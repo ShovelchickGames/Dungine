@@ -120,7 +120,7 @@ public class DungeonTests
     public void ShippedDungeonLoads()
     {
         using var data = new GameData(AppData);
-        DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("DungeonCrawler/UI/DungeonCrawlerUI.json");
+        DungeonSettings settings = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json").Validate("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json");
         Assert.True(File.Exists(Path.Combine(AppData, settings.Font)));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.StoneTexture)));
         string[] stones = Assert.IsType<string[]>(settings.View.StoneVariants);
@@ -128,8 +128,8 @@ public class DungeonTests
         Assert.All(stones, stone => Assert.True(File.Exists(Path.Combine(AppData, stone))));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.OakDoorTexture)));
         Assert.True(File.Exists(Path.Combine(AppData, settings.View.SteelDoorTexture)));
-        Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Dialog.json").Dialogs.Keys);
-        Assert.Equal(DialogAction.ReturnToTitle, data.Load<DialogSettings>("Game/Dialog.json").Dialogs[settings.Question].OnConfirm);
+        Assert.Contains(settings.Question, data.Load<DialogSettings>("Game/Messages.json").Dialogs.Keys);
+        Assert.Equal(DialogAction.ReturnToTitle, data.Load<DialogSettings>("Game/Messages.json").Dialogs[settings.Question].OnConfirm);
     }
 
     /// <summary>The map sits inside the design area.</summary>
@@ -137,7 +137,7 @@ public class DungeonTests
     public void TheMapFitsTheDesignArea()
     {
         using var data = new GameData(AppData);
-        DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json");
+        DungeonSettings settings = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json");
         var design = new Rectangle(0, 0, settings.DesignWidth, settings.DesignHeight);
 
         Assert.True(design.Contains(settings.Map.Bounds), $"{settings.Map.Bounds} is outside the design area");
@@ -150,7 +150,7 @@ public class DungeonTests
     public void TheViewFillsTheWindowsHeightAndSitsAtItsRightEdge(int width, int height)
     {
         using var data = new GameData(AppData);
-        DungeonViewSettings view = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json").View;
+        DungeonViewSettings view = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json").View;
 
         Rectangle area = view.AreaIn(new Point(width, height));
 
@@ -188,7 +188,7 @@ public class DungeonTests
     public void MapFitsItsAreaAndMarksThePartyAndItsFacing()
     {
         using var data = new GameData(AppData);
-        DungeonSettings settings = data.Load<DungeonSettings>("DungeonCrawler/UI/DungeonCrawlerUI.json");
+        DungeonSettings settings = data.Load<DungeonSettings>("Genre/DungeonCrawler/UI/DungeonCrawlerUI.json");
         DungeonFloor floor = FloorLibrary.Blank(1, "Floor 1", settings.BlankFloor.Width, settings.BlankFloor.Height).Validate("blank");
 
         (Point origin, int cell) = DungeonLayout.MapCells(settings.Map, floor.Width, floor.Height);

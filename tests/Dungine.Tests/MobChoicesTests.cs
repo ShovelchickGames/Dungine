@@ -17,7 +17,7 @@ public class MobChoicesTests
     public void EveryMobIsListedByName()
     {
         using var data = new GameData(AppData);
-        MapEditorSettings settings = data.Load<MapEditorSettings>("DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Validate("editor");
+        MapEditorSettings settings = data.Load<MapEditorSettings>("Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json").Validate("editor");
         List<MobChoice> mobs = MobChoices.List(data, settings.MobsFolder);
 
         string[] folders = [.. Directory.GetDirectories(Path.Combine(AppData, settings.MobsFolder)).Select(Path.GetFileName).OfType<string>()];

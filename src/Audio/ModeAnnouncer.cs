@@ -15,7 +15,7 @@ namespace Dungine.Audio;
 /// <remarks>If the computer has no audio device the announcer stays quiet, as the rest of the game's sounds do.</remarks>
 internal sealed class ModeAnnouncer : IDisposable
 {
-    private const string AnnouncerFile = "Game/Announcer.json";
+    private const string AnnouncerFile = "Game/Audio/Voice/CheatCode.json";
 
     private readonly AnnouncerSettings _settings;
     private readonly Dictionary<string, SoundEffect> _lines = [];

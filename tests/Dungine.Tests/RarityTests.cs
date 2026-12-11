@@ -21,23 +21,23 @@ public class RarityTests
         }
 
         string root = Path.Combine(Path.GetTempPath(), "queenofthedarkness-rarity-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(Path.Combine(root, "Set"));
-        Directory.CreateDirectory(Path.Combine(root, "Card"));
-        File.WriteAllText(Path.Combine(root, "Card", "Rarities.json"),
+        Directory.CreateDirectory(Path.Combine(root, "Genre", "CardBattle", "Set"));
+        Directory.CreateDirectory(Path.Combine(root, "Genre", "CardBattle", "Card"));
+        File.WriteAllText(Path.Combine(root, "Genre", "CardBattle", "Card", "Rarities.json"),
             "{ \"outlineWidth\": 0, \"glowRadius\": 0, \"rarities\": [ { \"name\": \"Common\", \"color\": \"#2B2B2B\" }, { \"name\": \"Rare\", \"color\": \"#D4A63A\" } ] }");
         static string Cards(string rarity) =>
             $"{{ \"name\": \"A\", \"code\": \"AAAA\", \"cards\": [ {{ \"id\": \"AAAA-Imp\", \"name\": \"Imp\", \"cost\": 1, \"defense\": 1, \"rarity\": \"{rarity}\" }} ] }}";
         try
         {
-            WriteSetFile(Path.Combine(root, "Set"), "A", Cards("Rare"));
+            WriteSetFile(Path.Combine(root, "Genre", "CardBattle", "Set"), "A", Cards("Rare"));
             using (var data = new GameData(root))
                 Assert.Equal("Rare", data.LoadSets().Cards.Single().Rarity);
 
-            WriteSetFile(Path.Combine(root, "Set"), "A", Cards("Mythic"));
+            WriteSetFile(Path.Combine(root, "Genre", "CardBattle", "Set"), "A", Cards("Mythic"));
             using (var data = new GameData(root))
             {
                 string message = Assert.Throws<InvalidDataException>(() => data.LoadSets()).Message;
-                Assert.Contains("Set/A/A.json", message);
+                Assert.Contains("Genre/CardBattle/Set/A/A.json", message);
                 Assert.Contains("Mythic", message);
             }
         }

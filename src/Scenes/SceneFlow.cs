@@ -18,7 +18,7 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
     /// </summary>
     public IScene EnterDungeon()
     {
-        IScene scene = new PlaceholderScene(device, data, "Game/DungeonIntro/DungeonIntro.json", StartDungeon);
+        IScene scene = new PlaceholderScene(device, data, "Genre/DungeonCrawler/Dudeburg/DungeonIntro.json", StartDungeon);
         if (flow.Questions?.GetValueOrDefault(SceneId.Town) is { } question)
             _questions.Add(scene, question);
         return scene;
@@ -89,7 +89,7 @@ internal sealed class SceneFlow(GraphicsDevice device, GameData data, FlowSettin
             SceneId.Intro => new DudeburgIntroScene(device, data, Next),
             SceneId.Town => new TownScene(device, data, EnterDungeon),
             SceneId.Board => new GameBoardScene(device, data),
-            _ => throw new InvalidDataException($"Game/Flow.json names an unknown screen: {flow.Scenes[index]}."),
+            _ => throw new InvalidDataException($"Game/Intro/Flow.json names an unknown screen: {flow.Scenes[index]}."),
         };
     }
 }

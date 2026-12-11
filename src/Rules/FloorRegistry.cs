@@ -111,7 +111,7 @@ internal sealed record FloorObjectType(RegistryObjectEntry Entry, int Order)
 internal sealed class FloorRegistry
 {
     /// <summary>The folder inside AppData that holds the registry files.</summary>
-    public const string Folder = "DungeonCrawler/Registry";
+    public const string Folder = "Genre/DungeonCrawler/Registry";
 
     /// <summary>The id of an open edge.</summary>
     public const string OpenEdgeId = "edge.open";

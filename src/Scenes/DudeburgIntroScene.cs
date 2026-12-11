@@ -14,7 +14,7 @@ namespace Dungine.Scenes;
 internal sealed class DudeburgIntroScene : IScene
 {
     private const string SettingsFile = "Game/Intro/Intro.json";
-    private const string PronunciationsFile = "Game/Pronunciations.json";
+    private const string PronunciationsFile = "Audio/Voice/DudeburgIntro-Pronunciation.json";
     private static readonly string[] Headings = ["One", "Two"];
     private readonly GraphicsDevice _device;
     private readonly Func<IScene> _next;

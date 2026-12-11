@@ -48,7 +48,7 @@ internal sealed class TownScene : IScene
         _device = device;
         _data = data;
         _enterDungeon = enterDungeon;
-        const string settingsFile = "Game/Town/Town.json";
+        const string settingsFile = "World/Dudeburg/Town.json";
         _settings = data.Load<TownSettings>(settingsFile).Validate(settingsFile);
         _art = data.LoadTexture(device, _settings.Art);
         if (_settings.LitArt is { } litArt && _settings.LightAreas is { Length: > 1 } lightAreas)

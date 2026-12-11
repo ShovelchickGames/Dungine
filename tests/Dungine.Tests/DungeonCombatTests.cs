@@ -29,7 +29,7 @@ public class DungeonCombatTests
     public void EveryMobCanBeFought()
     {
         using var data = new GameData(AppData);
-        GameRules rules = data.Load<GameRules>("Rules/Rules.json");
+        GameRules rules = data.Load<GameRules>("Genre/CardBattle/Rules.json");
         CardSet library = data.LoadSets();
 
         foreach (MobChoice mob in MobChoices.List(data, Mobs))

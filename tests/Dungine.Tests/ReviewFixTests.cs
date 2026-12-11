@@ -25,10 +25,10 @@ public class ReviewFixTests
     {
         using var data = new GameData(AppData);
         data.Load<GameSettings>("Game/Game.json").Validate("Game/Game.json");
-        data.Load<DialogSettings>("Game/Dialog.json").Validate("Game/Dialog.json");
-        data.Load<BoardSettings>("GameBoard/GameBoard.json").Validate("GameBoard/GameBoard.json");
+        data.Load<DialogSettings>("Game/Messages.json").Validate("Game/Messages.json");
+        data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").Validate("Genre/CardBattle/GameBoard/GameBoard.json");
 
-        CardFrameSettings frames = data.Load<CardFrameSettings>("Card/Frames.json");
+        CardFrameSettings frames = data.Load<CardFrameSettings>("Genre/CardBattle/Card/Frames.json");
         Assert.All(frames.Frames.Keys, color => Assert.True(frames.GlowColors.ContainsKey(color), color));
         Assert.All(frames.Frames.Keys, color => Assert.True(frames.CostColors.ContainsKey(color), color));
         Assert.True(frames.Notch.Right > frames.Notch.Left && frames.Notch.Bottom > frames.Notch.Top);
@@ -43,11 +43,11 @@ public class ReviewFixTests
         Assert.Contains("Game.json", Assert.Throws<InvalidDataException>(
             () => (game with { WindowHeight = 0 }).Validate("Game.json")).Message);
 
-        FlowSettings flow = data.Load<FlowSettings>("Game/Flow.json");
-        Assert.Contains("Game/Flow.json", Assert.Throws<InvalidDataException>(() =>
-            (flow with { Scenes = [SceneId.Title, SceneId.Board], Questions = new() { [SceneId.DungineIntro] = "exit" } }).Validate("Game/Flow.json")).Message);
+        FlowSettings flow = data.Load<FlowSettings>("Game/Intro/Flow.json");
+        Assert.Contains("Game/Intro/Flow.json", Assert.Throws<InvalidDataException>(() =>
+            (flow with { Scenes = [SceneId.Title, SceneId.Board], Questions = new() { [SceneId.DungineIntro] = "exit" } }).Validate("Game/Intro/Flow.json")).Message);
 
-        BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
         BoardSettings Sorted(string[] order) => board with
         {
             Layout = board.Layout with { HandSortButton = board.Layout.HandSortButton with { Order = order } }
@@ -64,7 +64,7 @@ public class ReviewFixTests
             Style = board.Style with { Sleep = board.Style.Sleep with { CycleSeconds = 0 } }
         }).Validate("GameBoard.json"));
 
-        SpellEffect effect = data.Load<SpellEffect>("Effects/Fireball/Fireball.json");
+        SpellEffect effect = data.Load<SpellEffect>("Genre/CardBattle/Effects/Fireball/Fireball.json");
         Assert.Throws<InvalidDataException>(() => (effect with { FlightSeconds = 0 }).Validate("Fireball.json"));
     }
 

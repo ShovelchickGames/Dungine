@@ -69,23 +69,20 @@ public class GameDataTests
 
         data.Load<GameSettings>("Game/Game.json");
         data.Load<InputSettings>("Game/Input.json");
-        data.Load<FlowSettings>("Game/Flow.json").Validate("Game/Flow.json");
-        StudioIntroSettings intro = data.Load<StudioIntroSettings>("Game/SGIntro/SGIntro.json");
+        data.Load<FlowSettings>("Game/Intro/Flow.json").Validate("Game/Intro/Flow.json");
+        StudioIntroSettings intro = data.Load<StudioIntroSettings>("Game/Intro/SGIntro/SGIntro.json");
         FontFile introFont = data.Load<FontFile>(intro.Ident.WordmarkFont);
-        DungineSettings dungine = data.Load<DungineSettings>("Dungine/Dungine.json");
-        TitleSettings title = data.Load<TitleSettings>("Game/TitleScreen/TitleScreen.json");
-        BoardSettings board = data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        TitleSettings title = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");
+        BoardSettings board = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
         FontFile font = data.Load<FontFile>(board.Font);
         FontFile cardFont = data.Load<FontFile>(board.CardFont);
         FontFile shardFont = data.Load<FontFile>(board.ShardFont);
-        MatchSettings match = data.Load<MatchSettings>("Match.json");
+        MatchSettings match = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
 
         string[] assets =
         [
             introFont.File,
             Assert.IsType<string>(intro.Music),
-            dungine.Frames,
-            dungine.Sound,
             title.TitleFont,
             Assert.IsType<string>(title.AppearanceSound),
             match.Player.Portrait,
@@ -96,10 +93,5 @@ public class GameDataTests
             .. board.Style.Sleep.Pieces.Select(piece => piece.Image),
         ];
         Assert.All(assets, asset => Assert.True(File.Exists(Path.Combine(Root, asset)), asset));
-
-        using ZipArchive frames = ZipFile.OpenRead(Path.Combine(Root, dungine.Frames));
-        Assert.Equal(8.5, frames.Entries.Count / dungine.FramesPerSecond);
-        Assert.Equal(Enumerable.Range(0, frames.Entries.Count).Select(i => $"frame-{i:D4}.png"),
-            frames.Entries.Select(frame => frame.Name).Order(StringComparer.Ordinal));
     }
 }

@@ -1,8 +1,8 @@
 {
   "campaign": { "afterWin": "Next", "afterLoss": "Restart", "afterFinalWin": "Restart" },
   "player": {
-    "character": "Actor/Everwoven/CountVorhees/CountVorhees.json",
-    "portrait": "Actor/Everwoven/CountVorhees/CountVorhees-Portrait.png"
+    "character": "Actor/Character/CountVorhees/CountVorhees.json",
+    "portrait": "Actor/Character/CountVorhees/CountVorhees-Portrait.png"
   },
   "opponents": [
     {

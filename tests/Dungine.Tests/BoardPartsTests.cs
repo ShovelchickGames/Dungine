@@ -29,7 +29,7 @@ public class BoardPartsTests
     private static BoardSettings Board()
     {
         using var data = new GameData(AppData);
-        return data.Load<BoardSettings>("GameBoard/GameBoard.json");
+        return data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json");
     }
 
     /// <summary>Every character is as wide as the text size, so widths are easy to count.</summary>

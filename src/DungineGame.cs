@@ -426,10 +426,10 @@ public class DungineGame : Game
     /// <inheritdoc/>
     protected override void LoadContent()
     {
-        FlowSettings flow = _data.Load<FlowSettings>("Game/Flow.json").Validate("Game/Flow.json");
+        FlowSettings flow = _data.Load<FlowSettings>("Game/Intro/Flow.json").Validate("Game/Intro/Flow.json");
         _flow = new SceneFlow(GraphicsDevice, _data, flow);
         _dialog = new ConfirmDialog(GraphicsDevice, _data);
-        _dialog.Require((IEnumerable<string>?)flow.Questions?.Values ?? [], "Game/Flow.json");
+        _dialog.Require((IEnumerable<string>?)flow.Questions?.Values ?? [], "Game/Intro/Flow.json");
         WindowLimits.HoldCloseRequests();
         WindowLimits.WatchLeftPresses();
         _scene = _flow.Start();

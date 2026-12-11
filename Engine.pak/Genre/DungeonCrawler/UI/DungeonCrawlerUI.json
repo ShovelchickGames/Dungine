@@ -1,5 +1,5 @@
 {
-  "floor": "DungeonCrawler/DungeonMap/Floor01.json",
+  "floor": "Genre/DungeonCrawler/Dudeburg/DungeonMap/Floor01.json",
   "blankFloor": { "name": "Floor 1", "width": 32, "height": 32 },
   "question": "leaveDungeon",
   "entranceQuestion": "returnToTown",
@@ -19,20 +19,20 @@
     "doorColor": "#7A4B2A",
     "doorIronColor": "#4A484E",
     "doorFrameColor": "#8E897C",
-    "stoneTexture": "DungeonCrawler/Asset/StoneWall_A.png",
+    "stoneTexture": "Genre/DungeonCrawler/Asset/StoneWall_A.png",
     "stoneVariants": [
-      "DungeonCrawler/Asset/StoneWall_B.png",
-      "DungeonCrawler/Asset/StoneWall_C.png",
-      "DungeonCrawler/Asset/StoneWall_D.png"
+      "Genre/DungeonCrawler/Asset/StoneWall_B.png",
+      "Genre/DungeonCrawler/Asset/StoneWall_C.png",
+      "Genre/DungeonCrawler/Asset/StoneWall_D.png"
     ],
     "dirtFloorTextures": [
-      "DungeonCrawler/Asset/DirtFloor_A.png",
-      "DungeonCrawler/Asset/DirtFloor_B.png",
-      "DungeonCrawler/Asset/DirtFloor_C.png",
-      "DungeonCrawler/Asset/DirtFloor_D.png"
+      "Genre/DungeonCrawler/Asset/DirtFloor_A.png",
+      "Genre/DungeonCrawler/Asset/DirtFloor_B.png",
+      "Genre/DungeonCrawler/Asset/DirtFloor_C.png",
+      "Genre/DungeonCrawler/Asset/DirtFloor_D.png"
     ],
-    "oakDoorTexture": "DungeonCrawler/Asset/OakDoor_C.png",
-    "steelDoorTexture": "DungeonCrawler/Asset/SteelDoor_C.png",
+    "oakDoorTexture": "Genre/DungeonCrawler/Asset/OakDoor_C.png",
+    "steelDoorTexture": "Genre/DungeonCrawler/Asset/SteelDoor_C.png",
     "editorCorner": 40,
     "doorOpenSeconds": 0.5,
     "doorOpenDegrees": 85,

@@ -5,7 +5,7 @@
   "titleColor": "#000000",
   "titleHeightFraction": 0.14,
   "maxTitleWidthFraction": 0.9,
-  "appearanceSound": "Game/TitleScreen/Clunk.wav",
+  "appearanceSound": "Game/Intro/TitleScreen/Clunk.wav",
   "menuButtons": {
     "font": "Game/Fonts/UiFont.json",
     "delaySeconds": 3,

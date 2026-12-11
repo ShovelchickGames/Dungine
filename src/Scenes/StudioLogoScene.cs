@@ -37,9 +37,9 @@ internal sealed class StudioLogoScene : IScene
         _device = device;
         _data = data;
         _next = next;
-        _settings = data.Load<StudioLogoSettings>("Game/StudioLogo/StudioLogo.json");
+        _settings = data.Load<StudioLogoSettings>("Game/Intro/StudioLogo/StudioLogo.json");
         if (_settings.Images.Length == 0)
-            throw new InvalidDataException(data.AssetPath("Game/StudioLogo/StudioLogo.json") + " needs at least one image.");
+            throw new InvalidDataException(data.AssetPath("Game/Intro/StudioLogo/StudioLogo.json") + " needs at least one image.");
 
         _images = [.. _settings.Images.Select(file => data.LoadTexture(device, file))];
         // Every image sits on the first image's background, so the screens match.
@@ -49,7 +49,7 @@ internal sealed class StudioLogoScene : IScene
         if (_settings.Wordmark is { } wordmark)
         {
             if (wordmark.Image < 0 || wordmark.Image >= _images.Length)
-                throw new InvalidDataException(data.AssetPath("Game/StudioLogo/StudioLogo.json") + " puts the wordmark on an image that is not listed.");
+                throw new InvalidDataException(data.AssetPath("Game/Intro/StudioLogo/StudioLogo.json") + " puts the wordmark on an image that is not listed.");
 
             _images[wordmark.Image] = InkMask(_images[wordmark.Image]);
             _wordmarkFont = new UiFont(device, data, wordmark.Font);

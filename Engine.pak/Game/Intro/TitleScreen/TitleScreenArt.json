@@ -7,7 +7,7 @@
     "font": "Game/Fonts/DisplayFont.json",
     "text": "Play",
     "capText": "Pl",
-    "file": "Game/TitleScreen/PlayButton.png",
+    "file": "Game/Intro/TitleScreen/PlayButton.png",
     "imageWidth": 432,
     "imageHeight": 172,
     "fontSize": 96,

@@ -23,8 +23,8 @@ namespace Dungine.Scenes;
 /// </summary>
 internal sealed class MapEditorScene : IScene
 {
-    private const string SettingsFile = "DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json";
-    private const string TutorialFile = "DungeonCrawler/MapEditor/Tutorial.json";
+    private const string SettingsFile = "Genre/DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json";
+    private const string TutorialFile = "Genre/DungeonCrawler/MapEditor/Tutorial.json";
 
     // A held Backspace deletes once, waits this long, then deletes this often.
     private const double BackspaceDelay = 0.4;
