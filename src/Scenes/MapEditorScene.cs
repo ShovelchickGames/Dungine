@@ -209,6 +209,10 @@ internal sealed class MapEditorScene : IScene
 
     private Rectangle MinusHit => new Rectangle(FloorBar.Minus.X - 2, FloorBar.Minus.Y - 3, FloorBar.Minus.Width + 4, FloorBar.Minus.Height + 6);
 
+    /// <summary>The strip of floor tabs under the floor bar.</summary>
+    private FloorTabsLayout FloorTabs => MapEditorLayout.FloorTabs(WindowWidth, WindowHeight, _settings.FloorRowFraction, _floors.Count,
+        Math.Max(0, LoadedFloorIndex));
+
     /// <summary>The floor on the grid, which the "+" and "-" buttons work on, if it is one of the numbered floors.</summary>
     private FloorEntry? ChosenFloor => _floors.FirstOrDefault(floor => floor.File == _loadedFile && floor.Number > 0);
 
@@ -393,7 +397,7 @@ internal sealed class MapEditorScene : IScene
             _focus = null;
             GuardUnsaved(() => _closing = true);
         }
-        else if (ClickFloorBar())
+        else if (ClickFloorBar() || ClickFloorTabs())
         {
             _focus = null;
         }
@@ -1491,6 +1495,31 @@ internal sealed class MapEditorScene : IScene
         return true;
     }
 
+    /// <summary>Acts on a click on the floor tabs: a tab shows that floor, and a step button the floor before or after the one shown.</summary>
+    /// <returns><see langword="true"/> if the click was on the strip.</returns>
+    private bool ClickFloorTabs()
+    {
+        if (_floors.Count == 0)
+            return false;
+
+        FloorTabsLayout strip = FloorTabs;
+        int target = -1;
+        int tab = Array.FindIndex(strip.Tabs, area => area.Contains(_pointer));
+        if (tab >= 0)
+            target = strip.First + tab;
+        else if (strip.Previous.Contains(_pointer))
+            target = Math.Max(0, LoadedFloorIndex - 1);
+        else if (strip.Next.Contains(_pointer))
+            target = Math.Min(_floors.Count - 1, LoadedFloorIndex + 1);
+        else
+            return false;
+
+        if (_floors[target].File != _loadedFile)
+            LoadFile(_floors[target].File);
+
+        return true;
+    }
+
     /// <summary>Acts on a click while the list of floors is open: a name loads that floor, the scroll bar scrolls, and a click anywhere else closes the list.</summary>
     private void ClickFloorList()
     {
@@ -2270,11 +2299,36 @@ internal sealed class MapEditorScene : IScene
         DrawFloorStep(minus, _settings.Text.Remove, CanRemoveFloor);
         DrawReadyButton(save, _settings.Text.Save, _canSave);
 
+        DrawFloorTabs();
         float size = ControlTextSize(box);
         _rounded.Fill(_sprites, box, 3, _floorsOpen ? _settings.ControlSelectedColor
             : !Asking && box.Contains(_pointer) ? _settings.ControlHoverColor : _settings.ControlColor);
         string chosen = _floors.FirstOrDefault(floor => floor.File == _loadedFile) is { } shown ? FloorName(shown) : "";
         _controlFont.DrawMiddle(_sprites, chosen, box.Center.ToVector2(), size, _settings.ControlTextColor, box.Width - 6);
+    }
+
+    /// <summary>Draws the floor tabs: the floor on the grid lit, and "*" after a floor with unsaved changes.</summary>
+    private void DrawFloorTabs()
+    {
+        FloorTabsLayout strip = FloorTabs;
+        float size = ControlTextSize(FloorBar.Box);
+        for (int i = 0; i < strip.Tabs.Length; i++)
+        {
+            Rectangle tab = strip.Tabs[i];
+            FloorEntry entry = _floors[strip.First + i];
+            Color fill = entry.File == _loadedFile ? _settings.ControlSelectedColor
+                : !Asking && tab.Contains(_pointer) ? _settings.ControlHoverColor : _settings.ControlColor;
+            _rounded.Fill(_sprites, tab, 3, fill);
+            string number = entry.Number > 0 ? entry.Number.ToString() : (strip.First + i + 1).ToString();
+            _controlFont.DrawMiddle(_sprites, number + (_edits.IsChanged(entry.File) ? "*" : ""), tab.Center.ToVector2(), size,
+                _settings.ControlTextColor, tab.Width - 4);
+        }
+
+        if (strip.Previous != Rectangle.Empty)
+        {
+            DrawFloorStep(strip.Previous, "<", LoadedFloorIndex > 0);
+            DrawFloorStep(strip.Next, ">", LoadedFloorIndex < _floors.Count - 1);
+        }
     }
 
     /// <summary>Draws the open list of floors over the left column.</summary>
@@ -2799,6 +2853,34 @@ internal static class MapEditorLayout
         return (panel, message, answers);
     }
 
+    /// <summary>
+    /// The strip of floor tabs under the floor bar: a numbered tab for each floor in a line. When they do not all fit, the strip
+    /// shows the ones round the floor on the grid, with a step button at each end for the floor before and after it.
+    /// </summary>
+    /// <param name="width">The window's width.</param>
+    /// <param name="height">The window's height.</param>
+    /// <param name="rowFraction">A control's height as a part of the window's height.</param>
+    /// <param name="floors">The number of floors.</param>
+    /// <param name="loaded">The place in the list of the floor on the grid.</param>
+    /// <returns>The places of the tabs in view and of the step buttons.</returns>
+    public static FloorTabsLayout FloorTabs(int width, int height, float rowFraction, int floors, int loaded)
+    {
+        Rectangle column = LeftColumn(width, height);
+        int rowHeight = RowHeight(height, rowFraction);
+        int top = FloorBar(width, height, rowFraction).Plus.Bottom + BarGap;
+        int tabWidth = rowHeight * 5 / 4;
+        int pitch = tabWidth + BarGap;
+        bool all = floors * pitch - BarGap <= column.Width;
+        int room = all ? column.Width : column.Width - 2 * (rowHeight + BarGap);
+        int fit = Math.Max(1, Math.Min(floors, (room + BarGap) / pitch));
+        int first = all ? 0 : Math.Clamp(loaded - fit / 2, 0, floors - fit);
+        int left = column.X + (all ? 0 : rowHeight + BarGap);
+        Rectangle[] tabs = [.. Enumerable.Range(0, fit).Select(i => new Rectangle(left + i * pitch, top, tabWidth, rowHeight))];
+        Rectangle before = all ? Rectangle.Empty : new Rectangle(column.X, top, rowHeight, rowHeight);
+        Rectangle after = all ? Rectangle.Empty : new Rectangle(column.Right - rowHeight, top, rowHeight, rowHeight);
+        return new FloorTabsLayout(tabs, first, before, after);
+    }
+
     /// <summary>The space for the options: the left column between the floor bar and the Close button.</summary>
     /// <param name="width">The window's width.</param>
     /// <param name="height">The window's height.</param>
@@ -2807,7 +2889,7 @@ internal static class MapEditorLayout
     public static Rectangle OptionsArea(int width, int height, float rowFraction)
     {
         Rectangle column = LeftColumn(width, height);
-        int top = FloorBar(width, height, rowFraction).Plus.Bottom + 8;
+        int top = FloorBar(width, height, rowFraction).Plus.Bottom + 2 * BarGap + RowHeight(height, rowFraction) + 8;
         return new Rectangle(column.X, top, column.Width, Math.Max(1, ButtonsTop(height, rowFraction) - 4 - top));
     }
 
@@ -3126,6 +3208,13 @@ internal static class MapEditorLayout
     public static (int X, int Y) FloorCell(int cells, int floorWidth, int floorHeight, int column, int row) =>
         (column - (cells - floorWidth) / 2, row - (cells - floorHeight) / 2);
 }
+
+/// <summary>Where the floor tabs and their step buttons are.</summary>
+/// <param name="Tabs">A place for each tab in view; the first is for floor <see cref="First"/> of the list.</param>
+/// <param name="First">The place in the list of the first floor in view.</param>
+/// <param name="Previous">The button for the floor before the one on the grid, or an empty area when every floor has a tab.</param>
+/// <param name="Next">The button for the floor after it, or an empty area when every floor has a tab.</param>
+internal readonly record struct FloorTabsLayout(Rectangle[] Tabs, int First, Rectangle Previous, Rectangle Next);
 
 /// <summary>Where the list of floors and its scroll bar are.</summary>
 /// <param name="Area">The space the list takes, scroll bar included; the mouse wheel scrolls the list when over it.</param>

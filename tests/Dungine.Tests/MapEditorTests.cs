@@ -207,6 +207,27 @@ public class MapEditorTests
             field => Assert.True(door.Area.Contains(field)));
     }
 
+    /// <summary>The floor tabs sit under the floor bar; all show while they fit, and otherwise those round the floor on the grid do.</summary>
+    [Fact]
+    public void FloorTabsSitUnderTheBarAndFollowTheLoadedFloor()
+    {
+        (Rectangle plus, _, _, _) = MapEditorLayout.FloorBar(1280, 720, 0.03f);
+        Rectangle column = MapEditorLayout.LeftColumn(1280, 720);
+        FloorTabsLayout few = MapEditorLayout.FloorTabs(1280, 720, 0.03f, 4, 2);
+
+        Assert.Equal(4, few.Tabs.Length);
+        Assert.Equal(Rectangle.Empty, few.Previous);
+        Assert.All(few.Tabs, tab => Assert.True(tab.Y > plus.Bottom && column.Contains(tab)));
+        Assert.False(few.Tabs[0].Intersects(few.Tabs[1]));
+
+        FloorTabsLayout many = MapEditorLayout.FloorTabs(1280, 720, 0.03f, 40, 20);
+        Assert.True(many.Tabs.Length < 40 && many.First <= 20 && 20 < many.First + many.Tabs.Length);
+        Assert.NotEqual(Rectangle.Empty, many.Previous);
+        Assert.All(many.Tabs, tab => Assert.False(tab.Intersects(many.Previous) || tab.Intersects(many.Next)));
+        Assert.Equal(40 - many.Tabs.Length, MapEditorLayout.FloorTabs(1280, 720, 0.03f, 40, 39).First);
+        Assert.Equal(0, MapEditorLayout.FloorTabs(1280, 720, 0.03f, 40, 0).First);
+    }
+
     private static FloorListLayout Floors(int floors, int firstLine = 0) =>
         MapEditorLayout.FloorList(1280, 720, floors, firstLine, 0.03f, 0.01f);
 

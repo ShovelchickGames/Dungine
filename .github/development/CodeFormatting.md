@@ -57,3 +57,11 @@ _settings = _data.Load<GameSettings>("Game/Game.json").Validate("Game/Game.json"
 _input    = _data.Load<InputSettings>("Game/Input.json");
 _graphics = new GraphicsDeviceManager(this)
 ```
+
+## 
+
+
+        _graphics.PreferredBackBufferWidth = size.X;
+        _graphics.PreferredBackBufferHeight = size.Y;
+        _graphics.ApplyChanges();
+        WindowLimits.CenterInUsableArea(Window.Handle, size.X, size.Y);
