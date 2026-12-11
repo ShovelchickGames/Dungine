@@ -1,0 +1,4785 @@
+{
+  "look": {
+    "panelWidth": 780,
+    "panelHeight": 660,
+    "dimColor": "#000000",
+    "dimOpacity": 0.62,
+    "spotlightColor": "#FF9500",
+    "panelColor": "#2A211C",
+    "borderColor": "#8C7A5B",
+    "titleColor": "#FFD27A",
+    "bodyColor": "#F0EADB",
+    "dimTextColor": "#A89C86",
+    "tipColor": "#3A2F27",
+    "tipTextColor": "#F0EADB",
+    "buttonColor": "#4A3C31",
+    "buttonHoverColor": "#62503F",
+    "buttonTextColor": "#F0EADB",
+    "primaryColor": "#3F8F4A",
+    "primaryHoverColor": "#4FAF5C",
+    "primaryTextColor": "#FFFFFF",
+    "titleTextFraction": 0.03,
+    "bodyTextFraction": 0.0215,
+    "demoHeightFraction": 0.4,
+    "demo": {
+      "paperColor": "#FAFBF5",
+      "lineColor": "#91BADD",
+      "frameColor": "#8C7A5B",
+      "wallColor": "#000000",
+      "wallWidthFraction": 0.09,
+      "selectColor": "#FF9500",
+      "ghostColor": "#2F6BFF",
+      "linkColor": "#0A5A18",
+      "pointerColor": "#FFFFFF",
+      "pointerOutlineColor": "#000000",
+      "clickColor": "#FF9500",
+      "clickSeconds": 0.5,
+      "toolChipColor": "#2A211C",
+      "toolChipTextColor": "#FFD27A",
+      "labelColor": "#2A211C",
+      "labelTextColor": "#F0EADB",
+      "markTextColor": "#000000"
+    }
+  },
+  "text": {
+    "offerTitle": "WELCOME TO THE MAP EDITOR",
+    "offerBody": [
+      "This looks like your first time here. Would you like a short tutorial on how the map editor works?",
+      "It is a few minutes of short pages with moving examples. You can skip it, and open it any time with the HELP button at the bottom left."
+    ],
+    "yes": "SHOW ME",
+    "no": "NO THANKS",
+    "back": "BACK",
+    "next": "NEXT",
+    "done": "DONE",
+    "skip": "SKIP TUTORIAL",
+    "step": "STEP {0} OF {1}",
+    "help": "HELP",
+    "keys": "ARROW KEYS OR ENTER",
+    "tip": "TIP"
+  },
+  "pages": [
+    {
+      "id": "welcome",
+      "title": "WELCOME TO THE MAP EDITOR",
+      "body": [
+        "This is where the dungeon's floors are made. A floor is a grid of squares, up to 32 across and 32 down, and every square has a floor, a ceiling and four sides that can be open, a wall or a door. Objects such as torches, signs, fights and warps go on top.",
+        "This tutorial goes through the screen one part at a time, with a short moving example on each page. Use the buttons, or the arrow keys and Enter. You can leave at any time and open it again with the HELP button, bottom left."
+      ],
+      "tip": "Nothing you do in the tutorial changes your floors. It only looks.",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 10,
+        "tool": "PAINT",
+        "steps": [
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "1. PAINT THE FLOOR"
+          },
+          {
+            "at": 0.5,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.5,
+            "do": "click"
+          },
+          {
+            "at": 0.5,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.7,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.7,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.9,
+            "do": "move",
+            "x": 3.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.9,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.1,
+            "do": "move",
+            "x": 4.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.1,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.3,
+            "do": "move",
+            "x": 5.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.3,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.5,
+            "do": "move",
+            "x": 6.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.5,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.7,
+            "do": "move",
+            "x": 6.5,
+            "y": 2.5
+          },
+          {
+            "at": 1.7,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.9,
+            "do": "move",
+            "x": 6.5,
+            "y": 3.5
+          },
+          {
+            "at": 1.9,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.1,
+            "do": "move",
+            "x": 5.5,
+            "y": 3.5
+          },
+          {
+            "at": 2.1,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.3,
+            "do": "move",
+            "x": 4.5,
+            "y": 3.5
+          },
+          {
+            "at": 2.3,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.5,
+            "do": "move",
+            "x": 3.5,
+            "y": 3.5
+          },
+          {
+            "at": 2.5,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.7,
+            "do": "move",
+            "x": 2.5,
+            "y": 3.5
+          },
+          {
+            "at": 2.7,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.9,
+            "do": "move",
+            "x": 1.5,
+            "y": 3.5
+          },
+          {
+            "at": 2.9,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.1,
+            "do": "move",
+            "x": 1.5,
+            "y": 2.5
+          },
+          {
+            "at": 3.1,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.5,
+            "do": "label",
+            "text": "2. BUILD WALLS AROUND IT"
+          },
+          {
+            "at": 3.5,
+            "do": "tool",
+            "text": "WALLS"
+          },
+          {
+            "at": 3.9,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.0
+          },
+          {
+            "at": 3.9,
+            "do": "edge",
+            "x": 1,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 4.03,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.0
+          },
+          {
+            "at": 4.03,
+            "do": "edge",
+            "x": 2,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 4.16,
+            "do": "move",
+            "x": 3.5,
+            "y": 1.0
+          },
+          {
+            "at": 4.16,
+            "do": "edge",
+            "x": 3,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 4.29,
+            "do": "move",
+            "x": 4.5,
+            "y": 1.0
+          },
+          {
+            "at": 4.29,
+            "do": "edge",
+            "x": 4,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 4.42,
+            "do": "move",
+            "x": 5.5,
+            "y": 1.0
+          },
+          {
+            "at": 4.42,
+            "do": "edge",
+            "x": 5,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 4.55,
+            "do": "move",
+            "x": 6.5,
+            "y": 1.0
+          },
+          {
+            "at": 4.55,
+            "do": "edge",
+            "x": 6,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 4.68,
+            "do": "move",
+            "x": 7.0,
+            "y": 1.5
+          },
+          {
+            "at": 4.68,
+            "do": "edge",
+            "x": 6,
+            "y": 1,
+            "side": "E",
+            "color": "#000000"
+          },
+          {
+            "at": 4.81,
+            "do": "move",
+            "x": 7.0,
+            "y": 2.5
+          },
+          {
+            "at": 4.81,
+            "do": "edge",
+            "x": 6,
+            "y": 2,
+            "side": "E",
+            "color": "#000000"
+          },
+          {
+            "at": 4.94,
+            "do": "move",
+            "x": 7.0,
+            "y": 3.5
+          },
+          {
+            "at": 4.94,
+            "do": "edge",
+            "x": 6,
+            "y": 3,
+            "side": "E",
+            "color": "#000000"
+          },
+          {
+            "at": 5.07,
+            "do": "move",
+            "x": 6.5,
+            "y": 4.0
+          },
+          {
+            "at": 5.07,
+            "do": "edge",
+            "x": 6,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 5.2,
+            "do": "move",
+            "x": 5.5,
+            "y": 4.0
+          },
+          {
+            "at": 5.2,
+            "do": "edge",
+            "x": 5,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 5.33,
+            "do": "move",
+            "x": 4.5,
+            "y": 4.0
+          },
+          {
+            "at": 5.33,
+            "do": "edge",
+            "x": 4,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 5.46,
+            "do": "move",
+            "x": 3.5,
+            "y": 4.0
+          },
+          {
+            "at": 5.46,
+            "do": "edge",
+            "x": 3,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 5.59,
+            "do": "move",
+            "x": 2.5,
+            "y": 4.0
+          },
+          {
+            "at": 5.59,
+            "do": "edge",
+            "x": 2,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 5.72,
+            "do": "move",
+            "x": 1.5,
+            "y": 4.0
+          },
+          {
+            "at": 5.72,
+            "do": "edge",
+            "x": 1,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 5.85,
+            "do": "move",
+            "x": 1.0,
+            "y": 3.5
+          },
+          {
+            "at": 5.85,
+            "do": "edge",
+            "x": 1,
+            "y": 3,
+            "side": "W",
+            "color": "#000000"
+          },
+          {
+            "at": 5.98,
+            "do": "move",
+            "x": 1.0,
+            "y": 2.5
+          },
+          {
+            "at": 5.98,
+            "do": "edge",
+            "x": 1,
+            "y": 2,
+            "side": "W",
+            "color": "#000000"
+          },
+          {
+            "at": 6.11,
+            "do": "move",
+            "x": 1.0,
+            "y": 1.5
+          },
+          {
+            "at": 6.11,
+            "do": "edge",
+            "x": 1,
+            "y": 1,
+            "side": "W",
+            "color": "#000000"
+          },
+          {
+            "at": 6.44,
+            "do": "label",
+            "text": "3. ADD OBJECTS, AND YOU HAVE A ROOM"
+          },
+          {
+            "at": 6.44,
+            "do": "tool",
+            "text": "OBJECTS"
+          },
+          {
+            "at": 6.84,
+            "do": "move",
+            "x": 3.5,
+            "y": 2.5
+          },
+          {
+            "at": 7.04,
+            "do": "click"
+          },
+          {
+            "at": 7.14,
+            "do": "mark",
+            "x": 3,
+            "y": 2,
+            "text": "!",
+            "color": "#D22B2B"
+          },
+          {
+            "at": 7.64,
+            "do": "label",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "grid",
+      "title": "THE GRID",
+      "body": [
+        "The big square in the middle is the floor you are working on. Each square is a cell. Numbers along its edges count the columns and rows from 0 at the top left, and pointing at a cell tells you its place, such as CELL 3, 2.",
+        "Turn the mouse wheel over the grid to zoom in, as far as five cells across, and out again. While zoomed in, hold the right mouse button and drag to move the view. The mini-map shows where you are."
+      ],
+      "tip": "A floor smaller than 32 by 32 sits in the top left of the grid, and the squares outside it are blank.",
+      "spotlight": "grid",
+      "anchor": "bottom",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 8,
+        "steps": [
+          {
+            "at": 0,
+            "do": "move",
+            "x": 0.5,
+            "y": 0.5
+          },
+          {
+            "at": 0.3,
+            "do": "label",
+            "text": "POINT AT A SQUARE: ITS NUMBERS SHOW"
+          },
+          {
+            "at": 1.0,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.0,
+            "do": "mark",
+            "x": 1,
+            "y": 1,
+            "text": "1,1",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 2.6,
+            "do": "move",
+            "x": 2.5,
+            "y": 2.5
+          },
+          {
+            "at": 2.6,
+            "do": "mark",
+            "x": 2,
+            "y": 2,
+            "text": "2,2",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 2.6,
+            "do": "unmark",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 4.2,
+            "do": "move",
+            "x": 4.5,
+            "y": 2.5
+          },
+          {
+            "at": 4.2,
+            "do": "mark",
+            "x": 4,
+            "y": 2,
+            "text": "4,2",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 4.2,
+            "do": "unmark",
+            "x": 2,
+            "y": 2
+          },
+          {
+            "at": 5.8,
+            "do": "move",
+            "x": 6.5,
+            "y": 3.5
+          },
+          {
+            "at": 5.8,
+            "do": "mark",
+            "x": 6,
+            "y": 3,
+            "text": "6,3",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.8,
+            "do": "unmark",
+            "x": 4,
+            "y": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "minimap",
+      "title": "THE MINI-MAP",
+      "body": [
+        "At the top of the left column is a small plan of the whole floor. When the grid is zoomed in, a red box on the plan outlines the part you can see, so you never lose your place on a big floor."
+      ],
+      "spotlight": "miniMap",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 8,
+        "tool": "ZOOM",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 0,
+            "y": 0,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 0,
+            "y": 1,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 0,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 0,
+            "y": 3,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 0,
+            "y": 4,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 0,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 4,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 0,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 4,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 0,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 4,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 0,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 4,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 0,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 4,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 0,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 4,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 7,
+            "y": 0,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 7,
+            "y": 1,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 7,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 7,
+            "y": 3,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 7,
+            "y": 4,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 0.0,
+            "do": "ghost",
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 5
+          },
+          {
+            "at": 0.2,
+            "do": "label",
+            "text": "THE MINI-MAP SHOWS THE WHOLE FLOOR"
+          },
+          {
+            "at": 2.5,
+            "do": "ghost",
+            "x": 2,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          },
+          {
+            "at": 2.5,
+            "do": "label",
+            "text": "ZOOMED IN: A RED BOX SHOWS WHAT YOU SEE"
+          },
+          {
+            "at": 4.5,
+            "do": "ghost",
+            "x": 3,
+            "y": 1,
+            "width": 4,
+            "height": 3
+          },
+          {
+            "at": 4.5,
+            "do": "label",
+            "text": "RIGHT-DRAG THE GRID TO MOVE THE BOX"
+          },
+          {
+            "at": 6.5,
+            "do": "ghost",
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 5
+          },
+          {
+            "at": 6.5,
+            "do": "label",
+            "text": "WHEEL BACK OUT TO SEE IT ALL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "floorbar",
+      "title": "FLOORS",
+      "body": [
+        "Under the mini-map is the floor bar. The box in the middle names the floor you are on and opens a list of all of them, and a click on a name shows that floor. The + button inserts a new blank floor above or below this one and asks how big it should be; the - button removes the floor shown, after asking.",
+        "The SAVE button on the right is grey while nothing has changed. A floor holds up to 32 by 32 squares, and the dungeon up to 99 floors."
+      ],
+      "tip": "Removing a floor deletes its file when you save. The question tells you which floor it means.",
+      "spotlight": "floorBar",
+      "anchor": "center",
+      "demo": {
+        "columns": 9,
+        "rows": 3,
+        "seconds": 9,
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 2,
+            "y": 1,
+            "text": "1",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 5,
+            "y": 1,
+            "text": "2",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0.2,
+            "do": "label",
+            "text": "A DUNGEON IS A STACK OF FLOORS"
+          },
+          {
+            "at": 2,
+            "do": "move",
+            "x": 7.5,
+            "y": 0.5
+          },
+          {
+            "at": 2.6,
+            "do": "click"
+          },
+          {
+            "at": 2.6,
+            "do": "label",
+            "text": "+ INSERTS A NEW FLOOR ABOVE OR BELOW"
+          },
+          {
+            "at": 4.3,
+            "do": "mark",
+            "x": 7,
+            "y": 1,
+            "text": "3",
+            "color": "#38C060"
+          },
+          {
+            "at": 4.3,
+            "do": "label",
+            "text": "FLOOR 3 IS ADDED, BLANK, YOU CHOOSE ITS SIZE"
+          },
+          {
+            "at": 6,
+            "do": "move",
+            "x": 7,
+            "y": 1.5
+          },
+          {
+            "at": 6.5,
+            "do": "click"
+          },
+          {
+            "at": 6.5,
+            "do": "label",
+            "text": "- REMOVES THE FLOOR SHOWN, AFTER A QUESTION"
+          },
+          {
+            "at": 7.2,
+            "do": "unmark",
+            "x": 7,
+            "y": 1
+          },
+          {
+            "at": 7.2,
+            "do": "label",
+            "text": "ITS FILE IS DELETED, SO READ THE QUESTION"
+          }
+        ]
+      }
+    },
+    {
+      "id": "floortabs",
+      "title": "FLOOR TABS",
+      "body": [
+        "Under the floor bar is a strip with one numbered tab for each floor. The floor on the grid is lit, and a * after a number means that floor has unsaved changes. Switching floors keeps your changes, so you can hop between floors while you work.",
+        "When there are too many floors to fit, the strip shows those near the one you are on, with < and > at its ends to step along. The box in the floor bar lists them all for a long jump."
+      ],
+      "spotlight": "floorTabs",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 3,
+        "seconds": 8,
+        "steps": [
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 1,
+            "y": 1,
+            "text": "1",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 2,
+            "y": 1,
+            "text": "2",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 3,
+            "y": 1,
+            "text": "3",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 4,
+            "y": 1,
+            "text": "4",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 5,
+            "y": 1,
+            "text": "5",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0.2,
+            "do": "select",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 0.2,
+            "do": "label",
+            "text": "THE FLOOR ON THE GRID IS LIT"
+          },
+          {
+            "at": 1.5,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 2.0,
+            "do": "click"
+          },
+          {
+            "at": 2.0,
+            "do": "unselect",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 2.0,
+            "do": "select",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "at": 2.0,
+            "do": "label",
+            "text": "A CLICK ON A TAB SHOWS THAT FLOOR"
+          },
+          {
+            "at": 4.0,
+            "do": "mark",
+            "x": 3,
+            "y": 1,
+            "text": "4*",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 4.0,
+            "do": "label",
+            "text": "A * MEANS UNSAVED CHANGES ON THAT FLOOR"
+          },
+          {
+            "at": 6.0,
+            "do": "label",
+            "text": "CHANGES STAY WHEN YOU CHANGE FLOOR"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tabs",
+      "title": "THE TABS",
+      "body": [
+        "Under the floor tabs are four palette tabs, one for each layer of a square. FLOOR is what you walk on, CEILING is what is overhead, WALLS is what lies on the sides between squares, and OBJECTS holds the older options for doors, lights, fights and the rest.",
+        "FLOOR, CEILING and WALLS fill themselves from the game's tile list, so a tile added to the game appears here with no change to the editor."
+      ],
+      "spotlight": "tabs",
+      "anchor": "center",
+      "demo": {
+        "columns": 4,
+        "rows": 3,
+        "seconds": 10,
+        "steps": [
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 0,
+            "y": 1,
+            "text": "FLOOR",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 1,
+            "y": 1,
+            "text": "CEILING",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 2,
+            "y": 1,
+            "text": "WALLS",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 3,
+            "y": 1,
+            "text": "OBJECTS",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0.5,
+            "do": "move",
+            "x": 0.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.5,
+            "do": "select",
+            "x": 0,
+            "y": 1
+          },
+          {
+            "at": 0.5,
+            "do": "label",
+            "text": "WHAT YOU WALK ON: DIRT, ROCK, STAIRS"
+          },
+          {
+            "at": 2.9,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 2.9,
+            "do": "select",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 2.9,
+            "do": "label",
+            "text": "WHAT IS OVERHEAD"
+          },
+          {
+            "at": 2.9,
+            "do": "unselect",
+            "x": 0,
+            "y": 1
+          },
+          {
+            "at": 5.3,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 5.3,
+            "do": "select",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "at": 5.3,
+            "do": "label",
+            "text": "WHAT LIES BETWEEN TWO SQUARES"
+          },
+          {
+            "at": 5.3,
+            "do": "unselect",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 7.7,
+            "do": "move",
+            "x": 3.5,
+            "y": 1.5
+          },
+          {
+            "at": 7.7,
+            "do": "select",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "at": 7.7,
+            "do": "label",
+            "text": "DOORS, LIGHTS, SIGNS, FIGHTS AND MORE"
+          },
+          {
+            "at": 7.7,
+            "do": "unselect",
+            "x": 2,
+            "y": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "tiles",
+      "title": "PICKING A TILE",
+      "body": [
+        "Under the tabs is a swatch for each tile of the layer: the tile's own picture, or a small drawing for stairs, pits and the like. Point at one to see its name. Click one to pick it, and the tool switches to PAINT. Click it again to put it down.",
+        "Floor tiles include plain and dirt floor, solid rock, dark squares that show only what torchlight reaches, stairs up and down, a key square, a pit, a turntable, a chute, a chest and an exit."
+      ],
+      "tip": "Painting rock walls the square in. Rock is not allowed on the entrance, and a rock square's sides must be walls.",
+      "spotlight": "tiles",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 3,
+        "seconds": 9,
+        "tool": "FLOOR",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 0,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 0,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 0,
+            "color": "#2B1450"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 0,
+            "color": "#A8F0A8"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 0,
+            "color": "#E0C060"
+          },
+          {
+            "at": 0.5,
+            "do": "move",
+            "x": 2.5,
+            "y": 0.5
+          },
+          {
+            "at": 1.0,
+            "do": "click"
+          },
+          {
+            "at": 1.0,
+            "do": "label",
+            "text": "CLICK A TILE TO PICK IT"
+          },
+          {
+            "at": 1.0,
+            "do": "select",
+            "x": 2,
+            "y": 0
+          },
+          {
+            "at": 2.5,
+            "do": "move",
+            "x": 3.5,
+            "y": 1.5
+          },
+          {
+            "at": 2.5,
+            "do": "label",
+            "text": "THEN CLICK OR DRAG ON THE GRID"
+          },
+          {
+            "at": 3.0,
+            "do": "click"
+          },
+          {
+            "at": 3.0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 4.5,
+            "do": "move",
+            "x": 2.5,
+            "y": 0.5
+          },
+          {
+            "at": 4.5,
+            "do": "click"
+          },
+          {
+            "at": 4.5,
+            "do": "unselect",
+            "x": 2,
+            "y": 0
+          },
+          {
+            "at": 4.5,
+            "do": "label",
+            "text": "CLICK THE TILE AGAIN TO PUT IT DOWN"
+          }
+        ]
+      }
+    },
+    {
+      "id": "select",
+      "title": "SELECTING A SQUARE",
+      "body": [
+        "SELECT is the tool the editor starts in. Click a square and a light circles it while the right column shows everything on it. Click the same square again, or press Esc, to let it go.",
+        "With a square selected, Delete or Backspace offers to empty it completely, after a question."
+      ],
+      "tip": "Keys: S select, P paint, E erase, R rectangle, F fill, I pick. They work while nothing is being typed and the tab is not OBJECTS.",
+      "spotlight": "tools",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 9,
+        "tool": "SELECT",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.6,
+            "do": "move",
+            "x": 4.5,
+            "y": 2.5
+          },
+          {
+            "at": 1.2,
+            "do": "click"
+          },
+          {
+            "at": 1.2,
+            "do": "select",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "at": 1.2,
+            "do": "label",
+            "text": "CLICK A SQUARE TO SELECT IT"
+          },
+          {
+            "at": 3.4,
+            "do": "label",
+            "text": "THE RIGHT COLUMN NOW SHOWS WHAT IS ON IT"
+          },
+          {
+            "at": 5.0,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 5.5,
+            "do": "click"
+          },
+          {
+            "at": 5.5,
+            "do": "unselect",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "at": 5.5,
+            "do": "select",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "at": 5.5,
+            "do": "label",
+            "text": "CLICK ANOTHER TO SWITCH"
+          },
+          {
+            "at": 7.0,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 7.5,
+            "do": "click"
+          },
+          {
+            "at": 7.5,
+            "do": "unselect",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "at": 7.5,
+            "do": "label",
+            "text": "CLICK IT AGAIN, OR PRESS ESC, TO LET GO"
+          }
+        ]
+      }
+    },
+    {
+      "id": "paint",
+      "title": "THE PAINT TOOL",
+      "body": [
+        "Pick a tile, then click a square to put it down, or hold the button and drag to paint every square you cross. If you move the pointer quickly, the squares between are filled in so there are no gaps.",
+        "The same tool paints floor tiles on the FLOOR tab and ceiling tiles on the CEILING tab. The line under the tools tells you what the tool will do."
+      ],
+      "tip": "A whole drag is one step of undo, however many squares it covers.",
+      "spotlight": "tools",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 9,
+        "tool": "PAINT",
+        "steps": [
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "CLICK PUTS THE TILE ON ONE SQUARE"
+          },
+          {
+            "at": 0.5,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.5,
+            "do": "click"
+          },
+          {
+            "at": 0.7,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.5,
+            "do": "label",
+            "text": "DRAG PAINTS EVERY SQUARE YOU CROSS"
+          },
+          {
+            "at": 2.0,
+            "do": "move",
+            "x": 1.5,
+            "y": 2.5
+          },
+          {
+            "at": 2.0,
+            "do": "click"
+          },
+          {
+            "at": 2.0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.3,
+            "do": "move",
+            "x": 2.5,
+            "y": 2.5
+          },
+          {
+            "at": 2.3,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.6,
+            "do": "move",
+            "x": 3.5,
+            "y": 2.5
+          },
+          {
+            "at": 2.6,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.9,
+            "do": "move",
+            "x": 4.5,
+            "y": 3.5
+          },
+          {
+            "at": 2.9,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "move",
+            "x": 5.5,
+            "y": 3.5
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.5,
+            "do": "move",
+            "x": 6.5,
+            "y": 3.5
+          },
+          {
+            "at": 3.5,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 4.3,
+            "do": "label",
+            "text": "A FAST DRAG IS FILLED IN WITHOUT GAPS"
+          }
+        ]
+      }
+    },
+    {
+      "id": "erase",
+      "title": "THE ERASE TOOL",
+      "body": [
+        "ERASE works like PAINT but puts back the layer's plain tile instead of a picked one: plain floor on the FLOOR tab, no ceiling on the CEILING tab, and, on the WALLS tab, an open side (or a wall where the side is on the rim of the floor or beside rock)."
+      ],
+      "spotlight": "tools",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 9,
+        "tool": "ERASE",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "ERASE PUTS BACK THE PLAIN TILE"
+          },
+          {
+            "at": 0.8,
+            "do": "move",
+            "x": 3.5,
+            "y": 2.5
+          },
+          {
+            "at": 0.8,
+            "do": "click"
+          },
+          {
+            "at": 0.8,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 1.2,
+            "do": "move",
+            "x": 4.5,
+            "y": 2.5
+          },
+          {
+            "at": 1.2,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#E6E1D0"
+          },
+          {
+            "at": 2.0,
+            "do": "label",
+            "text": "ON THE FLOOR TAB THAT IS PLAIN FLOOR"
+          },
+          {
+            "at": 4.6,
+            "do": "label",
+            "text": "ON THE CEILING TAB IT TAKES THE CEILING AWAY"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rect",
+      "title": "THE RECT TOOL",
+      "body": [
+        "RECT fills a block in one drag. Press where the block starts, drag to the opposite corner while a preview shows the block, and let go. It fills floor and ceiling tiles over the whole block.",
+        "On the WALLS tab, RECT draws the walls or doors round the block's outline instead, so a whole room is one drag."
+      ],
+      "spotlight": "tools",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 9,
+        "tool": "RECT",
+        "steps": [
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "DRAG OUT A BLOCK"
+          },
+          {
+            "at": 0.5,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.5,
+            "do": "click"
+          },
+          {
+            "at": 0.6,
+            "do": "ghost",
+            "x": 1,
+            "y": 1,
+            "width": 1,
+            "height": 1
+          },
+          {
+            "at": 0.9,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.9,
+            "do": "ghost",
+            "x": 1,
+            "y": 1,
+            "width": 2,
+            "height": 1
+          },
+          {
+            "at": 1.4,
+            "do": "move",
+            "x": 3.5,
+            "y": 2.5
+          },
+          {
+            "at": 1.4,
+            "do": "ghost",
+            "x": 1,
+            "y": 1,
+            "width": 3,
+            "height": 2
+          },
+          {
+            "at": 1.9,
+            "do": "move",
+            "x": 4.5,
+            "y": 2.5
+          },
+          {
+            "at": 1.9,
+            "do": "ghost",
+            "x": 1,
+            "y": 1,
+            "width": 4,
+            "height": 2
+          },
+          {
+            "at": 2.4,
+            "do": "move",
+            "x": 5.5,
+            "y": 3.5
+          },
+          {
+            "at": 2.4,
+            "do": "ghost",
+            "x": 1,
+            "y": 1,
+            "width": 5,
+            "height": 3
+          },
+          {
+            "at": 3.2,
+            "do": "label",
+            "text": "LET GO AND THE WHOLE BLOCK IS FILLED"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 3.2,
+            "do": "ghost",
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          },
+          {
+            "at": 6.0,
+            "do": "label",
+            "text": "ON THE WALLS TAB, THE SAME DRAG DRAWS A ROOM'S OUTLINE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fill",
+      "title": "THE FILL TOOL",
+      "body": [
+        "FILL paints a whole area at once: click a square and every square joined to it that has the same tile gets the picked tile, like a paint bucket. It stops at squares of any other tile.",
+        "FILL works on floor and ceiling tiles. It does nothing on the WALLS tab, and says so."
+      ],
+      "spotlight": "tools",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 9,
+        "tool": "FILL",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 0,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 4,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "FILL PAINTS WHAT IS JOINED AND THE SAME"
+          },
+          {
+            "at": 0.8,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.2,
+            "do": "click"
+          },
+          {
+            "at": 1.4,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 1.4,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 1.57,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 1.74,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 1.91,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 2.08,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 2.25,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 2.42,
+            "do": "fill",
+            "x": 0,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 2.59,
+            "do": "fill",
+            "x": 0,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 2.76,
+            "do": "fill",
+            "x": 0,
+            "y": 3,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 3.23,
+            "do": "label",
+            "text": "THE ROCK WALL STOPS IT: THE OTHER SIDE IS UNTOUCHED"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pick",
+      "title": "THE PICK TOOL",
+      "body": [
+        "PICK is the eyedropper. Click a square, or a side on the WALLS tab, and its tile becomes the tile you paint with. It saves hunting for the swatch when you want more of something you can already see."
+      ],
+      "spotlight": "tools",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 9,
+        "tool": "PICK",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#2B1450"
+          },
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "PICK COPIES A TILE FROM THE GRID"
+          },
+          {
+            "at": 0.7,
+            "do": "move",
+            "x": 4.5,
+            "y": 2.5
+          },
+          {
+            "at": 1.2,
+            "do": "click"
+          },
+          {
+            "at": 1.2,
+            "do": "select",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "at": 1.2,
+            "do": "label",
+            "text": "CLICK A SQUARE OR A SIDE"
+          },
+          {
+            "at": 2.4,
+            "do": "tool",
+            "text": "PAINT"
+          },
+          {
+            "at": 2.4,
+            "do": "unselect",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "at": 2.4,
+            "do": "label",
+            "text": "ITS TILE IS NOW THE ONE YOU PAINT WITH"
+          },
+          {
+            "at": 3.2,
+            "do": "move",
+            "x": 2.5,
+            "y": 3.5
+          },
+          {
+            "at": 3.6,
+            "do": "click"
+          },
+          {
+            "at": 3.8,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#2B1450"
+          },
+          {
+            "at": 4.2,
+            "do": "move",
+            "x": 3.5,
+            "y": 3.5
+          },
+          {
+            "at": 4.2,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#2B1450"
+          }
+        ]
+      }
+    },
+    {
+      "id": "layers",
+      "title": "FLOORS AND CEILINGS",
+      "body": [
+        "On the FLOOR tab, floor tiles include plain, four dirt looks, solid rock, dark squares, stairs down and up (stepping on stairs takes the party to the next or the floor above), a key square, a pit, a turntable, a chute, a chest and an exit that leads back to the town.",
+        "On the CEILING tab, the ceiling tiles are none, stone and four rock looks. A square with no ceiling shows the flat ceiling colour. While you are on the CEILING tab, the grid shows the ceilings, and on the FLOOR tab it shows the floor textures."
+      ],
+      "tip": "Pits, turntables, chutes and chests are in the data but do nothing in play yet.",
+      "spotlight": "tiles",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 10,
+        "tool": "FLOOR",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "FLOOR TILES: WHAT YOU WALK ON"
+          },
+          {
+            "at": 0.8,
+            "do": "mark",
+            "x": 2,
+            "y": 2,
+            "text": "D",
+            "color": "#A8F0A8"
+          },
+          {
+            "at": 1.4,
+            "do": "mark",
+            "x": 4,
+            "y": 2,
+            "text": "U",
+            "color": "#A8F0A8"
+          },
+          {
+            "at": 2.0,
+            "do": "mark",
+            "x": 5,
+            "y": 1,
+            "text": "K",
+            "color": "#9CCBF2"
+          },
+          {
+            "at": 2.6,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 2.6,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#6E6E6E"
+          },
+          {
+            "at": 3.2,
+            "do": "mark",
+            "x": 5,
+            "y": 3,
+            "text": "X",
+            "color": "#38C060"
+          },
+          {
+            "at": 3.5,
+            "do": "label",
+            "text": "STAIRS, KEYS, ROCK, EXITS..."
+          },
+          {
+            "at": 4.6,
+            "do": "clear"
+          },
+          {
+            "at": 4.6,
+            "do": "tool",
+            "text": "CEILING"
+          },
+          {
+            "at": 4.6,
+            "do": "label",
+            "text": "CEILING TILES: STONE OR ROCK, OR NONE"
+          },
+          {
+            "at": 5.1,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.1,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.1,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.2,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.2,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.2,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.3,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.3,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.3,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.4,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.4,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.4,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.5,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.5,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.5,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.6,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.6,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 5.6,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#9AA6B2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "walls",
+      "title": "WALLS AND DOORS",
+      "body": [
+        "On the WALLS tab the swatches are an open side, the wall styles and the doors. Move the pointer over the grid and the side of the square nearest it lights up; click or drag to paint that side. The next square along shares the same side, so one wall is one stroke.",
+        "Doors are the arched wooden door, the oak door, the steel door and four one-way doors named for the way they open. A door cannot go beside solid rock, and the outer edge of the floor is always a wall."
+      ],
+      "tip": "A door that is replaced loses its hidden mark, writing and keys, since they belonged to that door.",
+      "spotlight": "tiles",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 10,
+        "tool": "WALLS",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "A SIDE IS A WALL, A DOOR OR OPEN"
+          },
+          {
+            "at": 0.8,
+            "do": "move",
+            "x": 3.5,
+            "y": 1.1
+          },
+          {
+            "at": 1.2,
+            "do": "click"
+          },
+          {
+            "at": 1.2,
+            "do": "edge",
+            "x": 3,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 1.6,
+            "do": "label",
+            "text": "THE SIDE NEAREST THE POINTER IS THE ONE PAINTED"
+          },
+          {
+            "at": 2.6,
+            "do": "move",
+            "x": 3.9,
+            "y": 2.5
+          },
+          {
+            "at": 3.0,
+            "do": "click"
+          },
+          {
+            "at": 3.0,
+            "do": "edge",
+            "x": 3,
+            "y": 2,
+            "side": "E",
+            "color": "#000000"
+          },
+          {
+            "at": 3.4,
+            "do": "label",
+            "text": "THE NEIGHBOUR SQUARE SEES THE SAME WALL"
+          },
+          {
+            "at": 4.4,
+            "do": "move",
+            "x": 5.5,
+            "y": 2.9
+          },
+          {
+            "at": 4.8,
+            "do": "click"
+          },
+          {
+            "at": 4.8,
+            "do": "edge",
+            "x": 5,
+            "y": 2,
+            "side": "S",
+            "color": "#E02020"
+          },
+          {
+            "at": 5.2,
+            "do": "label",
+            "text": "DOORS ARE PAINTED THE SAME WAY"
+          },
+          {
+            "at": 6.2,
+            "do": "tool",
+            "text": "ERASE"
+          },
+          {
+            "at": 6.2,
+            "do": "move",
+            "x": 3.9,
+            "y": 2.5
+          },
+          {
+            "at": 6.6,
+            "do": "click"
+          },
+          {
+            "at": 6.6,
+            "do": "unedge",
+            "x": 3,
+            "y": 2,
+            "side": "E"
+          },
+          {
+            "at": 6.6,
+            "do": "label",
+            "text": "ERASE PUTS BACK AN OPEN SIDE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rooms",
+      "title": "A ROOM IN ONE DRAG",
+      "body": [
+        "Pick a wall on the WALLS tab and choose RECT. Drag out a block, and when you let go the walls (or doors) go round its outline. Then paint a door where you want one. Use the FLOOR tab with RECT to fill the room's floor in a second drag."
+      ],
+      "spotlight": "tools",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 10,
+        "tool": "RECT",
+        "steps": [
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "ON THE WALLS TAB, PICK A WALL AND USE RECT"
+          },
+          {
+            "at": 0.6,
+            "do": "move",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 0.8,
+            "do": "click"
+          },
+          {
+            "at": 1.2,
+            "do": "move",
+            "x": 4,
+            "y": 3
+          },
+          {
+            "at": 1.2,
+            "do": "ghost",
+            "x": 1,
+            "y": 1,
+            "width": 3,
+            "height": 2
+          },
+          {
+            "at": 1.8,
+            "do": "move",
+            "x": 6,
+            "y": 4
+          },
+          {
+            "at": 1.8,
+            "do": "ghost",
+            "x": 1,
+            "y": 1,
+            "width": 5,
+            "height": 3
+          },
+          {
+            "at": 2.4,
+            "do": "move",
+            "x": 7,
+            "y": 4
+          },
+          {
+            "at": 2.4,
+            "do": "ghost",
+            "x": 1,
+            "y": 1,
+            "width": 6,
+            "height": 3
+          },
+          {
+            "at": 3.2,
+            "do": "label",
+            "text": "LET GO: THE WALLS GO ROUND THE OUTLINE"
+          },
+          {
+            "at": 3.2,
+            "do": "ghost",
+            "x": 0,
+            "y": 0,
+            "width": 0,
+            "height": 0
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 1,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 1,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 2,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 2,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 3,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 3,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 4,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 4,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 5,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 5,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 6,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 6,
+            "y": 3,
+            "side": "S",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 1,
+            "y": 1,
+            "side": "W",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 6,
+            "y": 1,
+            "side": "E",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 1,
+            "y": 2,
+            "side": "W",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 6,
+            "y": 2,
+            "side": "E",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 1,
+            "y": 3,
+            "side": "W",
+            "color": "#000000"
+          },
+          {
+            "at": 3.2,
+            "do": "edge",
+            "x": 6,
+            "y": 3,
+            "side": "E",
+            "color": "#000000"
+          },
+          {
+            "at": 5.0,
+            "do": "label",
+            "text": "PAINT A DOOR IN THE WALL AND THE ROOM IS DONE"
+          },
+          {
+            "at": 5.0,
+            "do": "tool",
+            "text": "PAINT"
+          },
+          {
+            "at": 5.2,
+            "do": "move",
+            "x": 3.5,
+            "y": 3.9
+          },
+          {
+            "at": 5.7,
+            "do": "click"
+          },
+          {
+            "at": 5.7,
+            "do": "edge",
+            "x": 3,
+            "y": 3,
+            "side": "S",
+            "color": "#E02020"
+          }
+        ]
+      }
+    },
+    {
+      "id": "undo",
+      "title": "UNDO AND REDO",
+      "body": [
+        "Made a mistake? UNDO takes back the last step and REDO brings it back. The keys are Cmd+Z (Ctrl+Z on Windows) for undo, Shift+Cmd+Z or Cmd+Y for redo.",
+        "Each floor has its own history. One drag, one rectangle, one filled area or one word typed is a single step. Undoing back to what is saved removes the * from the floor's tab. Saving, discarding, or inserting or removing a floor starts the history again."
+      ],
+      "spotlight": "undoRedo",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 10,
+        "tool": "PAINT",
+        "steps": [
+          {
+            "at": 0.5,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.5,
+            "do": "click"
+          },
+          {
+            "at": 0.5,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.75,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.75,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.0,
+            "do": "move",
+            "x": 3.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.25,
+            "do": "move",
+            "x": 4.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.25,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.5,
+            "do": "label",
+            "text": "ONE DRAG IS ONE STEP"
+          },
+          {
+            "at": 2.6,
+            "do": "tool",
+            "text": "UNDO"
+          },
+          {
+            "at": 2.6,
+            "do": "label",
+            "text": "UNDO TAKES IT BACK"
+          },
+          {
+            "at": 2.8,
+            "do": "unfill",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 2.8,
+            "do": "unfill",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "at": 2.8,
+            "do": "unfill",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "at": 2.8,
+            "do": "unfill",
+            "x": 4,
+            "y": 1
+          },
+          {
+            "at": 5.0,
+            "do": "tool",
+            "text": "REDO"
+          },
+          {
+            "at": 5.0,
+            "do": "label",
+            "text": "REDO PUTS IT BACK"
+          },
+          {
+            "at": 5.2,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 5.2,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 5.2,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 5.2,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inspector",
+      "title": "THE INSPECTOR",
+      "body": [
+        "With a square selected, the right column becomes the inspector. It lists the square's floor tile, its ceiling tile and its four sides, north, east, south and west, then every object on it, each with its own small form.",
+        "The inspector is built from the game's own lists of objects, so when a new kind of object is added to the game, it gets a form here without any change to the editor."
+      ],
+      "spotlight": "rightColumn",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 10,
+        "tool": "SELECT",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.6,
+            "do": "move",
+            "x": 4.5,
+            "y": 2.5
+          },
+          {
+            "at": 1.0,
+            "do": "click"
+          },
+          {
+            "at": 1.0,
+            "do": "select",
+            "x": 4,
+            "y": 2
+          },
+          {
+            "at": 1.0,
+            "do": "label",
+            "text": "SELECT A SQUARE..."
+          },
+          {
+            "at": 2.6,
+            "do": "label",
+            "text": "...AND THE INSPECTOR SHOWS ITS FLOOR, CEILING AND SIDES"
+          },
+          {
+            "at": 2.6,
+            "do": "mark",
+            "x": 4,
+            "y": 2,
+            "text": "F"
+          },
+          {
+            "at": 5.0,
+            "do": "label",
+            "text": "AND A FORM FOR EACH OBJECT ON IT"
+          },
+          {
+            "at": 5.0,
+            "do": "mark",
+            "x": 4,
+            "y": 2,
+            "text": "!",
+            "color": "#D22B2B"
+          }
+        ]
+      }
+    },
+    {
+      "id": "objects",
+      "title": "ADDING OBJECTS",
+      "body": [
+        "Click + ADD OBJECT to list what can go on the square. On a side: torch, sign (with its words), door details (a torch each side, writing and ink), and hidden door. On the square: magic seal, message (the words the party reads), comment (a note to yourself), key, rotator (clockwise or counterclockwise), combat, special event and warp.",
+        "Each kind is offered once per square, or once per side. A combat asks which mob to fight, or Random to pick one each time. If the editor would have to drop a change, it says NOT ALLOWED HERE."
+      ],
+      "tip": "Messages show in the dungeon as a worn board on a wall, or on a signpost when the square has no wall.",
+      "spotlight": "rightColumn",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 12,
+        "tool": "ADD OBJECT",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.0,
+            "do": "select",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "at": 0.6,
+            "do": "move",
+            "x": 3.5,
+            "y": 2.5
+          },
+          {
+            "at": 0.6,
+            "do": "label",
+            "text": "WITH A SQUARE SELECTED, CLICK + ADD OBJECT"
+          },
+          {
+            "at": 1.4,
+            "do": "click"
+          },
+          {
+            "at": 1.4,
+            "do": "label",
+            "text": "CHOOSE A TYPE FROM THE LIST"
+          },
+          {
+            "at": 3.0,
+            "do": "label",
+            "text": "A TYPE ON A SIDE ASKS WHICH SIDE FIRST"
+          },
+          {
+            "at": 4.5,
+            "do": "mark",
+            "x": 3,
+            "y": 2,
+            "text": "MSG",
+            "color": "#1B9A9A"
+          },
+          {
+            "at": 4.5,
+            "do": "label",
+            "text": "A MESSAGE: TYPE ITS WORDS IN THE FORM"
+          },
+          {
+            "at": 7.0,
+            "do": "label",
+            "text": "THE x BESIDE AN OBJECT REMOVES IT"
+          },
+          {
+            "at": 8.5,
+            "do": "unmark",
+            "x": 3,
+            "y": 2
+          },
+          {
+            "at": 8.5,
+            "do": "label",
+            "text": ""
+          },
+          {
+            "at": 9.0,
+            "do": "label",
+            "text": "ONE OF EACH TYPE PER SQUARE (OR PER SIDE)"
+          }
+        ]
+      }
+    },
+    {
+      "id": "targets",
+      "title": "WARPS AND KEYS",
+      "body": [
+        "Some objects need to point at something. A warp needs its other end and a key needs the door it opens. The button for it says NOT SET until you pick: click it, then click the square (or, for a door, click near its edge on the grid). Press Esc to give up.",
+        "A warp works both ways: stepping into either end arrives at the other. The far end shows on its own square as WARP FROM x, y and is changed from the square that owns it. A key lies on a key square and opens only that door, which stays locked until the party holds it."
+      ],
+      "tip": "A square can be in one warp only. A key's door must be a door, not a plain wall.",
+      "spotlight": "rightColumn",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 12,
+        "tool": "WARP",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.0,
+            "do": "select",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 0.5,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.5,
+            "do": "label",
+            "text": "A WARP NEEDS A SECOND SQUARE"
+          },
+          {
+            "at": 1.5,
+            "do": "label",
+            "text": "THE EDITOR WAITS: CLICK THE OTHER END"
+          },
+          {
+            "at": 3.0,
+            "do": "move",
+            "x": 6.5,
+            "y": 3.5
+          },
+          {
+            "at": 3.6,
+            "do": "click"
+          },
+          {
+            "at": 3.6,
+            "do": "link",
+            "x": 1,
+            "y": 1,
+            "x2": 6,
+            "y2": 3
+          },
+          {
+            "at": 3.6,
+            "do": "label",
+            "text": "THE PAIR IS LINKED, BOTH WAYS"
+          },
+          {
+            "at": 3.6,
+            "do": "mark",
+            "x": 6,
+            "y": 3,
+            "text": "WARP",
+            "color": "#1B9A9A"
+          },
+          {
+            "at": 3.6,
+            "do": "mark",
+            "x": 1,
+            "y": 1,
+            "text": "WARP",
+            "color": "#1B9A9A"
+          },
+          {
+            "at": 6.0,
+            "do": "label",
+            "text": "A KEY NEEDS A DOOR: CLICK NEAR ITS EDGE"
+          },
+          {
+            "at": 6.0,
+            "do": "edge",
+            "x": 4,
+            "y": 1,
+            "side": "E",
+            "color": "#E02020"
+          },
+          {
+            "at": 6.0,
+            "do": "mark",
+            "x": 3,
+            "y": 1,
+            "text": "KEY",
+            "color": "#9CCBF2"
+          },
+          {
+            "at": 7.0,
+            "do": "move",
+            "x": 4.9,
+            "y": 1.5
+          },
+          {
+            "at": 7.5,
+            "do": "click"
+          },
+          {
+            "at": 7.5,
+            "do": "link",
+            "x": 3,
+            "y": 1,
+            "x2": 4,
+            "y2": 1
+          },
+          {
+            "at": 8.5,
+            "do": "label",
+            "text": "ESC CANCELS WHILE THE EDITOR WAITS"
+          }
+        ]
+      }
+    },
+    {
+      "id": "entrance",
+      "title": "ENTRANCE, EXIT AND STAIRS",
+      "body": [
+        "Every floor has one entrance, drawn as a green IN tile: where the party starts, and which way it faces. Select it and its options appear: whether the party may walk back out through it, and whether an EXIT sign hangs over it, lit and swinging.",
+        "An exit square, drawn OUT, returns the party to town. Stairs down and up join the floors: down takes the party to the next floor, up to the floor above, and the up stairs of the top floor lead back to town."
+      ],
+      "tip": "You find the entrance, the exit and the stairs on the OBJECTS tab, or the stairs on the FLOOR tab.",
+      "spotlight": "tabs",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 10,
+        "tool": "OBJECTS",
+        "steps": [
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 1,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 2,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 3,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 4,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 5,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 2,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0,
+            "do": "fill",
+            "x": 6,
+            "y": 3,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 0.5,
+            "do": "mark",
+            "x": 1,
+            "y": 3,
+            "text": "IN",
+            "color": "#38C060"
+          },
+          {
+            "at": 0.5,
+            "do": "label",
+            "text": "IN IS WHERE THE PARTY STARTS, FACING A WAY"
+          },
+          {
+            "at": 3.0,
+            "do": "mark",
+            "x": 6,
+            "y": 1,
+            "text": "OUT",
+            "color": "#38C060"
+          },
+          {
+            "at": 3.0,
+            "do": "label",
+            "text": "OUT SENDS THE PARTY BACK TO TOWN"
+          },
+          {
+            "at": 5.0,
+            "do": "mark",
+            "x": 3,
+            "y": 2,
+            "text": "D",
+            "color": "#A8F0A8"
+          },
+          {
+            "at": 5.4,
+            "do": "mark",
+            "x": 4,
+            "y": 2,
+            "text": "U",
+            "color": "#A8F0A8"
+          },
+          {
+            "at": 5.4,
+            "do": "label",
+            "text": "STAIRS LEAD TO THE FLOORS BELOW AND ABOVE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "options",
+      "title": "THE OBJECTS TAB",
+      "body": [
+        "The OBJECTS tab keeps the editor's older options: icons for doors (visible or hidden, two-way or one-way, each with the sides they are on and their style), light sources, the entrance and exit, darkness, magic seals, pits, chutes, rotators, signs, comments, keys, chests, fights, special events and teleporters.",
+        "With a square selected, clicking an icon puts it on the square; with no square selected, the icon is picked and goes on each square you click next. Everything here can also be done with the inspector and the other tabs, so use whichever you like."
+      ],
+      "spotlight": "tabs",
+      "anchor": "center",
+      "demo": {
+        "columns": 4,
+        "rows": 3,
+        "seconds": 10,
+        "tool": "OBJECTS",
+        "steps": [
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 0,
+            "y": 1,
+            "text": "DOOR",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 1,
+            "y": 1,
+            "text": "TORCH",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 2,
+            "y": 1,
+            "text": "DARK",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 3,
+            "y": 1,
+            "text": "SEAL",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0.5,
+            "do": "move",
+            "x": 0.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.5,
+            "do": "select",
+            "x": 0,
+            "y": 1
+          },
+          {
+            "at": 0.5,
+            "do": "label",
+            "text": "DOORS: VISIBLE, HIDDEN, ONE-WAY"
+          },
+          {
+            "at": 2.8,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 2.8,
+            "do": "select",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 2.8,
+            "do": "label",
+            "text": "LIGHT SOURCES ON THE SIDES"
+          },
+          {
+            "at": 2.8,
+            "do": "unselect",
+            "x": 0,
+            "y": 1
+          },
+          {
+            "at": 5.1,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 5.1,
+            "do": "select",
+            "x": 2,
+            "y": 1
+          },
+          {
+            "at": 5.1,
+            "do": "label",
+            "text": "DARKNESS SHOWS ONLY TORCHLIGHT"
+          },
+          {
+            "at": 5.1,
+            "do": "unselect",
+            "x": 1,
+            "y": 1
+          },
+          {
+            "at": 7.4,
+            "do": "move",
+            "x": 3.5,
+            "y": 1.5
+          },
+          {
+            "at": 7.4,
+            "do": "select",
+            "x": 3,
+            "y": 1
+          },
+          {
+            "at": 7.4,
+            "do": "label",
+            "text": "MAGIC SEALS, MESSAGES, COMBATS"
+          },
+          {
+            "at": 7.4,
+            "do": "unselect",
+            "x": 2,
+            "y": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "saving",
+      "title": "SAVING AND LEAVING",
+      "body": [
+        "Nothing is written until you save. SAVE is grey while nothing has changed, and otherwise light green: click it and it asks, then writes every changed floor. The line above the buttons says where it went: TO SOURCE (into the game's source files), TO THIS GAME ONLY, or SAVES STAY IN THIS GAME for a copy of the game with no source.",
+        "CLOSE leaves the editor and returns to the dungeon. If any floor has unsaved changes it asks whether to save, discard or cancel. Esc backs out of one thing at a time, and when nothing is left to back out of, it offers to close."
+      ],
+      "tip": "Floors are plain text files, so they work well with version control. Save often.",
+      "spotlight": "saveButton",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 3,
+        "seconds": 12,
+        "steps": [
+          {
+            "at": 0,
+            "do": "mark",
+            "x": 1,
+            "y": 1,
+            "text": "1*",
+            "color": "#9AA6B2"
+          },
+          {
+            "at": 0.3,
+            "do": "label",
+            "text": "A * MEANS UNSAVED CHANGES"
+          },
+          {
+            "at": 2.0,
+            "do": "move",
+            "x": 6.5,
+            "y": 0.5
+          },
+          {
+            "at": 2.6,
+            "do": "click"
+          },
+          {
+            "at": 2.6,
+            "do": "label",
+            "text": "SAVE ASKS, THEN WRITES EVERY CHANGED FLOOR"
+          },
+          {
+            "at": 4.0,
+            "do": "mark",
+            "x": 1,
+            "y": 1,
+            "text": "1",
+            "color": "#38C060"
+          },
+          {
+            "at": 4.0,
+            "do": "label",
+            "text": "SAVED: THE * GOES AWAY"
+          },
+          {
+            "at": 5.5,
+            "do": "move",
+            "x": 7.5,
+            "y": 2.5
+          },
+          {
+            "at": 6.0,
+            "do": "click"
+          },
+          {
+            "at": 6.0,
+            "do": "label",
+            "text": "CLOSE ASKS IF THERE ARE CHANGES LEFT"
+          },
+          {
+            "at": 8.5,
+            "do": "label",
+            "text": "SAVE, DISCARD OR CANCEL"
+          }
+        ]
+      }
+    },
+    {
+      "id": "finish",
+      "title": "YOU ARE READY",
+      "body": [
+        "That is the whole editor. A good way to start: pick a floor tile and drag it out, draw a room with the WALLS tab and RECT, paint a door, select a square and add an object, and save.",
+        "Keys to remember: S, P, E, R, F and I pick the tools; Cmd+Z undoes; Esc backs out; the wheel zooms and the right mouse button drags a zoomed view. The HELP button, bottom left, brings this tutorial back whenever you want it."
+      ],
+      "tip": "Use the arrow keys to look at any page again, or click DONE to start building.",
+      "spotlight": "helpButton",
+      "anchor": "center",
+      "demo": {
+        "columns": 8,
+        "rows": 5,
+        "seconds": 12,
+        "tool": "PAINT",
+        "steps": [
+          {
+            "at": 0.1,
+            "do": "label",
+            "text": "TRY IT: PICK, PAINT, WALL, DOOR"
+          },
+          {
+            "at": 0.8,
+            "do": "move",
+            "x": 1.5,
+            "y": 1.5
+          },
+          {
+            "at": 0.8,
+            "do": "click"
+          },
+          {
+            "at": 0.8,
+            "do": "fill",
+            "x": 1,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.0,
+            "do": "move",
+            "x": 2.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.0,
+            "do": "fill",
+            "x": 2,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.2,
+            "do": "move",
+            "x": 3.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.2,
+            "do": "fill",
+            "x": 3,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.4,
+            "do": "move",
+            "x": 4.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.4,
+            "do": "fill",
+            "x": 4,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.6,
+            "do": "move",
+            "x": 5.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.6,
+            "do": "fill",
+            "x": 5,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 1.8,
+            "do": "move",
+            "x": 6.5,
+            "y": 1.5
+          },
+          {
+            "at": 1.8,
+            "do": "fill",
+            "x": 6,
+            "y": 1,
+            "color": "#C9A66B"
+          },
+          {
+            "at": 2.0,
+            "do": "edge",
+            "x": 1,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 2.0,
+            "do": "edge",
+            "x": 2,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 2.0,
+            "do": "edge",
+            "x": 3,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 2.0,
+            "do": "edge",
+            "x": 4,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 2.0,
+            "do": "edge",
+            "x": 5,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 2.0,
+            "do": "edge",
+            "x": 6,
+            "y": 1,
+            "side": "N",
+            "color": "#000000"
+          },
+          {
+            "at": 2.3,
+            "do": "edge",
+            "x": 3,
+            "y": 1,
+            "side": "N",
+            "color": "#E02020"
+          },
+          {
+            "at": 2.8,
+            "do": "mark",
+            "x": 6,
+            "y": 1,
+            "text": "!",
+            "color": "#D22B2B"
+          }
+        ]
+      }
+    }
+  ]
+}

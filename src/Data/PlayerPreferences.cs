@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Text.Json;
 
@@ -25,6 +25,12 @@ internal sealed class PlayerPreferences
     /// </summary>
     public bool[] AutoAdvancePhase { get; private set; } = [];
 
+    /// <summary>
+    /// Whether the map editor has already asked the player if they want its tutorial. It asks once, the first time the editor
+    /// opens, and the answer is not kept: the tutorial can always be opened again from the editor's HELP button.
+    /// </summary>
+    public bool MapEditorTutorialOffered { get; set; }
+
     /// <summary>Finds the config file in the player's application-data folder.</summary>
     /// <param name="folder">The folder the game keeps its preferences in, from <c>Game/Game.json</c>.</param>
     /// <returns>The file's path.</returns>
@@ -38,20 +44,34 @@ internal sealed class PlayerPreferences
     public static PlayerPreferences Load(string path, int triangles)
     {
         var preferences = new PlayerPreferences(path);
-        bool[] stored = [];
-        try
-        {
-            if (File.Exists(preferences._path))
-                stored = JsonSerializer.Deserialize<Stored>(File.ReadAllText(preferences._path))?.AutoAdvancePhase ?? [];
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
-        {
-            stored = [];
-        }
-
+        Stored read = Read(path);
+        bool[] stored = read.AutoAdvancePhase;
+        preferences.MapEditorTutorialOffered = read.MapEditorTutorialOffered;
         preferences.AutoAdvancePhase = new bool[Math.Max(0, triangles)];
         Array.Copy(stored, preferences.AutoAdvancePhase, Math.Min(stored.Length, preferences.AutoAdvancePhase.Length));
         return preferences;
+    }
+
+    /// <summary>Reads the preferences with the phase strip's settings as they were stored, whatever their number.</summary>
+    /// <param name="path">The config file, such as from <see cref="PathIn"/>.</param>
+    /// <returns>The preferences.</returns>
+    public static PlayerPreferences LoadAll(string path) => Load(path, Read(path).AutoAdvancePhase.Length);
+
+    private static Stored Read(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                Stored? stored = JsonSerializer.Deserialize<Stored>(File.ReadAllText(path));
+                return new Stored(stored?.AutoAdvancePhase ?? [], stored?.MapEditorTutorialOffered ?? false);
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+        }
+
+        return new Stored([], false);
     }
 
     /// <summary>Writes the preferences to the config file. A file that cannot be written is ignored, because losing a preference must never stop a game.</summary>
@@ -60,12 +80,12 @@ internal sealed class PlayerPreferences
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(new Stored(AutoAdvancePhase), Options));
+            File.WriteAllText(_path, JsonSerializer.Serialize(new Stored(AutoAdvancePhase, MapEditorTutorialOffered), Options));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
     }
 
-    private sealed record Stored(bool[] AutoAdvancePhase);
+    private sealed record Stored(bool[] AutoAdvancePhase, bool MapEditorTutorialOffered = false);
 }

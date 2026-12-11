@@ -58,10 +58,16 @@ _input    = _data.Load<InputSettings>("Game/Input.json");
 _graphics = new GraphicsDeviceManager(this)
 ```
 
-## 
+## Variable declarations
 
+### There is a blank line between variable declarations and other code
 
-        _graphics.PreferredBackBufferWidth = size.X;
-        _graphics.PreferredBackBufferHeight = size.Y;
-        _graphics.ApplyChanges();
-        WindowLimits.CenterInUsableArea(Window.Handle, size.X, size.Y);
+Example:
+
+```csharp
+_graphics.PreferredBackBufferWidth  = size.X;
+_graphics.PreferredBackBufferHeight = size.Y;
+
+_graphics.ApplyChanges();
+WindowLimits.CenterInUsableArea(Window.Handle, size.X, size.Y);
+```

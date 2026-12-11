@@ -7,7 +7,7 @@
   "width": 32,
   "height": 32,
   "legend": {
-    "floor": { "a": "floor.dirt.a", "b": "floor.dirt.b", "c": "floor.dirt.c", "d": "floor.dirt.d" },
+    "floor": { "X": "floor.exit", "a": "floor.dirt.a", "b": "floor.dirt.b", "c": "floor.dirt.c", "d": "floor.dirt.d" },
     "ceiling": { "a": "ceiling.rock.a", "b": "ceiling.rock.b", "c": "ceiling.rock.c", "d": "ceiling.rock.d" },
     "edges": { " ": "edge.open", ">": "door.oneway.east", "A": "wall.stone.a", "B": "wall.stone.b", "C": "wall.stone.c", "D": "wall.stone.d", "d": "door.arched", "o": "door.oak", "s": "door.steel" }
   },
@@ -31,7 +31,7 @@
       "dadacccbccabacabacaaacacaacdadbd",
       "dbbabcdcaaacccdbcbdabbdccbddddda",
       "addabbbcdacbdadcadcdcaacaadabbbc",
-      "ddcabdbbdbbdcbdbdabdccdadcacdddc",
+      "ddcabdbbdbbdcbdXdabdccdadcacdddc",
       "bcaababcbcacccdddccdcdaadcbdbcad",
       "dbacdbbbabbcaccbaaaabcaaaaabccbd",
       "badbddacdabaadbcacacdbaadbdaadad",

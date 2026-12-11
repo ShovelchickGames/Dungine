@@ -24,6 +24,7 @@ namespace Dungine.Scenes;
 internal sealed class MapEditorScene : IScene
 {
     private const string SettingsFile = "DungeonCrawler/MapEditor/DungeonCrawlerMapEditor.json";
+    private const string TutorialFile = "DungeonCrawler/MapEditor/Tutorial.json";
 
     // A held Backspace deletes once, waits this long, then deletes this often.
     private const double BackspaceDelay = 0.4;
@@ -44,6 +45,7 @@ internal sealed class MapEditorScene : IScene
     private readonly UiFont _controlFont;
     private readonly MapEditorArt _art;
     private readonly MapEditorPalette _palette;
+    private readonly MapEditorTutorial _tutorial;
     private readonly PaletteLook _paletteLook;
     private PaletteTab _tab = PaletteTab.Floor;
     private PaintTool _tool = PaintTool.Select;
@@ -145,6 +147,25 @@ internal sealed class MapEditorScene : IScene
         // Without a source tree, as in a copy of the published game, say at once that saves go no further than this game.
         if (_label.Length == 0 && !data.IsKeptInSource(_settings.FloorsFolder))
             _label = _settings.Text.NoSource;
+        _tutorial = new MapEditorTutorial(data.Load<TutorialSettings>(TutorialFile).Validate(TutorialFile));
+        OfferTutorialOnce(data);
+    }
+
+    /// <summary>
+    /// Asks whether the player wants the tutorial, the first time the editor opens on this computer. That it was asked is kept in
+    /// the player's preferences, not in AppData, which a published game only reads.
+    /// </summary>
+    /// <param name="data">The loader for the AppData files, which names the preferences folder.</param>
+    private void OfferTutorialOnce(GameData data)
+    {
+        PlayerPreferences preferences = PlayerPreferences.LoadAll(
+            PlayerPreferences.PathIn(data.Load<GameSettings>("Game/Game.json").PreferencesFolder));
+        if (preferences.MapEditorTutorialOffered)
+            return;
+
+        _tutorial.Offer();
+        preferences.MapEditorTutorialOffered = true;
+        preferences.Save();
     }
 
     /// <summary>The question Esc and the window's Close button ask here, a name in Game/Dialog.json.</summary>
@@ -157,7 +178,7 @@ internal sealed class MapEditorScene : IScene
     public Point? OwnWindowSize => new Point(_settings.WindowWidth, _settings.WindowHeight);
 
     /// <inheritdoc/>
-    public bool ClosesOnQuit => Asking || _component is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null || Brushing || _pending is not null || _adding != InspectorAddState.Closed || _edits.Changed().Count > 0;
+    public bool ClosesOnQuit => _tutorial.IsActive || Asking || _component is not null || _dropdownOpen || _floorsOpen || _focus is not null || _pairFrom is not null || _keyFrom is not null || _selected is not null || Brushing || _pending is not null || _adding != InspectorAddState.Closed || _edits.Changed().Count > 0;
 
     /// <summary>Whether a question is on screen, which takes every click until it is answered.</summary>
     private bool Asking => _prompt is not null || _insert is not null;
@@ -199,6 +220,42 @@ internal sealed class MapEditorScene : IScene
 
     /// <summary>The Close button, at the bottom of the left column.</summary>
     private Rectangle CloseButton => MapEditorLayout.CloseButton(WindowWidth, WindowHeight, _settings.FloorRowFraction);
+
+    /// <summary>The Help button, at the bottom of the left column beside Close, which opens the tutorial.</summary>
+    private Rectangle HelpButton
+    {
+        get
+        {
+            Rectangle close = CloseButton;
+            return new Rectangle(MapEditorLayout.LeftColumn(WindowWidth, WindowHeight).X, close.Y, close.Width, close.Height);
+        }
+    }
+
+    /// <summary>Finds a part of the editor by the name a tutorial page points at it with.</summary>
+    /// <param name="name">One of <see cref="TutorialSettings.Spotlights"/>.</param>
+    /// <returns>The part's area, or <see langword="null"/> when it is not on screen.</returns>
+    private Rectangle? TutorialRegion(string name)
+    {
+        static Rectangle? Around(IEnumerable<Rectangle> areas) => areas.Any() ? areas.Aggregate(Rectangle.Union) : null;
+        PaletteLayout palette = PaletteNow;
+        return name switch
+        {
+            "leftColumn" => MapEditorLayout.LeftColumn(WindowWidth, WindowHeight),
+            "miniMap" => MapEditorLayout.MiniMap(WindowWidth, WindowHeight, _settings.FloorRowFraction),
+            "floorBar" => Around([FloorBar.Plus, FloorBar.Box, FloorBar.Minus, FloorBar.Save]),
+            "floorTabs" => Around(FloorTabs.Tabs),
+            "tabs" => Around(palette.Tabs),
+            "tools" => Around(palette.Tools),
+            "undoRedo" => Around(palette.Actions),
+            "tiles" => Around(palette.Swatches),
+            "grid" => GridArea,
+            "rightColumn" => RightColumn.Body,
+            "helpButton" => HelpButton,
+            "closeButton" => CloseButton,
+            "saveButton" => FloorBar.Save,
+            _ => null,
+        };
+    }
 
     /// <summary>The "+" button, the box that opens the list of floors, the "-" button and the Save button, under the mini-map.</summary>
     private (Rectangle Plus, Rectangle Box, Rectangle Minus, Rectangle Save) FloorBar =>
@@ -283,6 +340,13 @@ internal sealed class MapEditorScene : IScene
         _pointer = input.Pointer;
         _time += elapsed.TotalSeconds;
         KeyboardState keyboard = Keyboard.GetState();
+        if (_tutorial.IsActive)
+        {
+            _tutorial.Update(elapsed, input, new Rectangle(0, 0, WindowWidth, WindowHeight));
+            _keyboardBefore = keyboard;
+            return this;
+        }
+
         // A floor changes only by a click or by typing, so only then is it worth comparing the floors with their files.
         bool mayChange = input.Clicked || _focus is not null;
         bool watching = input.Clicked || input.Held || _focus is not null || keyboard != _keyboardBefore || _histories.Values.Any(history => history.IsOpen);
@@ -391,6 +455,11 @@ internal sealed class MapEditorScene : IScene
             _focus = null;
             if (_canSave)
                 AskToSave();
+        }
+        else if (HelpButton.Contains(_pointer))
+        {
+            _focus = null;
+            _tutorial.Open();
         }
         else if (CloseButton.Contains(_pointer))
         {
@@ -1811,6 +1880,7 @@ internal sealed class MapEditorScene : IScene
         DrawColumnLines(grid);
         DrawGridNumbers(grid);
         DrawReadyButton(CloseButton, _settings.Text.Close, true);
+        DrawControl(HelpButton, _tutorial.HelpWords, _settings.ControlColor, _settings.ControlHoverColor, _settings.ControlTextColor);
         DrawLabel();
         if (_editor is not null)
             DrawMiniMap(grid, _editor);
@@ -1841,6 +1911,8 @@ internal sealed class MapEditorScene : IScene
         if (_insert is not null)
             DrawInsert(_insert);
 
+        _tutorial.Draw(_sprites, _rounded, _font, _art, new Rectangle(0, 0, WindowWidth, WindowHeight), _pointer, TutorialRegion,
+            (float)(_time / _settings.GlowSeconds % 1));
         _sprites.End();
     }
 
