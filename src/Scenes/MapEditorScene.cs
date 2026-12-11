@@ -50,7 +50,10 @@ internal sealed class MapEditorScene : IScene
     private double _nextSpin;
     private PanelWidget? _component;
     private (Point From, MapEditorView View)? _panning;
-    private DungeonDoorStyle _doorStyle = DungeonDoorStyle.Arched;
+    private Facing? _doorSide;
+    private const string DoorWritingField = "door-writing";
+    private const string DoorInkField = "door-ink";
+    private bool _replaceDoorInk;
     private readonly Texture2D _archedDoor;
     private readonly Texture2D _oakDoor;
     private readonly Texture2D _steelDoor;
@@ -94,8 +97,8 @@ internal sealed class MapEditorScene : IScene
         _data = data;
         _settings = data.Load<MapEditorSettings>(SettingsFile).Validate(SettingsFile);
         DungeonViewSettings view = data.Load<DungeonSettings>(DungeonScene.SettingsFile).Validate(DungeonScene.SettingsFile).View;
-        _oakDoor = data.LoadMippedTexture(device, view.OakDoorTexture);
-        _steelDoor = data.LoadMippedTexture(device, view.SteelDoorTexture);
+        _oakDoor = DoorArt.FitToWall(device, data.LoadTexture(device, view.OakDoorTexture));
+        _steelDoor = DoorArt.FitToWall(device, data.LoadTexture(device, view.SteelDoorTexture));
         const int previewSize = 64;
         _archedDoor = new Texture2D(device, previewSize, previewSize);
         _archedDoor.SetData(DoorArt.Paint(previewSize, view.DoorColor, view.DoorIronColor, view.DoorFrameColor));
@@ -152,6 +155,9 @@ internal sealed class MapEditorScene : IScene
             return MapEditorLayout.EntranceBoxes(body, _settings.CompassBoxSide);
         }
     }
+
+    private DungeonEdgeMark? DoorFace => _selected is { } cell && _doorSide is { } side
+        && _editor?.IsDoor(cell.X, cell.Y, side) == true ? new DungeonEdgeMark(cell.X, cell.Y, side) : null;
 
     private bool ShowsDoorOptions => _selected is not null && _component?.Compass == FloorOptions.VisibleDoor;
 
@@ -372,6 +378,7 @@ internal sealed class MapEditorScene : IScene
         else
         {
             _selected = (x, y);
+            _doorSide = null;
         }
     }
 
@@ -386,6 +393,7 @@ internal sealed class MapEditorScene : IScene
     private void CloseComponent()
     {
         _component = null;
+        _doorSide = null;
         _focus = null;
         _pairFrom = null;
         _keyFrom = null;
@@ -462,7 +470,7 @@ internal sealed class MapEditorScene : IScene
             _focus = null;
             _dropdownOpen = true;
         }
-        else if (!editor.Toggle(hit.Option, cell.X, cell.Y, _doorStyle))
+        else if (!editor.Toggle(hit.Option, cell.X, cell.Y))
         {
             _label = _settings.Text.Refused;
             _focus = null;
@@ -485,27 +493,61 @@ internal sealed class MapEditorScene : IScene
             return false;
 
         DoorOptionsLayout layout = DoorOptions;
-        foreach ((DungeonDoorStyle style, Rectangle area) in layout.Styles)
+        _focus = null;
+        if (_editor is not { } editor || _selected is not { } cell)
+            return true;
+
+        foreach (DoorStyleOptions row in layout.Styles)
         {
-            if (!area.Contains(_pointer))
+            int index = Array.FindIndex(row.Boxes, box => box.Contains(_pointer));
+            if (index < 0)
                 continue;
 
-            _doorStyle = style;
-            if (_editor is { } floor && _selected is { } selected)
+            Facing side = (Facing)index;
+            _label = "";
+            bool same = editor.EdgeAt(cell.X, cell.Y, side) == DungeonEdge.Door
+                && !editor.IsHidden(cell.X, cell.Y, side) && editor.DoorStyleAt(cell.X, cell.Y, side) == row.Style;
+            if (same && _doorSide == side)
             {
-                foreach (Facing side in Enum.GetValues<Facing>())
-                    floor.SetDoorStyle(selected.X, selected.Y, side, style);
+                editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side), cell.X, cell.Y);
+                _doorSide = null;
+            }
+            else if (same)
+                _doorSide = side;
+            else
+            {
+                bool visible = editor.EdgeAt(cell.X, cell.Y, side) == DungeonEdge.Door && !editor.IsHidden(cell.X, cell.Y, side);
+                if (visible)
+                {
+                    editor.SetDoorStyle(cell.X, cell.Y, side, row.Style);
+                    _doorSide = side;
+                }
+                else if (editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side), cell.X, cell.Y, row.Style))
+                    _doorSide = side;
+                else
+                    _label = _settings.Text.Refused;
             }
             return true;
         }
 
-        int index = Array.FindIndex(layout.Boxes, box => box.Contains(_pointer));
-        if (index >= 0 && _editor is { } editor)
+        if (DoorFace is not { } face)
+            return true;
+
+        DoorDetails details = editor.DetailsAt(face);
+        if (layout.LeftTorch.Contains(_pointer))
+            editor.SetDoorDetails(face, details with { LeftTorch = !details.LeftTorch });
+        else if (layout.RightTorch.Contains(_pointer))
+            editor.SetDoorDetails(face, details with { RightTorch = !details.RightTorch });
+        else if (layout.Writing.Contains(_pointer))
         {
-            var side = (Facing)index;
-            _label = "";
-            if (_selected is { } cell && !editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side), cell.X, cell.Y, _doorStyle))
-                _label = _settings.Text.Refused;
+            _focus = DoorWritingField;
+            _buffer = details.Text;
+        }
+        else if (layout.Ink.Contains(_pointer))
+        {
+            _focus = DoorInkField;
+            _buffer = details.Ink;
+            _replaceDoorInk = true;
         }
 
         return true;
@@ -606,9 +648,17 @@ internal sealed class MapEditorScene : IScene
             return;
 
         bool changed = false;
+        bool editingInk = _focus == DoorInkField;
         foreach (char typed in input.Typed ?? "")
         {
-            if (_buffer.Length < MaxTextLength)
+            if (editingInk && !Uri.IsHexDigit(typed) && typed != '#')
+                continue;
+            if (editingInk && _replaceDoorInk)
+            {
+                _buffer = "";
+                _replaceDoorInk = false;
+            }
+            if (_buffer.Length < (editingInk ? 7 : MaxTextLength))
             {
                 _buffer += typed;
                 changed = true;
@@ -634,6 +684,7 @@ internal sealed class MapEditorScene : IScene
 
             if (delete && _buffer.Length > 0)
             {
+                _replaceDoorInk = false;
                 _buffer = _buffer[..^1];
                 changed = true;
             }
@@ -644,7 +695,18 @@ internal sealed class MapEditorScene : IScene
         }
 
         if (changed)
-            _editor.SetText(_focus, cell.X, cell.Y, _buffer);
+        {
+            if (_focus is DoorWritingField or DoorInkField)
+            {
+                if (DoorFace is { } face)
+                {
+                    DoorDetails details = _editor.DetailsAt(face);
+                    _editor.SetDoorDetails(face, editingInk ? details with { Ink = _buffer } : details with { Text = _buffer });
+                }
+            }
+            else
+                _editor.SetText(_focus, cell.X, cell.Y, _buffer);
+        }
         if (keyboard.IsKeyDown(Keys.Enter) && !_keyboardBefore.IsKeyDown(Keys.Enter))
             _focus = null;
     }
@@ -1164,9 +1226,9 @@ internal sealed class MapEditorScene : IScene
             {
                 Rectangle cell = Cell(x, y);
                 if (y > 0)
-                    DrawEdge(editor, x, y, Facing.North, cell.Location, true, cell.Width);
+                    DrawEdge(editor, x, y, Facing.North, cell.Location, true, cell.Width, connected: true);
                 if (x > 0)
-                    DrawEdge(editor, x, y, Facing.West, cell.Location, false, cell.Height);
+                    DrawEdge(editor, x, y, Facing.West, cell.Location, false, cell.Height, connected: true);
             }
         }
 
@@ -1260,8 +1322,9 @@ internal sealed class MapEditorScene : IScene
     /// <param name="start">The top left end of the edge's line.</param>
     /// <param name="horizontal">Whether the line runs across the grid.</param>
     /// <param name="length">The line's length.</param>
-    private void DrawEdge(FloorEditor editor, int x, int y, Facing side, Point start, bool horizontal, int length) =>
-        _art.DrawEdge(_sprites, start, horizontal, length, editor.EdgeAt(x, y, side), editor.IsHidden(x, y, side));
+    /// <param name="connected">Whether there is a square on the other side.</param>
+    private void DrawEdge(FloorEditor editor, int x, int y, Facing side, Point start, bool horizontal, int length, bool connected = false) =>
+        _art.DrawEdge(_sprites, start, horizontal, length, editor.EdgeAt(x, y, side), editor.IsHidden(x, y, side), connected);
 
     /// <summary>Draws a button of a question box, lighter under the pointer.</summary>
     /// <param name="button">The button's area.</param>
@@ -1606,37 +1669,79 @@ internal sealed class MapEditorScene : IScene
     private void DrawDoorOptions()
     {
         DoorOptionsLayout layout = DoorOptions;
-        float size = layout.Boxes[0].Height * 0.6f;
-        for (int i = 0; i < layout.Boxes.Length; i++)
-        {
-            Rectangle box = layout.Boxes[i];
-            bool enabled = ShowsAsSet(FloorOptions.ForSide(FloorOptions.VisibleDoor, (Facing)i));
-            if (enabled)
-                _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
-            _rounded.Outline(_sprites, box, 0, 2, _settings.ButtonBorderColor);
-            _font.DrawMiddle(_sprites, _settings.Text.Sides[i], box.Center.ToVector2(), size, _settings.LeftColumnTextColor, box.Width);
-            if (enabled)
-                DrawGlow(box);
-        }
+        if (_editor is not { } editor || _selected is not { } cell)
+            return;
 
-        _art.Rect(_sprites, layout.Line, _settings.IconOutlineColor);
-        foreach ((DungeonDoorStyle style, Rectangle area) in layout.Styles)
+        foreach (DoorStyleOptions row in layout.Styles)
         {
+            Rectangle area = row.Area;
             _art.Rect(_sprites, area, _settings.GridColor);
-            Texture2D sprite = style switch
+            Texture2D sprite = row.Style switch
             {
                 DungeonDoorStyle.Oak => _oakDoor,
                 DungeonDoorStyle.Steel => _steelDoor,
                 _ => _archedDoor,
             };
-            int room = Math.Max(1, area.Height - 2 * (_settings.IconBorderWidth + 3));
-            float scale = (float)room / Math.Max(sprite.Width, sprite.Height);
-            int width = Math.Max(1, (int)(sprite.Width * scale));
-            int height = Math.Max(1, (int)(sprite.Height * scale));
-            _sprites.Draw(sprite, new Rectangle(area.Center.X - width / 2, area.Center.Y - height / 2, width, height), Color.White);
-
+            Rectangle picture = area;
+            picture.Inflate(-(_settings.IconBorderWidth + 3), -(_settings.IconBorderWidth + 3));
+            _sprites.Draw(sprite, picture, Color.White);
             _rounded.Outline(_sprites, area, 0, _settings.IconBorderWidth, _settings.IconOutlineColor);
-            if (style == _doorStyle)
+
+            bool stylePlaced = false;
+            for (int i = 0; i < row.Boxes.Length; i++)
+            {
+                var side = (Facing)i;
+                bool placed = editor.EdgeAt(cell.X, cell.Y, side) == DungeonEdge.Door
+                    && !editor.IsHidden(cell.X, cell.Y, side) && editor.DoorStyleAt(cell.X, cell.Y, side) == row.Style;
+                stylePlaced |= placed;
+                Rectangle box = row.Boxes[i];
+                if (placed)
+                    _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
+                _rounded.Outline(_sprites, box, 0, 1, _settings.ButtonBorderColor);
+                _font.DrawMiddle(_sprites, _settings.Text.Sides[i], box.Center.ToVector2(), box.Height * 0.6f,
+                    _settings.LeftColumnTextColor, box.Width);
+                if (placed)
+                    DrawGlow(box);
+            }
+
+            if (stylePlaced)
+                DrawGlow(area);
+        }
+
+        if (DoorFace is not { } face)
+            return;
+
+        DoorDetails details = editor.DetailsAt(face);
+        float size = InfoTextSize;
+        _font.DrawLeft(_sprites, $"Door face · {_settings.Text.Sides[(int)face.Side]}",
+            new Vector2(layout.LeftTorch.X, layout.LeftTorch.Y - 24), size, _settings.LeftColumnTextColor, layout.Area.Width);
+        DrawTorchCheck(layout.LeftTorch, "Left torch", details.LeftTorch);
+        DrawTorchCheck(layout.RightTorch, "Right torch", details.RightTorch);
+        DrawField(layout.Writing, "Door writing", details.Text, DoorWritingField);
+        DrawField(layout.Ink, "Writing color", details.Ink, DoorInkField);
+
+        void DrawTorchCheck(Rectangle area, string text, bool on)
+        {
+            var box = new Rectangle(area.X, area.Y, area.Height, area.Height);
+            if (on)
+                _rounded.Fill(_sprites, box, 0, _settings.CheckColor);
+            _rounded.Outline(_sprites, box, 0, 1, _settings.ButtonBorderColor);
+            _font.DrawLeft(_sprites, text, new Vector2(box.Right + 8, box.Y + 3), size,
+                _settings.LeftColumnTextColor, area.Width - box.Width - 8);
+            if (on)
+                DrawGlow(box);
+        }
+
+        void DrawField(Rectangle area, string label, string value, string field)
+        {
+            bool focused = _focus == field;
+            _font.DrawLeft(_sprites, label, new Vector2(area.X, area.Y - 20), size,
+                _settings.LeftColumnTextColor, area.Width);
+            _rounded.Fill(_sprites, area, 0, focused ? _settings.FocusColor : _settings.TextBoxColor);
+            _rounded.Outline(_sprites, area, 0, 1, _settings.ButtonBorderColor);
+            _font.DrawLeft(_sprites, focused ? _buffer + "_" : value, new Vector2(area.X + 6, area.Y + 5), size,
+                _settings.TextColor, area.Width - 12);
+            if (focused)
                 DrawGlow(area);
         }
     }
@@ -1716,6 +1821,8 @@ internal sealed class MapEditorScene : IScene
     public void Dispose()
     {
         _archedDoor.Dispose();
+        _oakDoor.Dispose();
+        _steelDoor.Dispose();
         _sprites.Dispose();
         _rounded.Dispose();
         _art.Dispose();
@@ -1758,12 +1865,12 @@ internal sealed record InsertPopupLayout(
     Rectangle WidthDown, Rectangle Times, Rectangle HeightUp, Rectangle HeightValue, Rectangle HeightDown, Rectangle Line,
     Rectangle Add, Rectangle Cancel);
 
-/// <summary>Where the parts of the door options in the right column are.</summary>
-/// <param name="Area">All of them.</param>
-/// <param name="Boxes">The buttons of north, east, south and west.</param>
-/// <param name="Line">The line under those buttons.</param>
-/// <param name="Styles">The style choices and the area of each icon.</param>
-internal sealed record DoorOptionsLayout(Rectangle Area, Rectangle[] Boxes, Rectangle Line, (DungeonDoorStyle Style, Rectangle Area)[] Styles);
+/// <summary>A door icon and its own north, east, south, and west controls.</summary>
+internal sealed record DoorStyleOptions(DungeonDoorStyle Style, Rectangle Area, Rectangle[] Boxes);
+
+/// <summary>The door styles and the controls for the active door face.</summary>
+internal sealed record DoorOptionsLayout(Rectangle Area, DoorStyleOptions[] Styles, Rectangle LeftTorch,
+    Rectangle RightTorch, Rectangle Writing, Rectangle Ink);
 
 /// <summary>The picture beside an option's tick boxes: a swatch of a tile or an edge.</summary>
 /// <param name="Key">Its name in <c>tooltips</c> in the editor's settings, where its tooltip is.</param>
@@ -2049,31 +2156,31 @@ internal static class MapEditorLayout
     /// <returns>The area.</returns>
     public static Rectangle EntranceRow(Rectangle box, int right) => new(box.X, box.Y - box.Height / 4, right - box.X, box.Height * 3 / 2);
 
-    /// <summary>
-    /// The door options in the right column: the sides laid out as a compass (north above, west and east side by side,
-    /// south below), a line, and three style choices.
-    /// </summary>
-    /// <param name="body">The space under the right column's heading.</param>
-    /// <param name="iconSide">The smallest side of a style's icon.</param>
-    /// <param name="boxSide">The side of a side's button.</param>
-    /// <param name="boxGap">The space between those buttons.</param>
-    /// <returns>Where each part is; the buttons in the order north, east, south, west.</returns>
+    /// <summary>Lays out a compass for each style and the active door face's detail fields.</summary>
     public static DoorOptionsLayout DoorOptions(Rectangle body, int iconSide, int boxSide, int boxGap)
     {
-        int middle = body.Center.X, row = boxSide + boxGap;
-        Rectangle Box(int x, int rows) => new(x, body.Y + rows * row, boxSide, boxSide);
-        Rectangle[] boxes =
-        [
-            Box(middle - boxSide / 2, 0), Box(middle + boxGap / 2, 1), Box(middle - boxSide / 2, 2), Box(middle - boxGap / 2 - boxSide, 1),
-        ];
-        int gap = 2 * boxGap + 4;
-        var line = new Rectangle(body.X, boxes[2].Bottom + gap, body.Width, 2);
+        int gap = Math.Max(6, boxGap);
+        boxSide = Math.Min(boxSide, Math.Max(1, (body.Width - 5 * gap) / 5));
+        int step = boxSide + gap;
+        int rowHeight = 3 * boxSide + 2 * gap;
+        int icon = Math.Clamp(iconSide, boxSide, Math.Max(boxSide, Math.Min(rowHeight, body.Width - 3 * step)));
         DungeonDoorStyle[] styles = Enum.GetValues<DungeonDoorStyle>();
-        // The pictures share the column's width, so that the doors can be told apart.
-        int size = Math.Max(iconSide, (body.Width - gap * (styles.Length - 1)) / styles.Length);
-        (DungeonDoorStyle, Rectangle)[] icons = [.. styles.Select((style, i) =>
-            (style, new Rectangle(body.X + i * (size + gap), line.Bottom + gap, size, size)))];
-        return new DoorOptionsLayout(new Rectangle(body.X, body.Y, body.Width, line.Bottom + gap + size - body.Y), boxes, line, icons);
+        var rows = new DoorStyleOptions[styles.Length];
+        for (int index = 0; index < styles.Length; index++)
+        {
+            int y = body.Y + index * (rowHeight + gap);
+            int start = body.X + icon + gap;
+            Rectangle Box(int x, int r) => new(start + x * step, y + r * step, boxSide, boxSide);
+            rows[index] = new DoorStyleOptions(styles[index],
+                new Rectangle(body.X, y + (rowHeight - icon) / 2, icon, icon),
+                [Box(1, 0), Box(2, 1), Box(1, 2), Box(0, 1)]);
+        }
+        int details = body.Y + styles.Length * (rowHeight + gap) + 28;
+        var leftTorch = new Rectangle(body.X, details, body.Width, 22);
+        var rightTorch = new Rectangle(body.X, leftTorch.Bottom + gap, body.Width, 22);
+        var writing = new Rectangle(body.X, rightTorch.Bottom + 26, body.Width, 25);
+        var ink = new Rectangle(body.X, writing.Bottom + 26, body.Width, 25);
+        return new DoorOptionsLayout(new Rectangle(body.X, body.Y, body.Width, ink.Bottom - body.Y), rows, leftTorch, rightTorch, writing, ink);
     }
 
     /// <summary>The compass blocks: the four kinds of door and the light source.</summary>

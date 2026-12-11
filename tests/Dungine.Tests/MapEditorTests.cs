@@ -192,21 +192,19 @@ public class MapEditorTests
         }
 
         DoorOptionsLayout door = MapEditorLayout.DoorOptions(body, 22, 36, 4);
-        Assert.Equal(4, door.Boxes.Length);
-        // North over the middle, west and east side by side, south under the middle.
-        Rectangle north = door.Boxes[0], east = door.Boxes[1], south = door.Boxes[2], west = door.Boxes[3];
-        Assert.True(north.Bottom < west.Y && west.Bottom < south.Y);
-        Assert.Equal(west.Y, east.Y);
-        Assert.Equal(4, east.X - west.Right);
-        Assert.Equal(north.X, south.X);
-        Assert.True(north.Center.X > west.Center.X && north.Center.X < east.Center.X);
         Assert.True(body.Contains(door.Area));
-        Assert.True(door.Area.X > left && door.Area.Right <= width);
-        Assert.All(door.Boxes, box => Assert.True(door.Area.Contains(box) && box.Bottom < door.Line.Y));
         Assert.Equal(3, door.Styles.Length);
-        Assert.All(door.Styles, icon => Assert.True(icon.Area.Y > door.Line.Bottom && door.Area.Contains(icon.Area)));
-        for (int i = 1; i < door.Styles.Length; i++)
-            Assert.True(door.Styles[i - 1].Area.Right < door.Styles[i].Area.Left);
+        Assert.All(door.Styles, row =>
+        {
+            Assert.Equal(4, row.Boxes.Length);
+            Assert.True(body.Contains(row.Area));
+            Assert.All(row.Boxes, box => Assert.True(body.Contains(box) && !row.Area.Intersects(box)));
+            Assert.True(row.Boxes[(int)Facing.North].Bottom < row.Boxes[(int)Facing.West].Y);
+            Assert.True(row.Boxes[(int)Facing.West].Bottom < row.Boxes[(int)Facing.South].Y);
+        });
+        Assert.Equal(12, door.Styles.SelectMany(row => row.Boxes).Distinct().Count());
+        Assert.All(new[] { door.LeftTorch, door.RightTorch, door.Writing, door.Ink },
+            field => Assert.True(door.Area.Contains(field)));
     }
 
     private static FloorListLayout Floors(int floors, int firstLine = 0) =>

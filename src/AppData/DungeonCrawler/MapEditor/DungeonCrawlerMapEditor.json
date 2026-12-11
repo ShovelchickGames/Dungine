@@ -1,7 +1,7 @@
 {
   "windowWidth": 1440,
   "windowHeight": 920,
-  "zoomMinCells": 8,
+  "zoomMinCells": 5,
   "zoomStepCells": 4,
   "floorsFolder": "DungeonCrawler/DungeonMap",
   "mobsFolder": "Actor/Mob",

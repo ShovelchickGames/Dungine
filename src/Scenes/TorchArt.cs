@@ -18,8 +18,10 @@ internal static class TorchArt
     /// <param name="height">The picture's height in pixels; the torch is tallest at twice its width.</param>
     /// <param name="rise">How tall the flame stands, from 0 (low, wide and dim) to 1 (tall, thin and bright); 0.5 is the usual.</param>
     /// <param name="sway">Which way the flame's tip leans, from 0 (left) to 1 (right); 0.5 is upright.</param>
+    /// <param name="phase">The flame's phase, from 0 to 1 over its loop.</param>
+    /// <param name="fixture">An optional premultiplied picture of the torch and bracket.</param>
     /// <returns>The pixels, row by row from the top left, with straight (not premultiplied) alpha.</returns>
-    public static Color[] Paint(int width, int height, float rise = 0.5f, float sway = 0.5f)
+    public static Color[] Paint(int width, int height, float rise = 0.5f, float sway = 0.5f, float phase = 0, Color[]? fixture = null)
     {
         var pixels = new Color[width * height];
         float edge = 1f / width;
@@ -30,16 +32,34 @@ internal static class TorchArt
                 var p = new Vector2((column + 0.5f) / width, (row + 0.5f) / height);
                 Vector4 pixel = Vector4.Zero;
                 Glow(ref pixel, p, rise);
-                Plate(ref pixel, p, edge);
-                Handle(ref pixel, p, edge);
-                Bands(ref pixel, p, edge);
-                Head(ref pixel, p, edge);
-                Flame(ref pixel, p, edge, rise, sway);
+                if (fixture is null)
+                {
+                    Plate(ref pixel, p, edge);
+                    Handle(ref pixel, p, edge);
+                    Bands(ref pixel, p, edge);
+                    Head(ref pixel, p, edge);
+                }
+                else
+                {
+                    Color art = fixture[row * width + column];
+                    if (art.A > 0)
+                        Over(ref pixel, art.ToVector3() * (255f / art.A), art.A / 255f);
+                }
+                Flame(ref pixel, p, edge, rise, sway, phase);
                 pixels[row * width + column] = new Color(pixel.X, pixel.Y, pixel.Z, pixel.W);
             }
         }
 
         return pixels;
+    }
+
+    /// <summary>Paints a frame from a continuous repeating flame cycle.</summary>
+    internal static Color[] PaintFrame(int width, int height, float phase, Color[]? fixture)
+    {
+        float angle = MathHelper.TwoPi * phase;
+        float rise = 0.5f + 0.27f * MathF.Sin(3 * angle) + 0.16f * MathF.Sin(7 * angle + 0.4f);
+        float sway = 0.5f + 0.25f * MathF.Sin(2 * angle + 1.3f) + 0.18f * MathF.Sin(5 * angle);
+        return Paint(width, height, rise, sway, phase, fixture);
     }
 
     /// <summary>
@@ -170,8 +190,8 @@ internal static class TorchArt
         Over(ref pixel, cloth, cover);
     }
 
-    // The flame: a teardrop that leans at the tip, hot at the heart and red at its edges.
-    private static void Flame(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway)
+    // The flame leans and narrows into crowns of hot gas while cooler tongues peel off the sides.
+    private static void Flame(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
         const float baseY = 0.34f;
         float tipY = 0.05f - (rise - 0.5f) * 0.10f;
@@ -180,8 +200,22 @@ internal static class TorchArt
             return;
 
         float tt = Math.Clamp(t, 0, 1);
-        float centre = 0.5f + (sway - 0.5f) * 0.14f * tt * tt + 0.012f * MathF.Sin(tt * 9 + sway * 6);
-        float half = (0.168f - 0.036f * rise) * MathF.Pow(1 - tt, 0.7f) * (0.55f + 0.45f * MathF.Min(1, tt * 7));
+        float wave = phase * MathHelper.TwoPi;
+        float roll = MathF.Sin(15 * tt - 3 * wave);
+        float curl = MathF.Sin(26 * tt - 5 * wave + 0.8f);
+        float centre = 0.5f + (sway - 0.5f) * 0.18f * tt * tt
+            + tt * (roll * 0.023f + curl * 0.012f);
+        float half = (0.144f - 0.029f * rise) * MathF.Pow(1 - tt, 0.67f)
+            * (0.57f + 0.43f * MathF.Min(1, tt * 8)) * (1 + 0.16f * roll + 0.10f * curl);
+        if (tt is > 0.04f and < 0.89f)
+        {
+            float lobe = MathF.Sin(MathHelper.Pi * (tt - 0.04f) / 0.85f);
+            float tongueCenter = centre + 0.081f * lobe * MathF.Sin(wave * 2 + tt * 4);
+            float tongueDistance = MathF.Abs(p.X - tongueCenter) - 0.076f * lobe;
+            float fringe = Cover(tongueDistance, edge * 2.5f) * lobe * 0.64f;
+            Vector3 orangeTip = Vector3.Lerp(new Vector3(1, 0.59f, 0.12f), new Vector3(0.88f, 0.19f, 0.024f), tt);
+            Over(ref pixel, orangeTip, fringe);
+        }
         float across = MathF.Abs(p.X - centre);
         float distance = (across - half) * 0.8f;
         if (t < 0)
@@ -190,7 +224,9 @@ internal static class TorchArt
         if (cover <= 0)
             return;
 
-        float heat = Math.Clamp((1 - across / MathF.Max(half, 0.001f)) * (1 - 0.55f * tt) * (1.05f + 0.2f * rise), 0, 1);
+        float rollingHeat = 0.91f + 0.08f * roll + 0.08f * curl;
+        float heat = Math.Clamp((1 - across / MathF.Max(half, 0.001f)) * (1 - 0.43f * tt)
+            * (1.18f + 0.22f * rise) * rollingHeat, 0, 1);
         Vector3 colour = Ramp(heat);
         // Nearly clear at the very edge, so the flame is soft.
         Over(ref pixel, colour, cover * (0.55f + 0.45f * MathF.Min(1, heat * 3)));

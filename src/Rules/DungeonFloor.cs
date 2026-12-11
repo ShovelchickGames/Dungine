@@ -80,6 +80,7 @@ internal sealed class DungeonFloor
     private readonly Dictionary<(int X, int Y), string> _torches = [];
     private readonly Dictionary<(int X, int Y), string> _combats = [];
     private readonly Dictionary<DungeonEdgeMark, List<DungeonPoint>> _locks = [];
+    private readonly List<(float X, float Y)> _doorLights = [];
 
     /// <summary>Reads a floor whose file has been checked: every id in it names a tile of the registry.</summary>
     /// <param name="file">The checked file.</param>
@@ -115,6 +116,17 @@ internal sealed class DungeonFloor
                         torches[cell] = sides = [];
                     sides.Add(FloorOptions.Letter(side));
                     break;
+                case "doorDetails" when item.Side is { } doorSide:
+                    DoorDetails details = DoorDetails.From(item);
+                    int offsetX = doorSide == Facing.East ? 1 : doorSide == Facing.West ? -1 : 0;
+                    int offsetY = doorSide == Facing.South ? 1 : doorSide == Facing.North ? -1 : 0;
+                    float lightX = item.X + 0.5f + offsetX * TorchOffset;
+                    float lightY = item.Y + 0.5f + offsetY * TorchOffset;
+                    if (details.LeftTorch)
+                        _doorLights.Add((lightX + offsetY * DoorTorchSpread, lightY - offsetX * DoorTorchSpread));
+                    if (details.RightTorch)
+                        _doorLights.Add((lightX - offsetY * DoorTorchSpread, lightY + offsetX * DoorTorchSpread));
+                    break;
                 case "warp" when item.Get<DungeonPoint?>("to") is { } to: warps.Add(new DungeonWarp(item.Cell, to)); break;
                 case "key" when item.Get<DungeonEdgeMark?>("opens") is { } door:
                     if (!_locks.TryGetValue(door, out List<DungeonPoint>? keys))
@@ -135,6 +147,11 @@ internal sealed class DungeonFloor
         if (Start.ExitSign)
             _exitSigns.TryAdd(new DungeonPoint(Start.X, Start.Y), new HangingExitSign(Start.ExitSignLit, Start.ExitSignSwing));
     }
+
+    /// <summary>Finds the details on the door face that looks into a square.</summary>
+    internal DoorDetails? DetailsAt(DungeonEdgeMark face) =>
+        ObjectsAt(face.X, face.Y).FirstOrDefault(item => item.Id == "doorDetails" && item.Side == face.Side) is { } item
+            ? DoorDetails.From(item) : null;
 
     /// <summary>The floor's number, from 1.</summary>
     public int Number { get; }
@@ -249,6 +266,7 @@ internal sealed class DungeonFloor
 
     /// <summary>How far from the middle of its cell a torch stands, towards its wall, in cells.</summary>
     private const float TorchOffset = 0.45f;
+    internal const float DoorTorchSpread = 0.445f;
 
     /// <summary>How far along a ray of light, in cells, the check for a wall steps.</summary>
     private const float LightStep = 0.05f;
@@ -270,13 +288,20 @@ internal sealed class DungeonFloor
             {
                 (float dx, float dy) = letter switch { 'N' => (0f, -1f), 'E' => (1f, 0f), 'S' => (0f, 1f), _ => (-1f, 0f) };
                 float torchX = cellX + 0.5f + dx * TorchOffset, torchY = cellY + 0.5f + dy * TorchOffset;
-                float distance = MathF.Sqrt(MathF.Pow(x - torchX, 2) + MathF.Pow(y - torchY, 2));
-                if (distance < LightReach && LightReaches(torchX, torchY, x, y))
-                    light += MathF.Pow(1 - distance / LightReach, 2);
+                AddLight(torchX, torchY);
             }
         }
 
+        foreach ((float torchX, float torchY) in _doorLights)
+            AddLight(torchX, torchY);
         return MathF.Min(1, light);
+
+        void AddLight(float torchX, float torchY)
+        {
+            float distance = MathF.Sqrt(MathF.Pow(x - torchX, 2) + MathF.Pow(y - torchY, 2));
+            if (distance < LightReach && LightReaches(torchX, torchY, x, y))
+                light += MathF.Pow(1 - distance / LightReach, 2);
+        }
     }
 
     /// <summary>Finds the hanging exit sign over a cell: every exit has one, and the entrance has one if it is set to.</summary>

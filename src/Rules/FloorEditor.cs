@@ -160,6 +160,7 @@ internal sealed class FloorEditor
     private readonly char[][]? _ceiling;
     private readonly char[][] _edges;
     private readonly HashSet<DungeonEdgeMark> _hidden = [];
+    private readonly Dictionary<DungeonEdgeMark, DoorDetails> _doorDetails = [];
     private readonly Dictionary<(int X, int Y), CellMarks> _marks = [];
     private readonly List<FloorObject> _kept = [];
     private readonly FloorDocument _source;
@@ -188,6 +189,7 @@ internal sealed class FloorEditor
                 case "combat": MarksFor(item.X, item.Y).Combat = item.Get<string>("mob"); break;
                 case "specialEvent": MarksFor(item.X, item.Y).SpecialEvent = true; break;
                 case "torch": MarksFor(item.X, item.Y).Torches = AddTorch(MarksFor(item.X, item.Y).Torches, item.Side!.Value); break;
+                case "doorDetails": _doorDetails[new(item.X, item.Y, item.Side!.Value)] = DoorDetails.From(item); break;
                 case "hiddenDoor": _hidden.Add(Mark(item.X, item.Y, item.Side!.Value)); break;
                 case "warp": warps.Add((item.Cell, item.Get<DungeonPoint>("to"))); break;
                 default: _kept.Add(item); break;
@@ -435,6 +437,26 @@ internal sealed class FloorEditor
         }
     }
 
+    /// <summary>Finds the decorations on the door face viewed from the given square.</summary>
+    internal DoorDetails DetailsAt(DungeonEdgeMark face) => _doorDetails.GetValueOrDefault(face) ?? new DoorDetails();
+
+    /// <summary>Changes the decorations on an existing door face.</summary>
+    internal void SetDoorDetails(DungeonEdgeMark face, DoorDetails details)
+    {
+        if (!IsDoor(face.X, face.Y, face.Side) || !DoorDetails.TryInk(details.Ink, out uint rgb))
+            return;
+
+        details = details with { Ink = $"#{rgb:X6}" };
+        if (details == new DoorDetails())
+            _doorDetails.Remove(face);
+        else
+            _doorDetails[face] = details;
+    }
+
+    /// <summary>Gets the tile style of a door in the editor.</summary>
+    internal DungeonDoorStyle DoorStyleAt(int x, int y, Facing side) =>
+        _registry.Tile(_legend.Edges[_edges[EdgeRow(y, side)][EdgeColumn(x, side)]]).Door;
+
     /// <summary>Changes the appearance of a visible two-way door on an edge.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
@@ -592,6 +614,8 @@ internal sealed class FloorEditor
                 objects.Add(FloorObject.Of("warp", x, y, null, ("to", partner)));
         }
 
+        objects.AddRange(_doorDetails.Select(pair => FloorObject.Of("doorDetails", pair.Key.X, pair.Key.Y, pair.Key.Side,
+            ("leftTorch", pair.Value.LeftTorch), ("rightTorch", pair.Value.RightTorch), ("text", pair.Value.Text), ("ink", pair.Value.Ink))));
         objects.AddRange(_hidden.Select(mark => FloorObject.Of("hiddenDoor", mark.X, mark.Y, mark.Side)));
         FloorLegend legend = _legend.Copy();
         return _source with
@@ -767,6 +791,9 @@ internal sealed class FloorEditor
     // A door that goes away takes its keys' links with it.
     private void UnlinkDoor(DungeonEdgeMark door)
     {
+        foreach (DungeonEdgeMark face in _doorDetails.Keys.Where(face => Mark(face.X, face.Y, face.Side) == door).ToArray())
+            _doorDetails.Remove(face);
+
         foreach (((int X, int Y) at, CellMarks marks) in _marks.Select(entry => (entry.Key, entry.Value)).ToList())
         {
             if (marks.KeyDoor == door)

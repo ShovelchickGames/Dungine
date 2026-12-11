@@ -285,35 +285,23 @@ internal sealed class MapEditorArt : IDisposable
         }
     }
 
-    private void Arrowhead(SpriteBatch sprites, Vector2 tip, Vector2 direction, Color color)
-    {
-        float length = _art.ArrowheadLength * _scale, half = _art.ArrowheadHalfWidth * _scale;
-        Vector2 back = tip - direction * length;
-        var across = new Vector2(-direction.Y, direction.X);
-        Triangle(sprites, tip, back + across * half, back - across * half, color);
-    }
-
-    /// <summary>
-    /// Draws one edge of a cell on its boundary line. A wall is a bright line. A door is the same line with its middle
-    /// half in the door's colour, and across that middle a line of the same length with an arrowhead at each end for a two-way
-    /// door or at one end, the way the door opens, for a one-way door; a hidden door is in another colour.
-    /// </summary>
+    /// <summary>Draws a wall or door. Connected doors have a line inside each square.</summary>
     /// <param name="sprites">A sprite batch that has begun.</param>
     /// <param name="start">The top left end of the edge.</param>
     /// <param name="horizontal">Whether the edge runs across the grid; otherwise it runs down it.</param>
     /// <param name="length">The edge's length in pixels.</param>
     /// <param name="edge">What the edge is.</param>
     /// <param name="hidden">Whether the door is hidden.</param>
-    /// <param name="thickness">The line's thickness in pixels; 0 for the usual one.</param>
-    public void DrawEdge(SpriteBatch sprites, Point start, bool horizontal, int length, DungeonEdge edge, bool hidden, int thickness = 0)
+    /// <param name="connected">Whether the edge borders a second square.</param>
+    public void DrawEdge(SpriteBatch sprites, Point start, bool horizontal, int length, DungeonEdge edge, bool hidden, bool connected = false)
     {
         if (edge == DungeonEdge.Open)
             return;
 
-        int width = thickness > 0 ? thickness : LineWidth;
-        Rectangle Piece(int from, int to) => horizontal
-            ? new Rectangle(start.X + from, start.Y, to - from, width)
-            : new Rectangle(start.X, start.Y + from, width, to - from);
+        int width = LineWidth;
+        Rectangle Piece(int from, int to, int offset = 0) => horizontal
+            ? new Rectangle(start.X + from, start.Y + offset, to - from, width)
+            : new Rectangle(start.X + offset, start.Y + from, width, to - from);
 
         if (edge == DungeonEdge.Wall)
         {
@@ -322,36 +310,42 @@ internal sealed class MapEditorArt : IDisposable
         }
 
         Color door = hidden ? _art.HiddenDoorColor : _art.DoorColor;
-        int white = (int)MathF.Round(length * _art.DoorWhiteFraction);
-        Rect(sprites, Piece(0, white), _art.WallColor);
-        Rect(sprites, Piece(white, length - white), door);
-        Rect(sprites, Piece(length - white, length), _art.WallColor);
+        int inset = (int)MathF.Round(length * _art.DoorWhiteFraction);
+        int coloredEnd = length - inset;
+        DrawDoorLine(0);
+        const int seamGap = 1;
+        int otherLine = -width - seamGap;
+        if (connected)
+            DrawDoorLine(otherLine);
 
-        Vector2 centre = horizontal ? new Vector2(start.X + length / 2f, start.Y + width / 2f) : new Vector2(start.X + width / 2f, start.Y + length / 2f);
-        Vector2 across = horizontal ? Vector2.UnitY : Vector2.UnitX;
-        if (edge == DungeonEdge.Door)
-        {
-            float half = _art.TwoWayLength * _scale / 2;
-            Line(sprites, centre - across * half, centre + across * half, width, door);
-            Arrowhead(sprites, centre - across * half, -across, door);
-            Arrowhead(sprites, centre + across * half, across, door);
+        if (coloredEnd <= inset)
             return;
+
+        // Two-way doors point into both squares. One-way doors point only in the permitted direction.
+        bool pointsNegative = horizontal ? edge == DungeonEdge.OneWayNorth : edge == DungeonEdge.OneWayWest;
+        if (edge == DungeonEdge.Door || !pointsNegative)
+            DrawDoorTriangle(width, 1);
+        if (edge == DungeonEdge.Door || pointsNegative)
+            DrawDoorTriangle(connected ? otherLine : 0, -1);
+
+        void DrawDoorLine(int offset)
+        {
+            Rect(sprites, Piece(0, inset, offset), _art.WallColor);
+            Rect(sprites, Piece(inset, coloredEnd, offset), door);
+            Rect(sprites, Piece(coloredEnd, length, offset), _art.WallColor);
         }
 
-        Vector2 opens = edge switch
+        void DrawDoorTriangle(int outerEdge, int direction)
         {
-            DungeonEdge.OneWayNorth => -Vector2.UnitY,
-            DungeonEdge.OneWayEast => Vector2.UnitX,
-            DungeonEdge.OneWaySouth => Vector2.UnitY,
-            _ => -Vector2.UnitX,
-        };
-        // A door opens through its edge; if the file says otherwise, the arrow still crosses the line.
-        float side = Vector2.Dot(opens, across);
-        Vector2 direction = side == 0 ? across : across * MathF.Sign(side);
-        float reach = _art.TwoWayLength * _scale / 2;
-        // The line and arrowhead are the two-way door's, with the arrowhead at one end only.
-        Line(sprites, centre - direction * reach, centre + direction * reach, width, door);
-        Arrowhead(sprites, centre + direction * reach, direction, door);
+            float middle = (inset + coloredEnd) / 2f;
+            Vector2 center = horizontal ? new(start.X + middle, start.Y + outerEdge) : new(start.X + outerEdge, start.Y + middle);
+            Vector2 along = horizontal ? Vector2.UnitX : Vector2.UnitY;
+            Vector2 normal = horizontal ? Vector2.UnitY : Vector2.UnitX;
+            // Each end is one quarter of the colored segment away from its midpoint.
+            Vector2 halfBase = along * ((coloredEnd - inset) / 4f);
+            Vector2 tip = center + normal * (direction * Math.Max(1, _art.ArrowheadLength * _scale));
+            Triangle(sprites, tip, center - halfBase, center + halfBase, door);
+        }
     }
 
     /// <summary>Draws one kind of tile as a swatch, for the legend.</summary>
@@ -366,7 +360,7 @@ internal sealed class MapEditorArt : IDisposable
     /// <param name="edge">The edge.</param>
     /// <param name="hidden">Whether it is a hidden door.</param>
     public void DrawSwatchEdge(SpriteBatch sprites, Rectangle swatch, DungeonEdge edge, bool hidden) =>
-        DrawEdge(sprites, new Point(swatch.X, swatch.Center.Y - LineWidth / 2), true, swatch.Width, edge, hidden);
+        DrawEdge(sprites, new Point(swatch.X, swatch.Center.Y - LineWidth / 2), true, swatch.Width, edge, hidden, connected: true);
 
     /// <summary>Draws a cell's tile and chips inside its area, leaving the grid line on its top and left.</summary>
     /// <param name="sprites">A sprite batch that has begun.</param>

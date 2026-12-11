@@ -9,7 +9,7 @@
   "legend": {
     "floor": { "a": "floor.dirt.a", "b": "floor.dirt.b", "c": "floor.dirt.c", "d": "floor.dirt.d" },
     "ceiling": { "a": "ceiling.rock.a", "b": "ceiling.rock.b", "c": "ceiling.rock.c", "d": "ceiling.rock.d" },
-    "edges": { " ": "edge.open", "A": "wall.stone.a", "B": "wall.stone.b", "C": "wall.stone.c", "D": "wall.stone.d" }
+    "edges": { " ": "edge.open", ">": "door.oneway.east", "A": "wall.stone.a", "B": "wall.stone.b", "C": "wall.stone.c", "D": "wall.stone.d", "d": "door.arched", "o": "door.oak", "s": "door.steel" }
   },
   "layers": {
     "floor": [
@@ -38,7 +38,7 @@
       "bccdaaabcacadbbdaacdddabbbcbbbcb",
       "adccbabdcddbdbbdcdcdbadaaacdbcab",
       "dbcccbcdbbbbbcaababcadacbbaadbab",
-      "cbadaccbcbabadbdbbddacabcccbbacd",
+      "bbadaccbcbabadbdbbddacabcccbbacd",
       "abbdbcaacdcaaccdaddabbdbaaabbbcd",
       "bcabdcbcadadbdcbacbbabcbcaabccbc",
       "dcaadcdcdddcdcdccdcccaabaabbbdbb",
@@ -105,7 +105,7 @@
       "B                                                               C",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "D                                                               B",
-      "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
+      "+ + + + + + + + + + +d+ + + + + + + + + + + + + + + + + + + + + +",
       "B                                                               C",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "C                                                               C",
@@ -117,13 +117,13 @@
       "B                                                               A",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "D                                                               C",
-      "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
-      "B                                                               B",
+      "+ + + + + + + + + + + + + + + + + + + + + + + + +A+ + + + + + + +",
+      "B                                                 A             B",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "A                                                               C",
-      "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
-      "B                                                               D",
-      "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
+      "+ + + + + + +d+ + + + + + + + + + + + + + + + + + + + + + + + + +",
+      "B           o >                                                 D",
+      "+ + + + + + +o+ + + + + + + + + + + + + + + + + + + + + + + + + +",
       "D                                                               B",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "C                                                               D",
@@ -133,7 +133,7 @@
       "B                                                               C",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "D                                                               C",
-      "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
+      "+s+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "A                                                               D",
       "+ + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + + +",
       "D                                                               B",
@@ -149,6 +149,13 @@
     ]
   },
   "objects": [
-    { "id": "combat", "x": 0, "y": 25, "mob": "Skeletons" }
+    { "id": "hiddenDoor", "x": 6, "y": 20, "side": "N" },
+    { "id": "hiddenDoor", "x": 7, "y": 20, "side": "W" },
+    { "id": "doorDetails", "x": 0, "y": 26, "side": "N", "ink": "#FFFFFF", "leftTorch": true, "rightTorch": true, "text": "GO AWAY!" },
+    { "id": "torch", "x": 0, "y": 27, "side": "W" },
+    { "id": "torch", "x": 4, "y": 31, "side": "N" },
+    { "id": "torch", "x": 4, "y": 31, "side": "E" },
+    { "id": "torch", "x": 4, "y": 31, "side": "S" },
+    { "id": "torch", "x": 4, "y": 31, "side": "W" }
   ]
 }

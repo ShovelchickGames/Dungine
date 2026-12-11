@@ -66,14 +66,40 @@ internal static class DoorArt
     /// <returns>A mipmapped texture that the caller owns.</returns>
     public static Texture2D FitToWall(GraphicsDevice device, Texture2D sprite)
     {
-        int size = Math.Max(sprite.Width, sprite.Height + sprite.Height / 8);
+        const int size = 512;
+        const int width = (int)(2 * (HalfWidth + Frame) * size);
         var source = new Color[sprite.Width * sprite.Height];
         sprite.GetData(source);
+        int leftEdge = sprite.Width, rightEdge = -1, topEdge = sprite.Height, bottomEdge = -1;
+        for (int y = 0; y < sprite.Height; y++)
+        for (int x = 0; x < sprite.Width; x++)
+        {
+            if (source[y * sprite.Width + x].A < 16)
+                continue;
+            leftEdge = Math.Min(leftEdge, x);
+            rightEdge = Math.Max(rightEdge, x);
+            topEdge = Math.Min(topEdge, y);
+            bottomEdge = Math.Max(bottomEdge, y);
+        }
+
         var pixels = new Color[size * size];
-        int left = (size - sprite.Width) / 2;
-        int top = size - sprite.Height;
-        for (int row = 0; row < sprite.Height; row++)
-            Array.Copy(source, row * sprite.Width, pixels, (top + row) * size + left, sprite.Width);
+        if (rightEdge >= leftEdge)
+        {
+            int sourceWidth = rightEdge - leftEdge + 1, sourceHeight = bottomEdge - topEdge + 1;
+            int height = (int)(size * 0.89f);
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float sourceX = leftEdge + x * (sourceWidth - 1f) / (width - 1);
+                float sourceY = topEdge + y * (sourceHeight - 1f) / (height - 1);
+                int sx = (int)sourceX, sy = (int)sourceY;
+                int index = sy * sprite.Width + sx;
+                int nextX = sx == rightEdge ? 0 : 1, nextY = sy == bottomEdge ? 0 : sprite.Width;
+                Color upper = Color.Lerp(source[index], source[index + nextX], sourceX - sx);
+                Color lower = Color.Lerp(source[index + nextY], source[index + nextY + nextX], sourceX - sx);
+                pixels[(size - height + y) * size + (size - width) / 2 + x] = Color.Lerp(upper, lower, sourceY - sy);
+            }
+        }
 
         return GameData.CreateMipped(device, size, size, pixels);
     }

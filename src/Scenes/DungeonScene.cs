@@ -48,6 +48,7 @@ internal sealed class DungeonScene : IScene
     private readonly Dictionary<string, Texture2D> _ceilings;
     private readonly Texture2D[] _torchFrames;
     private readonly Dictionary<DungeonDoorStyle, Texture2D> _doors;
+    private readonly Dictionary<DungeonEdgeMark, RenderTarget2D> _letteredDoors = [];
     private readonly Texture2D _glow;
     private readonly Texture2D _exitHalo;
     private readonly DungeonExitSignSettings _exitSign;
@@ -72,11 +73,9 @@ internal sealed class DungeonScene : IScene
     private const int TorchPictureWidth = 96;
     private const int DoorPictureSize = 512;
 
-    /// <summary>How many heights, and how many leans, of flame are painted.</summary>
-    private const int FlameSteps = 5;
-
-    /// <summary>How many times a second the flames and the light on the walls change.</summary>
-    private const int FlickerRate = 15;
+    /// <summary>The precomputed flame cycle runs at 60 frames per second.</summary>
+    private const int FlickerRate = 60;
+    private const int TorchFrameCount = 144;
 
     // A wandering value between -1 and 1 that never quite repeats: a few waves of different speeds added.
     private static float Wander(double t) => (float)((Math.Sin(t * 2.1) + 0.7 * Math.Sin(t * 3.7 + 1.3)
@@ -85,11 +84,8 @@ internal sealed class DungeonScene : IScene
     // The picture of the flame of the torch in a cell at this moment; each torch has its own time.
     private Texture2D FlameOf((int X, int Y) cell)
     {
-        double phase = (cell.X * 7.31 + cell.Y * 13.17) % 100;
-        double t = _drawnTick / (double)FlickerRate + phase;
-        int rise = (int)MathF.Round((Wander(t * 1.4) * 0.5f + 0.5f) * (FlameSteps - 1));
-        int sway = (int)MathF.Round((Wander(t * 1.1 + 40) * 0.5f + 0.5f) * (FlameSteps - 1));
-        return _torchFrames[Math.Clamp(rise, 0, FlameSteps - 1) * FlameSteps + Math.Clamp(sway, 0, FlameSteps - 1)];
+        int offset = (cell.X * 37 + cell.Y * 59) % TorchFrameCount;
+        return _torchFrames[(_drawnTick + offset) % TorchFrameCount];
     }
 
     // Lights a colour with the torches' light: warmer and brighter by how much light there is.
@@ -147,16 +143,24 @@ internal sealed class DungeonScene : IScene
         _dirt = _settings.View.DirtFloorTextures is { } dirtFiles ? [.. dirtFiles.Select(file => data.LoadMippedTexture(device, file))] : [];
         _ceilings = data.FloorRegistry.CeilingTiles.Select(tile => tile.Texture!).Distinct()
             .ToDictionary(name => name, name => data.LoadMippedTexture(device, $"DungeonCrawler/Asset/{name}.png"));
-        // The torch's flame in every height and lean it flickers through; the view picks one for each torch each moment.
-        _torchFrames = new Texture2D[FlameSteps * FlameSteps];
-        for (int rise = 0; rise < FlameSteps; rise++)
+        const string torchAsset = "DungeonCrawler/Asset/TorchFixture.png";
+        Color[]? fixture = null;
+        if (File.Exists(data.AssetPath(torchAsset)))
         {
-            for (int sway = 0; sway < FlameSteps; sway++)
+            Texture2D art = data.LoadTexture(device, torchAsset);
+            if (art.Width == TorchPictureWidth && art.Height == 2 * TorchPictureWidth)
             {
-                var frame = new Texture2D(device, TorchPictureWidth, 2 * TorchPictureWidth);
-                frame.SetData(TorchArt.Paint(TorchPictureWidth, 2 * TorchPictureWidth, rise / (FlameSteps - 1f), sway / (FlameSteps - 1f)));
-                _torchFrames[rise * FlameSteps + sway] = frame;
+                fixture = new Color[art.Width * art.Height];
+                art.GetData(fixture);
             }
+        }
+
+        _torchFrames = new Texture2D[TorchFrameCount];
+        for (int index = 0; index < _torchFrames.Length; index++)
+        {
+            var frame = new Texture2D(device, TorchPictureWidth, 2 * TorchPictureWidth);
+            frame.SetData(TorchArt.PaintFrame(frame.Width, frame.Height, index / (float)TorchFrameCount, fixture));
+            _torchFrames[index] = frame;
         }
 
         DungeonViewSettings view = _settings.View;
@@ -204,6 +208,35 @@ internal sealed class DungeonScene : IScene
         return picture;
     }
 
+    private void PrepareDoorWriting()
+    {
+        foreach (RenderTarget2D old in _letteredDoors.Values)
+            old.Dispose();
+        _letteredDoors.Clear();
+        _font.SetTransform(Matrix.Identity);
+        foreach (FloorObject item in _floor.Objects)
+        {
+            if (item.Id != "doorDetails" || item.Side is not { } side)
+                continue;
+            DoorDetails detail = DoorDetails.From(item);
+            if (string.IsNullOrWhiteSpace(detail.Text) || !DoorDetails.TryInk(detail.Ink, out uint rgb))
+                continue;
+
+            Texture2D door = _doors[_floor.DoorStyleAt(item.X, item.Y, side)];
+            var picture = new RenderTarget2D(_device, door.Width, door.Height);
+            _device.SetRenderTarget(picture);
+            _device.Clear(Color.Transparent);
+            _sprites.Begin(samplerState: SamplerState.LinearClamp);
+            _sprites.Draw(door, Vector2.Zero, Color.White);
+            var ink = new Color((int)(rgb >> 16), (int)(rgb >> 8 & 255), (int)(rgb & 255));
+            _font.DrawMiddle(_sprites, detail.Text,
+                new Vector2(door.Width * 0.5f, door.Height * 0.43f), door.Height * 0.082f, ink, door.Width * 0.48f);
+            _sprites.End();
+            _device.SetRenderTarget(null);
+            _letteredDoors.Add(new DungeonEdgeMark(item.X, item.Y, side), picture);
+        }
+    }
+
     /// <summary>
     /// Paints the board of every message on the floor: old wood (<see cref="WornWood"/>), the message in the board's
     /// size (<see cref="DungeonSign"/>) and a bolt in each corner. Each is kept as a picture the view draws on a wall or a signpost.
@@ -213,6 +246,7 @@ internal sealed class DungeonScene : IScene
         foreach (RenderTarget2D old in _signs.Values)
             old.Dispose();
         _signs.Clear();
+        PrepareDoorWriting();
 
         DungeonViewSettings view = _settings.View;
         _font.SetTransform(Matrix.Identity);
@@ -508,7 +542,7 @@ internal sealed class DungeonScene : IScene
         {
             _drawnTick = tick;
             _drawnExitTick = exitTick;
-            _flicker = 0.88f + 0.2f * Wander(tick / (double)FlickerRate * 1.7 + 3) + 0.06f * Wander(tick * 0.9);
+            _flicker = 0.88f + 0.2f * Wander(tick / (double)FlickerRate * 1.7 + 3) + 0.06f * Wander(tick / (double)FlickerRate * 13.5);
             _viewTriangles = BuildViewTriangles(area, settings);
             _drawnArea = area;
             _drawnPosition = _position;
@@ -529,7 +563,7 @@ internal sealed class DungeonScene : IScene
         {
             // Torches and doorways have clear surrounds: their pictures blend over the wall behind them, which is already drawn.
             _device.BlendState = texture == _glow || texture == _exitHalo ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
-                : texture is not null && _doors.ContainsValue(texture) ? BlendState.AlphaBlend : BlendState.Opaque;
+                : texture is not null && (_doors.ContainsValue(texture) || texture is RenderTarget2D lettered && _letteredDoors.ContainsValue(lettered)) ? BlendState.AlphaBlend : BlendState.Opaque;
             bool textured = texture is not null;
             _effect.Texture = texture ?? _stone[0];
             _effect.TextureEnabled = textured;
@@ -568,7 +602,8 @@ internal sealed class DungeonScene : IScene
                 DungeonFaceKind.Floor when face.FloorStyle >= 0 && face.FloorStyle < _dirt.Length => _dirt[face.FloorStyle],
                 DungeonFaceKind.Ceiling when face.CeilingTexture is { } ceiling => _ceilings.GetValueOrDefault(ceiling),
                 DungeonFaceKind.Front or DungeonFaceKind.Side => _stone[face.WallStyle],
-                DungeonFaceKind.Door or DungeonFaceKind.SideDoor => _doors[face.DoorStyle],
+                DungeonFaceKind.Door or DungeonFaceKind.SideDoor => face.DoorFace is { } doorFace
+                    && _letteredDoors.TryGetValue(doorFace, out RenderTarget2D? lettered) ? lettered : _doors[face.DoorStyle],
                 DungeonFaceKind.SignBoard or DungeonFaceKind.SignBoardSide when face.Sign is { } cell && _signs.TryGetValue(cell, out RenderTarget2D? picture) => picture,
                 DungeonFaceKind.Torch or DungeonFaceKind.TorchSide when face.Sign is { } torch => FlameOf(torch),
                 DungeonFaceKind.Glow or DungeonFaceKind.GlowSide => _glow,
@@ -637,12 +672,15 @@ internal sealed class DungeonScene : IScene
                 _viewBatches.Add((texture, vertices.Count, QuadTriangles.Length));
             }
 
+            bool mirrorWriting = face.Kind == DungeonFaceKind.SideDoor && corners[0].X > corners[1].X
+                && texture is RenderTarget2D;
             foreach (int corner in QuadTriangles)
             {
                 bool left = corner is 0 or 3;
                 float depth = AtCorner(depths, corner);
                 var position = new Vector3(corners[corner] * depth, -depth);
-                var uv = new Vector2(left ? face.StartU : endU, corner < 2 ? topV : bottomV);
+                float u = left ? face.StartU : endU;
+                var uv = new Vector2(mirrorWriting ? 1 - u : u, corner < 2 ? topV : bottomV);
                 vertices.Add(new VertexPositionColorTexture(position, surface, uv));
             }
         }
@@ -769,6 +807,8 @@ internal sealed class DungeonScene : IScene
         _glow.Dispose();
         _exitHalo.Dispose();
         _exitLettering.Dispose();
+        foreach (RenderTarget2D door in _letteredDoors.Values)
+            door.Dispose();
         foreach (Texture2D door in _doors.Values)
             door.Dispose();
         _sprites.Dispose();

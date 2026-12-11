@@ -1,6 +1,8 @@
 // 261210_code
 // 261210_documentation
 
+using System.Globalization;
+
 namespace Dungine.Rules;
 
 /// <summary>
@@ -45,4 +47,20 @@ internal sealed record FloorObject(string Id, int X, int Y, Facing? Side = null,
     public override int GetHashCode() => HashCode.Combine(Id, X, Y, Side, Props?.Count ?? 0);
 
     private static readonly Dictionary<string, object> Empty = [];
+}
+
+/// <summary>Torches and writing on the face of a door as seen from one square.</summary>
+internal sealed record DoorDetails(bool LeftTorch = false, bool RightTorch = false, string Text = "", string Ink = "#FFFFFF")
+{
+    internal static bool TryInk(string value, out uint rgb)
+    {
+        ReadOnlySpan<char> digits = value.AsSpan();
+        if (digits.StartsWith("#"))
+            digits = digits[1..];
+        rgb = 0;
+        return digits.Length == 6 && uint.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out rgb);
+    }
+
+    internal static DoorDetails From(FloorObject item) =>
+        new(item.Get<bool>("leftTorch"), item.Get<bool>("rightTorch"), item.Get<string>("text") ?? "", item.Get<string>("ink") ?? "#FFFFFF");
 }

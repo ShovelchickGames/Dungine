@@ -67,6 +67,7 @@ internal enum DungeonFaceKind
 /// <param name="Light">How brightly the torches light the face, from 0 to 1 (<see cref="DungeonFloor.LightAt"/>); for a torch or its glow, the cell it is in is in <paramref name="Sign"/>.</param>
 /// <param name="Dark"><see langword="true"/> for a face in a Darkness cell: it is black except where torchlight reaches it.</param>
 /// <param name="DoorStyle">The appearance of a door face.</param>
+/// <param name="DoorFace">The decorated face of a door, when it has writing.</param>
 /// <param name="ExitSurface">Exact 3D depths and texture coordinates for the hanging sign, when present.</param>
 /// <param name="WallStyle">The texture index of the shared wall edge.</param>
 /// <param name="FloorStyle">For a floor, the index of its dirt texture, or -1 for a flat colour.</param>
@@ -75,7 +76,7 @@ internal enum DungeonFaceKind
 internal readonly record struct DungeonFace(
     DungeonFaceKind Kind, Vector2[] Corners, float Fog, float StartU = 0, (int X, int Y)? Sign = null, float HeightCells = 1, float Light = 0,
     bool Dark = false, DungeonDoorStyle DoorStyle = DungeonDoorStyle.Arched,
-    ExitSignSurface? ExitSurface = null, int WallStyle = 0, int FloorStyle = -1, Vector2 SurfaceDepths = default, string? CeilingTexture = null);
+    ExitSignSurface? ExitSurface = null, int WallStyle = 0, int FloorStyle = -1, Vector2 SurfaceDepths = default, string? CeilingTexture = null, DungeonEdgeMark? DoorFace = null);
 
 /// <summary>
 /// Works out the first-person view of a dungeon floor: the walls, doors, floor and ceiling the party sees, as flat
@@ -249,7 +250,13 @@ internal static class DungeonViewGeometry
                 faces.Add(wall);
                 // A door stands in the wall: its doorway is drawn over the stone.
                 if (edge != DungeonEdge.Wall)
-                    faces.Add(wall with { Kind = DungeonFaceKind.Door, DoorStyle = floor.DoorStyleAt(x, y, position.Facing) });
+                {
+                    var face = new DungeonEdgeMark(x, y, position.Facing);
+                    DoorDetails? details = floor.DetailsAt(face);
+                    faces.Add(wall with { Kind = DungeonFaceKind.Door, DoorStyle = floor.DoorStyleAt(x, y, position.Facing), DoorFace = face });
+                    if (details is not null)
+                        AddDoorTorches(details, DungeonFaceKind.Torch, (x, y), Fog(front), (u, v) => Project(right + u, v, front));
+                }
                 AddExitReflection(x, y, right, front - 0.5f, Vector2.UnitY);
                 if (edge == DungeonEdge.Wall && floor.MessageWall(x, y) == position.Facing)
                     AddBoard(DungeonFaceKind.SignBoard, floor, (x, y), Fog(front), (u, v) => Project(right + u, v, front),
@@ -309,7 +316,17 @@ internal static class DungeonViewGeometry
                 wall = wall with { WallStyle = floor.WallStyleAt(x, y, wallSide) };
                 faces.Add(wall);
                 if (edge != DungeonEdge.Wall)
-                    faces.Add(wall with { Kind = DungeonFaceKind.SideDoor, DoorStyle = floor.DoorStyleAt(x, y, wallSide) });
+                {
+                    var face = new DungeonEdgeMark(x, y, wallSide);
+                    faces.Add(wall with { Kind = DungeonFaceKind.SideDoor, DoorStyle = floor.DoorStyleAt(x, y, wallSide), DoorFace = face });
+                    if (floor.DetailsAt(face) is { } details)
+                    {
+                        float mirror = boundary >= 1 ? -1 : 1;
+                        AddDoorTorches(details, DungeonFaceKind.TorchSide, (x, y), wall.Fog,
+                            (u, v) => Project(across + mirror * SideTorchOut, v, front + 0.5f + mirror * u),
+                            mirror < 0, u => front + 0.5f + mirror * u > ClipDistance);
+                    }
+                }
                 AddExitReflection(x, y, nearer, back - 0.5f, new Vector2(boundary >= 1 ? 1 : -1, 0));
                 // A sign bolted to this wall, along the middle of the cell's length of it. Along a wall as it is read, the
                 // right-hand end is the nearer one on the party's right and the further one on its left. A torch sharing the
@@ -333,6 +350,25 @@ internal static class DungeonViewGeometry
                         Project(across, 0.5f, back), Project(across, 0.5f, sideNear), sideNear - front, (x, y)));
                     AddTorch(DungeonFaceKind.TorchSide, (x, y), Fog(middle),
                         (u, v) => Project(across - towardParty * SideTorchOut + u * SideTorchSine, v, torchDepth - towardParty * u * SideTorchCosine));
+                }
+            }
+
+            void AddDoorTorches(DoorDetails details, DungeonFaceKind kind, (int X, int Y) cell, float fog,
+                Func<float, float, Vector2> at, bool reverse = false, Func<float, bool>? visibleAt = null)
+            {
+                const float offset = DungeonFloor.DoorTorchSpread, half = 0.051f;
+                if (details.LeftTorch)
+                    Add(-offset);
+                if (details.RightTorch)
+                    Add(offset);
+
+                void Add(float center)
+                {
+                    float first = center + (reverse ? half : -half), last = center + (reverse ? -half : half);
+                    if (visibleAt is not null && (!visibleAt(first) || !visibleAt(last)))
+                        return;
+                    faces.Add(Quad(kind, fog, at(first, -0.31f), at(last, -0.31f),
+                        at(last, 0.045f), at(first, 0.045f), sign: cell, heightCells: 0.355f));
                 }
             }
 

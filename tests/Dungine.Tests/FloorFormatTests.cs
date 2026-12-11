@@ -54,6 +54,29 @@ public class FloorFormatTests
         }
         """;
 
+    [Fact]
+    public void DoorDetailsRoundTripOnTheEditedFace()
+    {
+        FloorEditor editor = FloorEditor.From(FloorLibrary.Blank(1, "Test", 4, 4));
+        var face = new DungeonEdgeMark(1, 1, Facing.East);
+        var reverse = new DungeonEdgeMark(2, 1, Facing.West);
+        Assert.True(editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, face.Side), face.X, face.Y, DungeonDoorStyle.Oak));
+        editor.SetDoorDetails(face, new DoorDetails(true, false, "KEEP OUT", "ab12cd"));
+        var expected = new DoorDetails(true, false, "KEEP OUT", "#AB12CD");
+        Assert.Equal(expected, editor.DetailsAt(face));
+        Assert.Equal(new DoorDetails(), editor.DetailsAt(reverse));
+        editor.SetDoorDetails(face, expected with { Ink = "#Z00000" });
+        Assert.Equal(expected, editor.DetailsAt(face));
+
+        FloorDocument saved = Read(editor.ToFile().ToJson());
+        DungeonFloor floor = saved.Validate("Saved.json");
+        Assert.Equal(expected, floor.DetailsAt(face));
+        Assert.Null(floor.DetailsAt(reverse));
+        Assert.True(floor.LightAt(1.5f, 1.5f) > 0);
+        Assert.True(editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, reverse.Side), reverse.X, reverse.Y));
+        Assert.Null(editor.ToFile().Validate("Removed.json").DetailsAt(face));
+    }
+
     private static FloorDocument Read(string json, string file = "Test.json") => FloorDocument.Parse(json, file, Registry);
 
     /// <summary>The registry lists tiles and object types with stable ids, and says what each tile does.</summary>
