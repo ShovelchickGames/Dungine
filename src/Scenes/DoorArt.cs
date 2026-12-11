@@ -60,6 +60,9 @@ internal static class DoorArt
         return pixels;
     }
 
+    // How much of a wall's width a fitted door and its frame cover, and how much of its height (the door stands on the floor).
+    private const float FittedWidth = 0.92f, FittedHeight = 0.89f;
+
     /// <summary>Fits a portrait sprite onto a transparent, square wall texture.</summary>
     /// <param name="device">The graphics device.</param>
     /// <param name="sprite">The premultiplied door sprite, including its stone frame.</param>
@@ -67,7 +70,7 @@ internal static class DoorArt
     public static Texture2D FitToWall(GraphicsDevice device, Texture2D sprite)
     {
         const int size = 512;
-        const int width = (int)(2 * (HalfWidth + Frame) * size);
+        const int width = (int)(FittedWidth * size);
         var source = new Color[sprite.Width * sprite.Height];
         sprite.GetData(source);
         int leftEdge = sprite.Width, rightEdge = -1, topEdge = sprite.Height, bottomEdge = -1;
@@ -86,7 +89,7 @@ internal static class DoorArt
         if (rightEdge >= leftEdge)
         {
             int sourceWidth = rightEdge - leftEdge + 1, sourceHeight = bottomEdge - topEdge + 1;
-            int height = (int)(size * 0.89f);
+            int height = (int)(size * FittedHeight);
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
             {
