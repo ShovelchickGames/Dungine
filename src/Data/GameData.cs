@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Globalization;
 using System.Text.Json;
@@ -29,6 +29,8 @@ internal sealed class GameData(string root) : IDisposable
     private readonly HashSet<string> _keptInSource = [];
     private readonly Dictionary<string, Texture2D> _textures = [];
     private readonly Dictionary<string, SoundEffect?> _sounds = [];
+    private ModeAnnouncer? _announcer;
+    private FloorRegistry? _floorRegistry;
 
     /// <summary>Whether debug mode is on. Clicking the shovel head on the Shovelchick Games logo turns it on until the game exits; it is not saved.</summary>
     public bool DebugMode { get; set; }
@@ -44,8 +46,6 @@ internal sealed class GameData(string root) : IDisposable
     /// <returns><see langword="true"/> if the mode was off, so that it is announced once.</returns>
     public bool EnableDesignMode() => !DesignMode && (DesignMode = true);
 
-    private ModeAnnouncer? _announcer;
-
     /// <summary>The speaker of the mode announcements, made when first needed and kept until the game exits.</summary>
     public ModeAnnouncer Announcer => _announcer ??= new ModeAnnouncer(this);
 
@@ -55,8 +55,13 @@ internal sealed class GameData(string root) : IDisposable
     internal string AssetPath(string file) =>
         Path.GetFullPath(Path.Combine(IsKeptInSource(file) ? SourceFolderFor(file) : root, file));
 
-    // Until carts are loaded as layers, the game's files (the cart) are copied over the engine's into AppData. A kept folder that
-    // the cart holds is the cart's own in the source tree; any other is the engine's.
+    /// <summary>
+    /// The source folder a kept file belongs to. Until carts are loaded as layers, the game's files (the cart) are copied
+    /// over the engine's into AppData, so a kept file or folder that the cart holds is the cart's own in the source tree,
+    /// and any other is the engine's.
+    /// </summary>
+    /// <param name="file">The path inside AppData, in a folder given to <see cref="KeepInSource"/>.</param>
+    /// <returns>The source tree's <c>NonameWorld.cart</c> or <c>Engine.pak</c> folder.</returns>
     private string SourceFolderFor(string file)
     {
         string? cart = SourceRoot is null ? null : Path.Combine(Path.GetDirectoryName(SourceRoot)!, "NonameWorld.cart");
@@ -91,7 +96,12 @@ internal sealed class GameData(string root) : IDisposable
         return _keptInSource.Any(folder => path.StartsWith(folder, StringComparison.OrdinalIgnoreCase));
     }
 
-    // A build's output is under the project's bin folder, a publish included, and the project's own data, the Engine.pak folder, is beside the project folder.
+    /// <summary>
+    /// Finds the source tree's Engine.pak folder from a build's AppData. A build's output, a publish included, is under the
+    /// project's bin folder, and Engine.pak is beside the project folder.
+    /// </summary>
+    /// <param name="built">The AppData folder being read.</param>
+    /// <returns>The Engine.pak folder, or null when the AppData is not inside a source tree.</returns>
     private static string? FindSourceRoot(string built)
     {
         string project = typeof(GameData).Assembly.GetName().Name + ".csproj";
@@ -107,9 +117,7 @@ internal sealed class GameData(string root) : IDisposable
         return null;
     }
 
-    private FloorRegistry? _floorRegistry;
-
-    /// <summary>The tiles and object types a floor can use, from <c>DungeonCrawler/Registry</c>, read when first needed and kept.</summary>
+    /// <summary>The tiles and object types a floor can use, from <c>Genre/DungeonCrawler/Registry</c>, read when first needed and kept.</summary>
     /// <exception cref="InvalidDataException">The registry is wrong.</exception>
     public FloorRegistry FloorRegistry => _floorRegistry ??= FloorRegistry.Load(this);
 
@@ -224,7 +232,7 @@ internal sealed class GameData(string root) : IDisposable
                 if (card.Keywords is { Length: > 0 })
                 {
                     keywords ??= LoadKeywords();
-                    colors ??= [.. Load<CardFrameSettings>(Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").CardFrames).Frames.Keys];
+                    colors ??= [.. LoadCardColors()];
                     keywords.CheckCard(card, colors, file);
                 }
 
@@ -254,10 +262,8 @@ internal sealed class GameData(string root) : IDisposable
 
         // A set lives in its own folder, with its art: Set/<Name>/<Name>.json.
         LibrarySettings library = LoadLibrary();
-        string sets = Path.Combine(root, library.SetFolder);
         Dictionary<string, string> codes = [];
-        foreach (string folder in Directory.Exists(sets)
-            ? Directory.GetDirectories(sets).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
+        foreach (string folder in SetFolders(library))
         {
             string setName = Path.GetFileName(folder);
             string file = $"{library.SetFolder}/{setName}/{setName}.json";
@@ -277,8 +283,7 @@ internal sealed class GameData(string root) : IDisposable
         foreach (string ownerFolder in library.OwnerFolders)
         {
             string owners = Path.Combine(root, ownerFolder);
-            foreach (string folder in Directory.Exists(owners)
-                ? Directory.GetDirectories(owners).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
+            foreach (string folder in SubfoldersInOrder(owners))
             {
                 string name = Path.GetFileName(folder);
                 string file = $"{ownerFolder}/{name}/{name}.json";
@@ -292,20 +297,36 @@ internal sealed class GameData(string root) : IDisposable
             : throw new InvalidDataException($"{root} has no cards in {string.Join(", ", [library.SetFolder, .. library.OwnerFolders])}.");
     }
 
+    /// <summary>The folders of the sets, each holding one set and its art, in name order.</summary>
+    /// <param name="library">Where the cards are kept.</param>
+    /// <returns>The full paths of the set folders; none if the set folder is missing.</returns>
+    private IEnumerable<string> SetFolders(LibrarySettings library) => SubfoldersInOrder(Path.Combine(root, library.SetFolder));
+
+    /// <summary>The folders directly inside a folder, in ordinal name order, so the cards load the same way on every system.</summary>
+    /// <param name="folder">The full path of the folder.</param>
+    /// <returns>The full paths of its folders; none if it is missing.</returns>
+    private static IEnumerable<string> SubfoldersInOrder(string folder) =>
+        Directory.Exists(folder) ? Directory.GetDirectories(folder).Order(StringComparer.Ordinal) : [];
+
+    /// <summary>The colour names that have a card frame, which a card's or character's colours must be.</summary>
+    /// <returns>The colour names.</returns>
+    /// <exception cref="InvalidDataException">The board or frame settings file is missing or is not valid.</exception>
+    private IEnumerable<string> LoadCardColors() => Load<CardFrameSettings>(Load<BoardSettings>(BoardSettings.File).CardFrames).Frames.Keys;
+
     /// <summary>Reads the keywords cards may have.</summary>
     /// <returns>The keywords.</returns>
     /// <exception cref="InvalidDataException">Card/Keywords.json is missing or is not valid.</exception>
-    public KeywordSettings LoadKeywords() => Load<KeywordSettings>("Genre/CardBattle/Card/Keywords.json").Validate("Genre/CardBattle/Card/Keywords.json");
+    public KeywordSettings LoadKeywords() => Load<KeywordSettings>(KeywordSettings.File).Validate(KeywordSettings.File);
 
     /// <summary>Reads where the game's cards are kept.</summary>
     /// <returns>The folders of the sets and of those that own cards, and the type of the cards' art.</returns>
     /// <exception cref="InvalidDataException">Card/Library.json is missing or is not valid.</exception>
-    public LibrarySettings LoadLibrary() => Load<LibrarySettings>("Genre/CardBattle/Card/Library.json").Validate("Genre/CardBattle/Card/Library.json");
+    public LibrarySettings LoadLibrary() => Load<LibrarySettings>(LibrarySettings.File).Validate(LibrarySettings.File);
 
     /// <summary>Reads the official rarities, from the most common to the rarest, and how their set icons look.</summary>
     /// <returns>The rarities and the numbers their icons share.</returns>
     /// <exception cref="InvalidDataException">Card/Rarities.json is missing or is not a valid list of rarities.</exception>
-    public RaritySettings LoadRarities() => Load<RaritySettings>("Genre/CardBattle/Card/Rarities.json").Validate("Genre/CardBattle/Card/Rarities.json");
+    public RaritySettings LoadRarities() => Load<RaritySettings>(RaritySettings.File).Validate(RaritySettings.File);
 
     /// <summary>Reads one side's deck from the cards in all the sets, and checks it against the rules.</summary>
     /// <param name="side">The files the side uses.</param>
@@ -318,7 +339,7 @@ internal sealed class GameData(string root) : IDisposable
     public List<CardDefinition> LoadDeck(SideSettings side, GameRules rules, CardSet? library = null)
     {
         CharacterData character = Load<CharacterData>(side.Character);
-        character.Validate(side.Character, Load<CardFrameSettings>(Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").CardFrames).Frames.Keys);
+        character.Validate(side.Character, LoadCardColors());
         DeckEntry[]? own = character.Deck;
         if ((own is null) == (side.Deck is null))
         {
@@ -337,9 +358,7 @@ internal sealed class GameData(string root) : IDisposable
     {
         Dictionary<string, string> icons = [];
         LibrarySettings library = LoadLibrary();
-        string sets = Path.Combine(root, library.SetFolder);
-        foreach (string folder in Directory.Exists(sets)
-            ? Directory.GetDirectories(sets).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
+        foreach (string folder in SetFolders(library))
         {
             string setName = Path.GetFileName(folder);
             string file = $"{library.SetFolder}/{setName}/{setName}.json";
@@ -365,9 +384,7 @@ internal sealed class GameData(string root) : IDisposable
     {
         Dictionary<string, string> art = [];
         LibrarySettings library = LoadLibrary();
-        string sets = Path.Combine(root, library.SetFolder);
-        foreach (string folder in Directory.Exists(sets)
-            ? Directory.GetDirectories(sets).Order(StringComparer.Ordinal).AsEnumerable() : Array.Empty<string>())
+        foreach (string folder in SetFolders(library))
         {
             string setName = Path.GetFileName(folder);
             foreach (string image in Directory.GetFiles(folder, "*" + library.ArtExtension))
@@ -428,9 +445,7 @@ internal sealed class GameData(string root) : IDisposable
             return mipped;
 
         Texture2D source = LoadTexture(device, file);
-        var pixels = new Color[source.Width * source.Height];
-        source.GetData(pixels);
-        mipped = CreateMipped(device, source.Width, source.Height, pixels);
+        mipped = CreateMipped(device, source.Width, source.Height, PixelsOf(source));
         _textures.Add(key, mipped);
         return mipped;
     }
@@ -451,8 +466,7 @@ internal sealed class GameData(string root) : IDisposable
             return icon;
 
         Texture2D source = LoadTexture(device, file);
-        var pixels = new Color[source.Width * source.Height];
-        source.GetData(pixels);
+        Color[] pixels = PixelsOf(source);
         int size = source.Width;
         if (source.Height != size)
             throw new InvalidDataException($"{Path.GetFullPath(Path.Combine(root, file))} must be square to be a set icon.");
@@ -463,7 +477,22 @@ internal sealed class GameData(string root) : IDisposable
         return icon;
     }
 
-    // A texture of the given pixels (premultiplied) with each smaller copy of it after the first.
+    /// <summary>Copies a texture's pixels.</summary>
+    /// <param name="texture">The texture.</param>
+    /// <returns>Its pixels, row by row from the top left.</returns>
+    private static Color[] PixelsOf(Texture2D texture)
+    {
+        var pixels = new Color[texture.Width * texture.Height];
+        texture.GetData(pixels);
+        return pixels;
+    }
+
+    /// <summary>Makes a texture of the given pixels with each smaller copy of it (its mipmaps) after the first.</summary>
+    /// <param name="device">The graphics device to make it on.</param>
+    /// <param name="width">The width of the largest level.</param>
+    /// <param name="height">The height of the largest level.</param>
+    /// <param name="level">The pixels of the largest level, premultiplied, row by row from the top left.</param>
+    /// <returns>The texture, which the caller owns.</returns>
     internal static Texture2D CreateMipped(GraphicsDevice device, int width, int height, Color[] level)
     {
         var mipped = new Texture2D(device, width, height, mipmap: true, SurfaceFormat.Color);

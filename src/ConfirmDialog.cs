@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261203_documentation
 
 using Dungine.Data;
@@ -39,7 +39,7 @@ internal sealed class ConfirmDialog : IDisposable
     public ConfirmDialog(GraphicsDevice device, GameData data)
     {
         _device = device;
-        _settings = data.Load<DialogSettings>("Game/Messages.json").Validate("Game/Messages.json");
+        _settings = data.Load<DialogSettings>(DialogSettings.File).Validate(DialogSettings.File);
         _sprites = new SpriteBatch(device);
         _pixel = new Texture2D(device, 1, 1);
         _pixel.SetData([Color.White]);

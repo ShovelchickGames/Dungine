@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261207_documentation
 
 using Dungine.Data;
@@ -36,7 +36,7 @@ internal sealed class TitleScene : IScene
         _device = device;
         _next = next;
         _settings = data.Load<TitleSettings>("Game/Intro/TitleScreen/TitleScreen.json");
-        _titleText = data.Load<GameSettings>("Game/Game.json").TitleText;
+        _titleText = data.Load<GameSettings>(GameSettings.File).TitleText;
         _sprites = new SpriteBatch(device);
         _pixelTexture = new Texture2D(device, 1, 1);
         _pixelTexture.SetData([Color.White]);

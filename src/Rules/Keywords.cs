@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261203_documentation
 
 using System.Text.Json;
@@ -61,6 +61,9 @@ internal sealed record KeywordDefinition(string Name, KeywordParameter Parameter
 /// <param name="Keywords">The keywords cards may have.</param>
 internal sealed record KeywordSettings(KeywordDefinition[] Keywords)
 {
+    /// <summary>The file, inside AppData.</summary>
+    public const string File = "Genre/CardBattle/Card/Keywords.json";
+
     /// <summary>Checks that each keyword has a name, a label and a reminder, and that no name is repeated.</summary>
     /// <param name="file">The file named in the error.</param>
     /// <returns>These settings.</returns>

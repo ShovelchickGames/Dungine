@@ -157,7 +157,7 @@ internal sealed class MapEditorScene : IScene
     private void OfferTutorialOnce(GameData data)
     {
         PlayerPreferences preferences = PlayerPreferences.LoadAll(
-            PlayerPreferences.PathIn(data.Load<GameSettings>("Game/Game.json").PreferencesFolder));
+            PlayerPreferences.PathIn(data.Load<GameSettings>(GameSettings.File).PreferencesFolder));
         if (preferences.MapEditorTutorialOffered)
             return;
 

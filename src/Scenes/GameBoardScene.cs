@@ -123,9 +123,9 @@ internal sealed partial class GameBoardScene : IScene
         _device = device;
         _data = data;
         _random = random ?? Random.Shared;
-        _settings = data.Load<BoardSettings>("Genre/CardBattle/GameBoard/GameBoard.json").Validate("Genre/CardBattle/GameBoard/GameBoard.json");
+        _settings = data.Load<BoardSettings>(BoardSettings.File).Validate(BoardSettings.File);
         _preferences = PlayerPreferences.Load(
-            PlayerPreferences.PathIn(data.Load<GameSettings>("Game/Game.json").PreferencesFolder), Math.Max(0, _settings.Text.Phases.Length - 1));
+            PlayerPreferences.PathIn(data.Load<GameSettings>(GameSettings.File).PreferencesFolder), Math.Max(0, _settings.Text.Phases.Length - 1));
         if (_settings.Style.Phases.IconAtlas is { } iconAtlas)
             _phaseIcons = PhaseIconAtlas.Load(device, data, iconAtlas, _settings.Text.Phases.Length);
 
@@ -151,8 +151,8 @@ internal sealed partial class GameBoardScene : IScene
 
         _voices = VoiceSettings.Load(data);
         _voicePlayer = new VoiceLinePlayer(_voices, PronunciationSettings.Load(data));
-        _setup = data.Load<MatchSettings>("Genre/CardBattle/Match.json");
-        _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate("Genre/CardBattle/Match.json"));
+        _setup = data.Load<MatchSettings>(MatchSettings.File);
+        _campaign = new Campaign(_setup.Opponents.Length, _setup.Campaign.Validate(MatchSettings.File));
         StartMatch();
     }
 
@@ -170,7 +170,7 @@ internal sealed partial class GameBoardScene : IScene
     private void StartMatch()
     {
         GameRules rules = _data.Load<GameRules>("Genre/CardBattle/Rules.json");
-        _setup = _data.Load<MatchSettings>("Genre/CardBattle/Match.json");
+        _setup = _data.Load<MatchSettings>(MatchSettings.File);
         SideSettings opponent = _encounter?.Opponent ?? _setup.Opponents[_campaign.Opponent];
         foreach ((Side side, SideSettings who) in new[] { (Side.Player, _setup.Player), (Side.Opponent, opponent) })
         {

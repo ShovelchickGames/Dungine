@@ -7,7 +7,7 @@ namespace Dungine.Data;
 
 /// <summary>
 /// The map editor's tutorial, a wizard of pages that explains the editor with words and small looping animations. Everything it
-/// says and shows is written in <c>DungeonCrawler/MapEditor/Tutorial.json</c>.
+/// says and shows is written in <c>Genre/DungeonCrawler/MapEditor/Tutorial.json</c>.
 /// </summary>
 /// <param name="Look">The size and colours of the wizard's panel.</param>
 /// <param name="Text">The words of the offer and of the wizard's buttons.</param>

@@ -17,6 +17,8 @@ internal sealed class PlayerPreferences
 
     private readonly string _path;
 
+    /// <summary>Starts preferences that are saved to a file.</summary>
+    /// <param name="path">The config file.</param>
     private PlayerPreferences(string path) => _path = path;
 
     /// <summary>
@@ -61,6 +63,9 @@ internal sealed class PlayerPreferences
     /// <returns>The preferences.</returns>
     public static PlayerPreferences LoadAll(string path) => Load(path, Read(path).AutoAdvancePhase.Length);
 
+    /// <summary>Reads the config file as it was stored.</summary>
+    /// <param name="path">The config file.</param>
+    /// <returns>What the file holds, or the defaults when it is missing or cannot be read.</returns>
     private static Stored Read(string path)
     {
         try
@@ -91,5 +96,9 @@ internal sealed class PlayerPreferences
         }
     }
 
+    /// <summary>The config file's contents, as they are written.</summary>
+    /// <param name="AutoAdvancePhase">For each triangle in the phase strip, whether the game moves on by itself.</param>
+    /// <param name="MapEditorTutorialOffered">Whether the map editor has already offered its tutorial.</param>
+    /// <param name="DungeonStyle">The name of the dungeon graphics style the player chose, if any.</param>
     private sealed record Stored(bool[] AutoAdvancePhase, bool MapEditorTutorialOffered = false, string? DungeonStyle = null);
 }

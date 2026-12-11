@@ -25,7 +25,7 @@ internal sealed partial class DungeonScene
     /// <summary>Reads the style the player chose before, or takes the settings' default.</summary>
     private void StartOptions()
     {
-        _preferences = PlayerPreferences.LoadAll(PlayerPreferences.PathIn(_data.Load<GameSettings>("Game/Game.json").PreferencesFolder));
+        _preferences = PlayerPreferences.LoadAll(PlayerPreferences.PathIn(_data.Load<GameSettings>(GameSettings.File).PreferencesFolder));
         _style = _settings.Overlays.Options.StyleNamed(_preferences.DungeonStyle);
     }
 

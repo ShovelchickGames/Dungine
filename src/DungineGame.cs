@@ -1,4 +1,4 @@
-// 261208_code
+// 261211_code
 // 261208_documentation
 
 using Dungine.Data;
@@ -71,7 +71,7 @@ public class DungineGame : Game
         };
         // Found here rather than in the field, so that SDL is already running if an error box is needed.
         _data = new GameData(AppDataFolder.Locate());
-        _settings = _data.Load<GameSettings>("Game/Game.json").Validate("Game/Game.json");
+        _settings = _data.Load<GameSettings>(GameSettings.File).Validate(GameSettings.File);
         _input = _data.Load<InputSettings>("Game/Input.json");
         _graphics = new GraphicsDeviceManager(this)
         {

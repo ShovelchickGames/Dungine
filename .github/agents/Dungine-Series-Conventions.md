@@ -1,7 +1,7 @@
 <!--
   Shovelchick Games: Series Conventions
   Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
-  Last updated: 261210
+  Last updated: 261211
 -->
 
 # Series conventions
@@ -110,7 +110,7 @@ The game is defined by data in two folders, laid over each other: [`Engine.pak/`
 
 - `GameBoardScene` is a partial class split across files in `src/Scenes/` by concern: `GameBoardScene.cs` itself plus `.Play`, `.Hand`, `.HandDrawing`, `.SidePanel`, `.Phases`, `.Buttons`, `.Layout`, `.Drawing`, `.Speech` and `.Tips`. Put new code in the partial that owns its concern rather than growing one file.
 - `BoardGeometry` holds the layout arithmetic that needs nothing but numbers (window fit, hand fan, `BoardGeometry.ColorCircles`), so it can be tested without a graphics device. `PhaseIconAtlas` holds the phase icons.
-- The row of colour circles beside the player's portrait is configured under `shardColorCircles` in `Genre/CardBattle/GameBoard/GameBoard.json` (size, gap, buffer) and read through the `ShardColorCircles` record in `src/Data/Settings.cs`. Change its look in the JSON, not in code.
+- The row of colour circles beside the player's portrait is configured under `shardColorCircles` in `Genre/CardBattle/GameBoard/GameBoard.json` (size, gap, buffer) and read through the `ShardColorCircles` record in `src/Data/BoardSettings.cs`. Change its look in the JSON, not in code.
 
 ### Building and checking
 

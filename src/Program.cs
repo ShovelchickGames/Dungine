@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261203_documentation
 
 using Dungine;
@@ -32,7 +32,7 @@ static string Title()
     try
     {
         using var data = new GameData(AppDataFolder.Locate());
-        return data.Load<GameSettings>("Game/Game.json").WindowTitle;
+        return data.Load<GameSettings>(GameSettings.File).WindowTitle;
     }
     catch (Exception)
     {

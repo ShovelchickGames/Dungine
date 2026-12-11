@@ -94,4 +94,55 @@ public class GameDataTests
         ];
         Assert.All(assets, asset => Assert.True(File.Exists(Path.Combine(Root, asset)), asset));
     }
+
+    /// <summary>A colour is read only as #RRGGBB, and a bad one is reported with its file and line.</summary>
+    [Theory]
+    [InlineData("#FF8000", true)]
+    [InlineData("#ff8000", true)]
+    [InlineData("FF8000", false)]
+    [InlineData("#FF800", false)]
+    [InlineData("#GG8000", false)]
+    public void ColoursAreReadOnlyAsHashAndSixHexDigits(string written, bool valid)
+    {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "Color.json"), $$"""{ "x": 0, "y": 0, "groundY": 1, "shadow": "{{written}}" }""");
+            using var data = new GameData(root);
+            if (valid)
+            {
+                Assert.Equal(new Microsoft.Xna.Framework.Color(255, 128, 0), data.Load<TownWellMist>("Color.json").Shadow);
+            }
+            else
+            {
+                InvalidDataException error = Assert.Throws<InvalidDataException>(() => data.Load<TownWellMist>("Color.json"));
+                Assert.Contains("Color.json, line 1", error.Message);
+                Assert.Contains("#RRGGBB", error.Message);
+            }
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>Writing a file replaces the old one whole, makes its folder if needed and leaves no temporary file behind.</summary>
+    [Fact]
+    public void WrittenFilesReplaceTheOldOneAndLeaveNothingBehind()
+    {
+        string root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            using var data = new GameData(root);
+            data.WriteText("New/Folder/File.json", "first");
+            data.WriteText("New/Folder/File.json", "second");
+
+            Assert.Equal("second", File.ReadAllText(Path.Combine(root, "New/Folder/File.json")));
+            Assert.Equal(["File.json"], Directory.GetFiles(Path.Combine(root, "New/Folder")).Select(Path.GetFileName));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }
