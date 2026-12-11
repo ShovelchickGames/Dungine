@@ -1,11 +1,11 @@
 <!-- 261210_code -->
-<!-- 261210_documentation -->
+<!-- 261211_documentation -->
 
 # The Making of Dungine 0.3.1
 
 A running, human-readable story of how the game gets built: what we decided, what we tried, what broke, and why things look the way they do. It is not a changelog (see [CHANGELOG](../../CHANGELOG.md) for releases) and not a raw commit log. Think of it as a developer diary you could hand to a curious player.
 
-Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
+Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md). It closed on 2026-12-11 ([chapter 040](040-closing-0-3-1.md)).
 
 ## How to write a chapter
 
@@ -17,7 +17,7 @@ Dungine 0.3.1 carries on from [0.3.0](../0.3.0/README.md).
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 034.
+Numbering starts at 001 for each version. The next free number is 041.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -60,3 +60,4 @@ Numbering starts at 001 for each version. The next free number is 034.
 | 037 | 2026-12-11 | [An inspector for the map editor's objects](037-map-editor-inspector.md) | The right column lists a square's objects and edits them from the registry. |
 | 038 | 2026-12-11 | [Floor tabs for the map editor](038-map-editor-floor-tabs.md) | A numbered tab for each floor under the floor bar. |
 | 039 | 2026-12-11 | [A first-launch offer and a wizard tutorial for the map editor](039-map-editor-tutorial.md) | The first time the editor opens it offers a 24-page animated tutorial, which a HELP button brings back. |
+| 040 | 2026-12-11 | [Closing 0.3.1](040-closing-0-3-1.md) | The version is confirmed, the documents are brought up to date, and the iteration closes. |

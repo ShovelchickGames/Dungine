@@ -1,24 +1,36 @@
 <!-- 261210_code -->
-<!-- 261210_documentation -->
+<!-- 261211_documentation -->
 
 # Dungine: Changelog
 
 Newest first. Each entry points to the making-of chapters that tell the story; the full list is in the [making-of index](making-of/README.md).
 
-## Version 0.3.1.0 (opened 2026-12-08)
+## Version 0.3.1.0 (opened 2026-12-08, closed 2026-12-11)
+
+> The making-of for this version is in [docs/making-of/0.3.1](making-of/0.3.1/README.md); the release notes are in the [0.3.1 release notes](rn/rn0.3.1.md). The build had no warnings and all 423 tests passed on 2026-12-11. Most of the new screens and animations have been checked only in pictures; see [Known issues](KNOWN-ISSUES.md).
 
 ### Added
 
-- A registry of tiles and objects in `DungeonCrawler/Registry`, so a new wall, floor, ceiling or item is a line of data ([0.3.1 chapter 022](making-of/0.3.1/022-floors-in-a-format-that-can-grow.md)).
+- New Game plays a narrated story of Dudeburg in two scrolling parts, with watercolours, a skip control, and a voice made by the game; the town opens after it ([0.3.1 chapter 002](making-of/0.3.1/002-dudeburg-intro.md), refined in chapters [003](making-of/0.3.1/003-dudeburg-narrator.md) to [017](making-of/0.3.1/017-plainer-narrator-slight-vignette.md)).
+- Zombie hands rise from the dirt before a combat square's card game, in real time, with generated hand shapes and shaded figures ([chapters 023](making-of/0.3.1/023-zombies-emerge.md) to [030](making-of/0.3.1/030-hands-claw-through-the-dirt.md)).
+- A skeleton climbs out of the dirt before a fight with Skeletons or Skeleton Warriors, and grips the ground hand over hand ([chapters 031](making-of/0.3.1/031-skeleton-climbs-out.md) to [033](making-of/0.3.1/033-skeleton-climbs-hand-over-hand.md)).
+- A new blank floor is filled with dirt in random styles, and its ceiling is one of four rock textures ([chapters 021](making-of/0.3.1/021-new-floors-are-dirt.md) and [024](making-of/0.3.1/024-smooth-rock-ceilings.md)).
+- A registry of tiles and objects in `DungeonCrawler/Registry`, so a new wall, floor, ceiling or item is a line of data ([chapter 022](making-of/0.3.1/022-floors-in-a-format-that-can-grow.md)).
+- Map editor: a palette of floor, ceiling, walls and object tabs; the tools SELECT, PAINT, ERASE, RECT, FILL and PICK (keys S, P, E, R, F and I); undo and redo ([chapters 035](making-of/0.3.1/035-map-editor-palette-and-paint.md) and [036](making-of/0.3.1/036-map-editor-walls-tools-undo.md)).
+- Map editor: an inspector on the right that lists a square's objects and edits them from the registry, with warps showing their far end ([chapter 037](making-of/0.3.1/037-map-editor-inspector.md)).
+- Map editor: a numbered tab for each floor under the floor bar ([chapter 038](making-of/0.3.1/038-map-editor-floor-tabs.md)).
+- Map editor: the first time it opens, it asks whether to show a 24-page tutorial; a HELP button brings the tutorial back ([chapter 039](making-of/0.3.1/039-map-editor-tutorial.md)).
 
 ### Changed
 
-- Dungeon floor files are version 2: each cell can have its own floor and ceiling, each edge its own wall or door, and a cell holds any number of objects such as torches, signs and combats. Floors in the first format are converted when read, and `Floor01.json` was converted ([0.3.1 chapter 022](making-of/0.3.1/022-floors-in-a-format-that-can-grow.md)).
-- The version is 0.3.1.0; the title screen reads "Dungine v0.3.1" and the title bar "Dungine 0.3.1" ([0.3.1 chapter 001](making-of/0.3.1/001-opening-0-3-1.md)).
+- The Shovelchick Games and "Powered by Dungine" intro images sit on white. The name "Shovelchick Software" becomes "Shovelchick Games" in orange, in the game's UI font ([chapter 034](making-of/0.3.1/034-white-intros-software-to-games.md)).
+- The dungeon screen shows only the view, which fills the window's height and sits on the right edge. The party portraits, the facing compass and the message log are removed, and the debug map is hidden by default ([chapters 018](making-of/0.3.1/018-simpler-dungeon-crawler-screen.md) to [020](making-of/0.3.1/020-dungeon-view-on-the-right.md)).
+- Dungeon floor files are version 2: each cell can have its own floor and ceiling, each edge its own wall or door, and a cell holds any number of objects such as torches, signs and combats. Floors in the first format are converted when read, and `Floor01.json` was converted ([chapter 022](making-of/0.3.1/022-floors-in-a-format-that-can-grow.md)).
+- The version is 0.3.1.0; the title screen reads "Dungine v0.3.1" and the title bar "Dungine 0.3.1" ([chapter 001](making-of/0.3.1/001-opening-0-3-1.md)).
 
 ## Version 0.3.0.0 (closed 2026-12-08)
 
-> Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; it was numbered 0.2.3.0 at first and became 0.3.0.0 the same day, in `src/Dungine.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`. The build had no warnings and all 366 tests passed on 2026-12-08. Much of it has not been checked by hand; see [Known issues](KNOWN-ISSUES.md) and the [release notes](rn/rn0.3.md).
+> Started 2026-12-07 in the `Dungine-0.2.3` repository from a copy of *TheVampireAndHisDog*; it was numbered 0.2.3.0 at first and became 0.3.0.0 the same day, in `src/Dungine.csproj`, `src/app.manifest` and `src/ProjectInfo.cs`. The build had no warnings and all 366 tests passed on 2026-12-08. Much of it has not been checked by hand; see [Known issues](KNOWN-ISSUES.md) and the [0.3.0 release notes](rn/rn0.3.0.md).
 
 ### Added
 

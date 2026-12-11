@@ -1,9 +1,9 @@
 <!-- 261206_code -->
-<!-- 261208_documentation -->
+<!-- 261211_documentation -->
 
 # Dungine: Known issues
 
-Last updated 2026-12-08, when Dungine 0.3.0 closed.
+Last updated 2026-12-11, when Dungine 0.3.1 closed.
 
 ## Map editor
 
@@ -14,6 +14,16 @@ Last updated 2026-12-08, when Dungine 0.3.0 closed.
 ## Not checked by hand
 
 Most of 0.3.0 was checked by tests and offscreen pictures, not by playing. Not confirmed on the live screen: the wheel zoom, leaving by an exit, the three door styles, the four wall textures, the EXIT sign and its reflections in motion, the return question at the entrance, the Delete key, and a full card game started from a combat square. Quick-tap clicks were fixed for the likely cause ([chapter 034](making-of/0.3.0/034-quick-taps-and-the-entrance-boxes.md)) and await the owner's check. The announcer is for the owner's ear to judge.
+
+## 0.3.1: not checked on screen
+
+Most of 0.3.1 was checked by tests and by pictures rendered offscreen, not by playing. Not confirmed on the live screen:
+
+- **The map editor redesign** (chapters [035](making-of/0.3.1/035-map-editor-palette-and-paint.md) to [039](making-of/0.3.1/039-map-editor-tutorial.md)): the palette, the six tools, walls, undo and redo, the inspector, the floor tabs and the tutorial. The keys (S, P, E, R, F, I, Cmd or Ctrl+Z and the rest) were not pressed, because the picture harness cannot press keys. The floor tab strip has not been seen with more floors than fit.
+- **The Dudeburg intro**: its narration pace and scroll timing have not been heard in play ([chapter 002](making-of/0.3.1/002-dudeburg-intro.md)).
+- **The Shovelchick Games wordmark** (chapter [034](making-of/0.3.1/034-white-intros-software-to-games.md)): the orange and the font were judged in frames only.
+- **Zombie hands and the skeleton** (chapters [023](making-of/0.3.1/023-zombies-emerge.md) to [033](making-of/0.3.1/033-skeleton-climbs-hand-over-hand.md)): the sequences were not reviewed in a running game.
+- **Dirt floors, rock ceilings and version 2 floors** in the first-person view, and the map editor opened from the converted `Floor01.json`.
 
 ## Seen only in captured frames
 
@@ -30,12 +40,13 @@ Left as they are by the owner for now: in the editor, long legend labels are dra
 - **Torchlight is approximate.** Each wall, floor and ceiling of a cell has one brightness, so the light changes in steps. A torch shows only on a side that is a wall.
 - **A published game outside the source tree keeps its floors to itself**, in the `AppData/` folder it unpacked, which a later version does not refresh.
 - **Floor files left in a build's `AppData/` are no longer read** when there is a source tree; the source's floors are.
-- **Coming back from the editor** makes a new dungeon screen on the same floor and square: the message log starts empty again.
-- The dungeon is a basic interface: no map outside debug mode and no saving of where the party is. The party boxes show portraits and names only.
+- **Messages no longer reach a log.** The message log was removed with the dungeon screen's other panels (chapter [018](making-of/0.3.1/018-simpler-dungeon-crawler-screen.md)), so a sign's words show only on the sign. The owner should say whether the log is wanted back.
+- **Coming back from the editor** makes a new dungeon screen on the same floor and square.
+- The dungeon is a basic interface: the map is hidden (`showMap` in `DungeonCrawlerUI.json`) and there is no saving of where the party is.
 
 ## Carried over from TheLight
 
-- **New Game opens TheLight's town.** The town, its people and the Zombies, Rats and Bats are *TheLight*'s, kept as placeholders. The only way into a match is a combat square in the dungeon.
+- **New Game plays the Dudeburg story, then opens TheLight's town.** The town, its people and the Zombies, Rats and Bats are *TheLight*'s, kept as placeholders. The only way into a match is a combat square in the dungeon.
 - Count Vorhees, the player, has no voice or lines yet, so clicking his portrait on the board says nothing.
 - Load Game and Settings buttons do nothing. There is no saving yet, so there is nothing to load.
 - The six colour circles beside the player's counters stay dim: nothing lights them yet.
