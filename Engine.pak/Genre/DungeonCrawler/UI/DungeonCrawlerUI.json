@@ -93,8 +93,8 @@
       "dimOpacity": 0.5,
       "defaultStyle": "Classic",
       "styles": [
-        { "name": "Classic", "framesPerSecond": 3, "smooth": false, "syncTorches": true },
-        { "name": "Classic +", "framesPerSecond": 15, "smooth": true, "syncTorches": false },
+        { "name": "Classic", "framesPerSecond": 1, "smooth": false, "syncTorches": true },
+        { "name": "Classic +", "framesPerSecond": 12, "smooth": true, "syncTorches": false },
         { "name": "Modern", "framesPerSecond": 60, "smooth": true, "syncTorches": false }
       ]
     }

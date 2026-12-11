@@ -117,10 +117,10 @@ internal sealed partial class DungeonScene : IScene
         return Math.Max(0.15f, 0.82f + 0.3f * (float)Wander(time * 1.7 * pace) + 0.12f * (float)Wander(time * 7.3 * pace + 5) + 0.06f * (float)Wander(time * 17.9 * pace));
     }
 
-    // Lights a colour with the torches' light: warmer and brighter by how much light there is.
+    // Lights a colour with the torches' light: warm amber-orange firelight, brighter by how much light there is.
     private Color Lit(Color color, float light)
     {
-        Vector3 warm = Vector3.Lerp(Vector3.One, new Vector3(1.9f, 1.4f, 0.8f), Math.Min(1, light));
+        Vector3 warm = Vector3.Lerp(Vector3.One, new Vector3(2.1f, 1.25f, 0.55f), Math.Min(1, light));
         Vector3 lit = Vector3.Clamp(color.ToVector3() * warm, Vector3.Zero, Vector3.One);
         return new Color(lit.X, lit.Y, lit.Z, color.A / 255f);
     }

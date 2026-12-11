@@ -68,9 +68,9 @@ internal static class TorchArt
     }
 
     /// <summary>
-    /// Paints the glow a torch throws on the wall round it: warm orange, brightest at a point a quarter of the way down
-    /// the picture (where a torch's flame is on a wall) and fading to nothing half the picture's width away. It is
-    /// drawn by adding it to the wall.
+    /// Paints the glow a torch throws on the wall round it: warm amber-orange, brightest at a point a quarter of the way
+    /// down the picture (where a torch's flame is on a wall) and fading smoothly into the stone. It is drawn by adding it
+    /// to the wall.
     /// </summary>
     /// <param name="size">The picture's width and height in pixels.</param>
     /// <returns>The pixels, row by row from the top left, with straight alpha.</returns>
@@ -81,9 +81,21 @@ internal static class TorchArt
         {
             for (int column = 0; column < size; column++)
             {
-                float distance = (new Vector2((column + 0.5f) / size, (row + 0.5f) / size) - new Vector2(0.5f, 0.25f)).Length() / 0.5f;
-                float strength = distance >= 1 ? 0 : MathF.Pow(1 - distance, 2) * 0.55f;
-                pixels[row * size + column] = new Color(1f, 0.6f, 0.2f, strength);
+                var delta = new Vector2((column + 0.5f) / size, (row + 0.5f) / size) - new Vector2(0.5f, 0.25f);
+                // Slightly taller upward thermal plume above the flame.
+                float yScale = delta.Y < 0 ? 0.92f : 1.05f;
+                float distance = new Vector2(delta.X, delta.Y * yScale).Length() / 0.5f;
+                if (distance >= 1)
+                {
+                    pixels[row * size + column] = Color.Transparent;
+                    continue;
+                }
+
+                float falloff = MathF.Pow(1f - distance, 2.2f);
+                float core = MathF.Pow(MathF.Max(0f, 1f - distance * 2.1f), 2f);
+                float strength = Math.Clamp(falloff * 0.52f + core * 0.28f, 0f, 1f);
+                Vector3 colour = Vector3.Lerp(new Vector3(0.96f, 0.36f, 0.06f), new Vector3(1.0f, 0.72f, 0.26f), core);
+                pixels[row * size + column] = new Color(colour.X, colour.Y, colour.Z, strength);
             }
         }
 
@@ -100,25 +112,6 @@ internal static class TorchArt
         float alpha = cover + below.W * (1 - cover);
         Vector3 mixed = (color * cover + new Vector3(below.X, below.Y, below.Z) * below.W * (1 - cover)) / alpha;
         below = new Vector4(mixed, alpha);
-    }
-
-    // Adds emissive light (firelight or sparks) over what is there, keeping straight alpha.
-    private static void AddLight(ref Vector4 below, Vector3 light, float cover)
-    {
-        cover = Math.Clamp(cover, 0, 1);
-        if (cover <= 0)
-            return;
-
-        if (below.W <= 0.001f)
-        {
-            below = new Vector4(Vector3.Min(light, Vector3.One), cover);
-            return;
-        }
-
-        float alpha = Math.Clamp(below.W + cover * (1f - below.W), 0, 1);
-        Vector3 baseCol = new(below.X, below.Y, below.Z);
-        Vector3 added = Vector3.Min(baseCol + light * cover, Vector3.One);
-        below = new Vector4(added, alpha);
     }
 
     // The cover of a shape from its signed distance (negative inside), with an edge about a pixel wide.
@@ -202,9 +195,9 @@ internal static class TorchArt
     // The soft light the flame throws on the wall around it.
     private static void Glow(ref Vector4 pixel, Vector2 p, float rise)
     {
-        float distance = (p - new Vector2(0.5f, 0.21f)).Length() / 0.5f;
+        float distance = (p - new Vector2(0.5f, 0.22f)).Length() / 0.5f;
         if (distance < 1)
-            Over(ref pixel, new Vector3(1f, 0.56f, 0.16f), (0.28f + 0.18f * rise) * MathF.Pow(1 - distance, 2.1f));
+            Over(ref pixel, new Vector3(1f, 0.52f, 0.14f), (0.30f + 0.18f * rise) * MathF.Pow(1 - distance, 2.1f));
     }
 
     // The iron plate on the wall at the foot, with two rivets.
@@ -284,94 +277,93 @@ internal static class TorchArt
     private static void Flame(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
         const float baseY = 0.37f;
-        float tipY = 0.045f - (rise - 0.5f) * 0.085f;
+        float tipY = 0.055f - (rise - 0.5f) * 0.075f;
         float t = (baseY - p.Y) / (baseY - tipY);
         if (t < -0.02f || t > 1.18f)
             return;
 
         // Multi-scale advected turbulence: calm near the wick, vigorous curl toward the tip.
-        float turb = LoopingTurbulence(p.X * 14f, p.Y * 10f, phase, 4.0f);
-        float detail = LoopingTurbulence(p.X * 26f + 4.1f, p.Y * 20f, phase, 6.0f);
+        float turb = LoopingTurbulence(p.X * 13f, p.Y * 9.5f, phase, 4.0f);
+        float detail = LoopingTurbulence(p.X * 25f + 4.1f, p.Y * 19f, phase, 6.0f);
         float swayShift = (sway - 0.5f) * 0.22f * MathF.Pow(Math.Clamp(t, 0, 1.15f), 1.7f);
-        float curl = (turb - 0.5f) * (0.04f + 0.13f * Math.Clamp(t, 0, 1.1f))
-            + (detail - 0.5f) * 0.045f * Math.Clamp(t, 0, 1f);
+        float curl = (turb - 0.5f) * (0.03f + 0.12f * Math.Clamp(t, 0, 1.05f))
+            + (detail - 0.5f) * 0.04f * Math.Clamp(t, 0, 1f);
         float centre = 0.5f + swayShift + curl;
 
-        // Natural buoyant plume envelope: swells just above the cloth head, then tapers into licking tongues.
+        // Natural buoyant plume envelope: broad and roaring around the cloth head, tapering into sinuous tongues.
         float tc = Math.Clamp(t, 0, 1);
-        float widthScale = 1.08f - 0.20f * rise;
-        float half = 0.094f * widthScale * MathF.Pow(tc + 0.06f, 0.26f) * MathF.Pow(1.03f - tc, 0.72f);
+        float widthScale = 1.14f - 0.18f * rise;
+        float half = 0.132f * widthScale * MathF.Pow(tc + 0.08f, 0.20f) * MathF.Pow(1.04f - tc, 0.64f);
         float dx = MathF.Abs(p.X - centre) / MathF.Max(half, 0.002f);
+        if (dx > 1.65f)
+            return;
 
-        // Temperature field: hot laminar core at the base, breaking into turbulent flamelets higher up.
-        float coreShape = MathF.Max(0f, 1f - dx * dx);
-        float heightCool = MathF.Pow(1f - Math.Clamp(t, 0, 1f), 0.75f);
-        float breakup = (turb * 0.65f + detail * 0.35f - 0.45f) * (0.35f + 0.95f * tc);
-        float temp = coreShape * (0.58f + 0.52f * heightCool) + breakup * (1f - 0.45f * dx);
+        // Temperature field: hot white-gold core near the cloth head, breaking into rich orange-amber tongues higher up.
+        float radialEnv = MathF.Max(0f, 1f - dx * dx);
+        float heightCool = MathF.Pow(1f - tc, 0.85f);
+        float tipFade = Math.Clamp((1.03f - t) / 0.14f, 0f, 1f);
+        float baseFade = Math.Clamp((t + 0.02f) / 0.07f, 0f, 1f);
+        float breakup = (turb * 0.62f + detail * 0.38f - 0.40f) * (0.34f + 0.86f * tc);
+        float temp = (radialEnv * (0.50f + 0.56f * heightCool) + breakup * MathF.Max(0f, 1f - 0.68f * dx)) * tipFade * baseFade;
 
-        // Keep the lower base softly blended onto the charred head.
-        float baseFade = Math.Clamp((t + 0.02f) / 0.10f, 0f, 1f);
-        temp *= baseFade;
-
-        if (t <= 1.03f && temp > 0.14f)
+        if (t <= 1.03f && temp > 0.11f)
         {
-            float density = Math.Clamp((temp - 0.14f) / 0.36f, 0f, 1f);
-            // Smooth edge anti-aliasing.
-            density = Math.Clamp(density + (0.28f - dx) * edge * 10f, 0f, 1f);
-            Vector3 color = BlackbodyFire(Math.Clamp((temp - 0.14f) / 0.86f, 0f, 1f));
-            float alpha = Math.Clamp(density * (0.78f + 0.22f * heightCool), 0f, 1f);
-            if (temp > 0.52f)
+            float density = Math.Clamp((temp - 0.11f) / 0.34f, 0f, 1f);
+            density = Math.Clamp(density + (0.22f - dx) * edge * 8f, 0f, 1f);
+            Vector3 color = BlackbodyFire(Math.Clamp((temp - 0.11f) / 0.89f, 0f, 1f));
+            float alpha = Math.Clamp(density * (0.80f + 0.20f * heightCool), 0f, 1f);
+            if (temp > 0.46f)
                 alpha = 1f;
             Over(ref pixel, color, alpha);
         }
 
         // Faint dark soot/smoke wisps curling off the upper flame tips.
-        if (t is > 0.48f and < 1.18f && dx < 1.35f)
+        if (t is > 0.50f and < 1.18f && dx < 1.25f)
         {
-            float smokeEnv = MathF.Sin(MathHelper.Pi * Math.Clamp((t - 0.48f) / 0.70f, 0f, 1f))
-                * MathF.Max(0f, 1f - dx / 1.35f);
-            float wisp = Math.Clamp((detail - 0.42f) * 2.1f, 0f, 1f) * smokeEnv;
-            if (wisp > 0.01f && temp < 0.32f)
-                Over(ref pixel, new Vector3(0.10f, 0.07f, 0.06f), wisp * 0.16f);
+            float smokeEnv = MathF.Sin(MathHelper.Pi * Math.Clamp((t - 0.50f) / 0.68f, 0f, 1f))
+                * MathF.Max(0f, 1f - dx / 1.25f);
+            float wisp = Math.Clamp((detail - 0.45f) * 2.0f, 0f, 1f) * smokeEnv;
+            if (wisp > 0.01f && temp < 0.25f)
+                Over(ref pixel, new Vector3(0.09f, 0.06f, 0.05f), wisp * 0.14f);
         }
     }
 
     // Blackbody fire ramp: deep crimson-red -> fire orange -> gold-yellow -> incandescent white-yellow core.
     private static Vector3 BlackbodyFire(float heat)
     {
-        if (heat > 0.78f)
-            return Vector3.Lerp(new Vector3(1.0f, 0.84f, 0.34f), new Vector3(1.0f, 0.97f, 0.84f), (heat - 0.78f) / 0.22f);
-        if (heat > 0.48f)
-            return Vector3.Lerp(new Vector3(0.99f, 0.46f, 0.07f), new Vector3(1.0f, 0.84f, 0.34f), (heat - 0.48f) / 0.30f);
-        if (heat > 0.20f)
-            return Vector3.Lerp(new Vector3(0.84f, 0.17f, 0.02f), new Vector3(0.99f, 0.46f, 0.07f), (heat - 0.20f) / 0.28f);
-        return Vector3.Lerp(new Vector3(0.38f, 0.05f, 0.01f), new Vector3(0.84f, 0.17f, 0.02f), heat / 0.20f);
+        if (heat > 0.76f)
+            return Vector3.Lerp(new Vector3(1.0f, 0.84f, 0.34f), new Vector3(1.0f, 0.97f, 0.84f), (heat - 0.76f) / 0.24f);
+        if (heat > 0.46f)
+            return Vector3.Lerp(new Vector3(0.99f, 0.46f, 0.07f), new Vector3(1.0f, 0.84f, 0.34f), (heat - 0.46f) / 0.30f);
+        if (heat > 0.18f)
+            return Vector3.Lerp(new Vector3(0.84f, 0.17f, 0.02f), new Vector3(0.99f, 0.46f, 0.07f), (heat - 0.18f) / 0.28f);
+        return Vector3.Lerp(new Vector3(0.42f, 0.06f, 0.01f), new Vector3(0.84f, 0.17f, 0.02f), heat / 0.18f);
     }
 
     // Tiny glowing embers/sparks drifting upward from the torch head on looping paths.
     private static void Sparks(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
-        if (p.Y > 0.36f || p.Y < 0.02f)
+        if (p.Y > 0.36f || p.Y < 0.03f)
             return;
 
-        const int count = 7;
+        const int count = 6;
         for (int i = 0; i < count; i++)
         {
             float life = (phase + Hash(i, 19)) % 1f;
-            float sy = 0.35f - life * (0.25f + 0.08f * rise);
+            float sy = 0.34f - life * (0.24f + 0.06f * rise);
             if (MathF.Abs(p.Y - sy) > 0.02f)
                 continue;
 
-            float side = (Hash(i, 43) - 0.5f) * 0.16f;
-            float drift = MathF.Sin(life * MathHelper.TwoPi * 1.5f + Hash(i, 71) * 6.28f) * 0.022f;
+            float side = (Hash(i, 43) - 0.5f) * 0.14f;
+            float drift = MathF.Sin(life * MathHelper.TwoPi * 1.5f + Hash(i, 71) * 6.28f) * 0.018f;
             float sx = 0.5f + side + drift + (sway - 0.5f) * 0.16f * life * life;
             float dist = (p - new Vector2(sx, sy)).Length();
-            float radius = 0.008f * (1f - 0.45f * life);
-            float cover = Cover(dist - radius, edge * 1.4f) * (1f - life * life);
+            float radius = 0.006f * (1f - 0.4f * life);
+            float cover = Cover(dist - radius, edge * 1.2f) * (1f - life * life);
             if (cover > 0.01f)
             {
-                Vector3 sparkCol = Vector3.Lerp(new Vector3(1.0f, 0.82f, 0.34f), new Vector3(1.0f, 0.36f, 0.05f), life);
-                AddLight(ref pixel, sparkCol, cover * 0.9f);
+                Vector3 sparkCol = Vector3.Lerp(new Vector3(1.0f, 0.74f, 0.24f), new Vector3(1.0f, 0.30f, 0.04f), life);
+                Over(ref pixel, sparkCol, cover * 0.92f);
             }
         }
     }

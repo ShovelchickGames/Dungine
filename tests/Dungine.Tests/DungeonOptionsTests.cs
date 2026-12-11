@@ -67,7 +67,7 @@ public class DungeonOptionsTests
         DungeonOptionsSettings options = data.Load<DungeonSettings>(file).Validate(file).Overlays.Options;
 
         Assert.Equal(["Classic", "Classic +", "Modern"], options.Styles.Select(style => style.Name));
-        Assert.Equal([3, 15, 60], options.Styles.Select(style => style.FramesPerSecond));
+        Assert.Equal([1, 12, 60], options.Styles.Select(style => style.FramesPerSecond));
         Assert.Equal([false, true, true], options.Styles.Select(style => style.Smooth));
         Assert.True(options.Styles[0].SyncTorches);
         Assert.False(options.Styles[1].SyncTorches);
