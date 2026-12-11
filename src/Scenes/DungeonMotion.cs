@@ -112,16 +112,23 @@ internal sealed class DungeonMotion
     /// <param name="width">The view's width in pixels.</param>
     /// <param name="focal">The focal length in pixels.</param>
     /// <param name="radians">How far the view has turned, positive to the right.</param>
-    /// <param name="useNew">Which picture to take it from, or <see langword="null"/> for the nearer one to the way that picture faces.</param>
+    /// <param name="useNew">Which picture to take it from, or <see langword="null"/> to take the one the turn has reached for this column.</param>
     /// <returns>Which picture, the column of it to show, and how much taller its things look there than at the window's column.</returns>
     public static (bool UseNew, float SourceX, float Scale) Column(float x, float width, float focal, float radians, bool? useNew = null)
     {
         float direction = radians >= 0 ? 1 : -1;
+        float turned = MathF.Abs(radians);
         float across = MathF.Atan((x - width / 2) / focal);
+        float half = MathF.Atan(width / 2 / focal);
+        // The seam between the pictures sweeps from one edge of the window to the other as the turn goes on, always
+        // where both pictures reach, so nothing jumps as the turn starts or ends.
+        float seam = half * (1 - 2 * turned / MathHelper.PiOver2);
+        float lowest = MathHelper.PiOver2 - half - turned, highest = half - turned;
+        if (lowest <= highest)
+            seam = Math.Clamp(seam, lowest, highest);
+        bool fromNew = useNew ?? direction * across > seam;
         float oldAngle = across + radians;
-        float newAngle = oldAngle - direction * MathHelper.PiOver2;
-        bool fromNew = useNew ?? MathF.Abs(newAngle) < MathF.Abs(oldAngle);
-        float angle = fromNew ? newAngle : oldAngle;
+        float angle = fromNew ? oldAngle - direction * MathHelper.PiOver2 : oldAngle;
         return (fromNew, width / 2 + focal * MathF.Tan(angle), MathF.Cos(angle) / MathF.Cos(across));
     }
 }
