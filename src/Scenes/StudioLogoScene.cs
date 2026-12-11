@@ -67,9 +67,15 @@ internal sealed class StudioLogoScene : IScene
         _pixel.SetData([Color.White]);
     }
 
+    /// <summary>How long, in seconds, one image takes to slide to the next; never zero.</summary>
     private double Slide => Math.Max(0.0001, _settings.SlideSeconds);
 
-    // Turns a dark drawing on white into white "ink" whose opacity is the drawing's darkness, so any colour can be painted with it.
+    /// <summary>
+    /// Turns a dark drawing on white into white "ink" whose opacity is the drawing's darkness, so any colour can be painted
+    /// with it.
+    /// </summary>
+    /// <param name="picture">The drawing, which is disposed of.</param>
+    /// <returns>The ink mask.</returns>
     private Texture2D InkMask(Texture2D picture)
     {
         var pixels = new Color[picture.Width * picture.Height];
@@ -126,7 +132,9 @@ internal sealed class StudioLogoScene : IScene
         }
     }
 
-    // Acts on the hotspot under the pointer, if one is on the image held on screen, and gives its action.
+    /// <summary>Finds the hotspot under the pointer, if one is on the image held on screen.</summary>
+    /// <param name="pointer">The pointer, in window pixels.</param>
+    /// <returns>The hotspot's action, or <see langword="null"/> if there is none there or the image is sliding.</returns>
     private string? ClickedHotspot(Point pointer)
     {
         int index = ImageShown;
@@ -192,7 +200,11 @@ internal sealed class StudioLogoScene : IScene
             DrawWordmark(index + 1, view.Width - shift, view, 0);
     }
 
-    // The panel of an image, at a time into that image's turn.
+    /// <summary>Draws the panel of an image, at a time into that image's turn.</summary>
+    /// <param name="index">The image.</param>
+    /// <param name="left">The panel's left edge, in window pixels.</param>
+    /// <param name="view">The window's area.</param>
+    /// <param name="into">The seconds since the image's turn began.</param>
     private void DrawPanel(int index, int left, Rectangle view, double into)
     {
         _sprites.Draw(_pixel, new Rectangle(left, 0, view.Width, view.Height), _backgrounds[index]);
@@ -200,7 +212,9 @@ internal sealed class StudioLogoScene : IScene
         _sprites.Draw(_images[index], ImageArea(index, left, view), inked ? Ink(into) : Color.White);
     }
 
-    // How far the wordmark's change has come, from 0 to 1, with eased ends.
+    /// <summary>Tells how far the wordmark's change has come, from 0 to 1, with eased ends.</summary>
+    /// <param name="into">The seconds since the wordmark's image's turn began.</param>
+    /// <returns>The change.</returns>
     private float Change(double into)
     {
         StudioLogoWordmark mark = _settings.Wordmark!;
@@ -210,14 +224,23 @@ internal sealed class StudioLogoScene : IScene
         return linear * linear * (3 - 2 * linear);
     }
 
-    // The colour of the drawing and the text, which reaches its final colour as the change completes.
+    /// <summary>Gives the colour of the drawing and the text, which reaches its final colour as the change completes.</summary>
+    /// <param name="into">The seconds since the wordmark's image's turn began.</param>
+    /// <returns>The colour.</returns>
     private Color Ink(double into)
     {
         StudioLogoWordmark mark = _settings.Wordmark!;
         return Color.Lerp(mark.InkColor, mark.ToColor, Change(into));
     }
 
-    // Draws the wordmark, if it belongs to this image: letter by letter, the old wording fading into the new, the line kept centred.
+    /// <summary>
+    /// Draws the wordmark, if it belongs to this image: letter by letter, the old wording fading into the new, the line
+    /// kept centred.
+    /// </summary>
+    /// <param name="index">The image.</param>
+    /// <param name="left">The panel's left edge, in window pixels.</param>
+    /// <param name="view">The window's area.</param>
+    /// <param name="into">The seconds since the image's turn began.</param>
     private void DrawWordmark(int index, int left, Rectangle view, double into)
     {
         if (_settings.Wordmark is not { } mark || mark.Image != index)
@@ -267,10 +290,20 @@ internal sealed class StudioLogoScene : IScene
         _sprites.End();
     }
 
+    /// <summary>Draws one letter of the wordmark, centred on a place across.</summary>
+    /// <param name="letter">The letter.</param>
+    /// <param name="middle">Its middle across, in window pixels.</param>
+    /// <param name="y">Its line, in window pixels.</param>
+    /// <param name="size">The text size.</param>
+    /// <param name="color">The colour.</param>
     private void DrawLetter(char letter, float middle, float y, float size, Color color) =>
         _wordmarkFont!.DrawMiddle(_sprites, letter.ToString(), new Vector2(middle, y), size, color);
 
-    // The image as large as fits the screen, centred on a panel whose left edge is given.
+    /// <summary>Finds where an image goes: as large as fits the screen, centred on a panel whose left edge is given.</summary>
+    /// <param name="index">The image.</param>
+    /// <param name="left">The panel's left edge, in window pixels.</param>
+    /// <param name="view">The window's area.</param>
+    /// <returns>The image's area.</returns>
     private Rectangle ImageArea(int index, int left, Rectangle view)
     {
         Texture2D image = _images[index];

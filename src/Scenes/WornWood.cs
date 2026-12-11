@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261211_code
+// 261211_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -164,17 +164,34 @@ internal static class WornWood
         bool Clear(int row) => words is null || words.All(line => row + SeamRows <= line.Top || row >= line.Bottom);
     }
 
+    /// <summary>Says whether a pixel lies on a line of words, where no crack or scratch is drawn.</summary>
+    /// <param name="words">The areas of the lines of words, or <see langword="null"/> for none.</param>
+    /// <param name="x">The pixel's column.</param>
+    /// <param name="y">The pixel's row.</param>
+    /// <returns><see langword="true"/> if it is.</returns>
     private static bool Behind(IReadOnlyList<Rectangle>? words, int x, int y) => words is not null && words.Any(line => line.Contains(x, y));
 
+    /// <summary>Makes an opaque colour, each part held between 0 and 1.</summary>
+    /// <param name="colour">The colour.</param>
+    /// <returns>The colour, fully opaque.</returns>
     private static Color Opaque(Vector3 colour) => new(Math.Clamp(colour.X, 0, 1), Math.Clamp(colour.Y, 0, 1), Math.Clamp(colour.Z, 0, 1));
 
+    /// <summary>Eases from 0 to 1 as a value goes from one edge to another.</summary>
+    /// <param name="from">The edge where it is 0.</param>
+    /// <param name="to">The edge where it is 1.</param>
+    /// <param name="value">The value.</param>
+    /// <returns>The eased amount, from 0 to 1.</returns>
     private static float Smooth(float from, float to, float value)
     {
         float t = Math.Clamp((value - from) / (to - from), 0, 1);
         return t * t * (3 - 2 * t);
     }
 
-    // A number from 0 to 1 that is always the same for the same place and seed.
+    /// <summary>Gives a number from 0 to 1 that is always the same for the same place and seed.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="seed">The seed.</param>
+    /// <returns>The number.</returns>
     internal static float Hash(int x, int y, int seed)
     {
         unchecked
@@ -186,7 +203,11 @@ internal static class WornWood
         }
     }
 
-    // Smooth noise: the hashes of the four corners of the square the point is in, blended.
+    /// <summary>Gives smooth noise: the hashes of the four corners of the square the point is in, blended.</summary>
+    /// <param name="x">The place across.</param>
+    /// <param name="y">The place down.</param>
+    /// <param name="seed">The seed.</param>
+    /// <returns>The noise, from 0 to 1.</returns>
     private static float Noise(float x, float y, int seed)
     {
         int ix = (int)MathF.Floor(x), iy = (int)MathF.Floor(y);
@@ -198,7 +219,11 @@ internal static class WornWood
         return MathHelper.Lerp(top, bottom, fy);
     }
 
-    // Three layers of noise, each twice as fine and half as strong, from 0 to 1.
+    /// <summary>Gives three layers of noise, each twice as fine and half as strong.</summary>
+    /// <param name="x">The place across.</param>
+    /// <param name="y">The place down.</param>
+    /// <param name="seed">The seed.</param>
+    /// <returns>The noise, from 0 to 1.</returns>
     internal static float Fractal(float x, float y, int seed) =>
         (Noise(x, y, seed) * 4 + Noise(x * 2, y * 2, seed + 11) * 2 + Noise(x * 4, y * 4, seed + 23)) / 7;
 }

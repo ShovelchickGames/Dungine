@@ -39,6 +39,9 @@ internal sealed record TownSettings(string Art, TownLighting[] Scenes, ButtonBox
     float WinterBulbScale = 1.25f, double WinterBulbFlickerSeconds = 20, double DebugChimneyPulseSeconds = 3.6,
     ButtonBox[]? WinterSnowPatches = null, ButtonBox? Well = null)
 {
+    /// <summary>The town's settings file in AppData.</summary>
+    public const string File = "World/Dudeburg/Town.json";
+
     /// <summary>Checks that the town has a starting state and a usable chimney area.</summary>
     /// <param name="file">The settings file's path.</param>
     /// <returns>These settings.</returns>

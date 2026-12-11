@@ -1,5 +1,5 @@
-// 261207_code
-// 261206_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -42,11 +42,11 @@ internal sealed class TownLights : IDisposable
         _lanterns = lanterns;
         _hearthArea = hearthArea;
         if (unlit.Bounds != lit.Bounds)
-            throw new InvalidDataException("World/Dudeburg/Town.json: lit and unlit artwork must have the same dimensions.");
+            throw new InvalidDataException($"{TownSettings.File}: lit and unlit artwork must have the same dimensions.");
 
         Rectangle[] bounds = [.. areas.Select(area => area.Bounds)];
         if (bounds.Any(area => area.Width <= 0 || area.Height <= 0 || !lit.Bounds.Contains(area)))
-            throw new InvalidDataException("World/Dudeburg/Town.json: every light area must fit within the artwork.");
+            throw new InvalidDataException($"{TownSettings.File}: every light area must fit within the artwork.");
 
         var pixels = new Color[lit.Width * lit.Height];
         lit.GetData(pixels);
@@ -82,7 +82,7 @@ internal sealed class TownLights : IDisposable
         {
             if (lantern.LightArea < 0 || lantern.LightArea >= _circuits.Length ||
                 lantern.LinkedLightArea is int linked && (linked < 0 || linked >= _circuits.Length || linked == _hearthArea))
-                throw new InvalidDataException("World/Dudeburg/Town.json: lanterns must reference valid light areas.");
+                throw new InvalidDataException($"{TownSettings.File}: lanterns must reference valid light areas.");
 
             _circuits[lantern.LightArea] = lantern.LinkedLightArea ?? lantern.LightArea;
         }

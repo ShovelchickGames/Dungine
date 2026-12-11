@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -33,7 +33,7 @@ internal sealed class TownAtmosphere : IDisposable
     {
         if (well is not null && (!art.Bounds.Contains(well.X, well.Y) ||
             !art.Bounds.Contains(well.X, well.GroundY) || well.GroundY <= well.Y))
-            throw new InvalidDataException("World/Dudeburg/Town.json: wellMist must start above its ground position inside the artwork.");
+            throw new InvalidDataException($"{TownSettings.File}: wellMist must start above its ground position inside the artwork.");
 
         _well = well;
         _chimneys = chimneys;
@@ -58,7 +58,7 @@ internal sealed class TownAtmosphere : IDisposable
 
         _bellArea = bell.Bounds;
         if (_bellArea.Width <= 0 || _bellArea.Height <= 0 || !art.Bounds.Contains(_bellArea))
-            throw new InvalidDataException("World/Dudeburg/Town.json: bell must fit inside the town artwork.");
+            throw new InvalidDataException($"{TownSettings.File}: bell must fit inside the town artwork.");
 
         var original = new Color[_bellArea.Width * _bellArea.Height];
         art.GetData(0, _bellArea, original, 0, original.Length);
@@ -85,6 +85,8 @@ internal sealed class TownAtmosphere : IDisposable
     }
 
     /// <summary>Builds a soft, irregular cloud silhouette for the well's rolling vapor.</summary>
+    /// <param name="device">The graphics device.</param>
+    /// <returns>The texture.</returns>
     private static Texture2D CreateMistTexture(GraphicsDevice device)
     {
         const int size = 64;

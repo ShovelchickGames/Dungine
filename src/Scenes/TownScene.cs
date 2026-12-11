@@ -1,5 +1,5 @@
-// 261207_code
-// 261206_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 using Microsoft.Xna.Framework;
@@ -48,8 +48,7 @@ internal sealed class TownScene : IScene
         _device = device;
         _data = data;
         _enterDungeon = enterDungeon;
-        const string settingsFile = "World/Dudeburg/Town.json";
-        _settings = data.Load<TownSettings>(settingsFile).Validate(settingsFile);
+        _settings = data.Load<TownSettings>(TownSettings.File).Validate(TownSettings.File);
         _art = data.LoadTexture(device, _settings.Art);
         if (_settings.LitArt is { } litArt && _settings.LightAreas is { Length: > 1 } lightAreas)
             _lights = new TownLights(_art, data.LoadTexture(device, litArt), lightAreas,

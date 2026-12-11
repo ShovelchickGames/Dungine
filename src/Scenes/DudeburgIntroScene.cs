@@ -1,5 +1,5 @@
-// 261208_code
-// 261208_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Runtime.InteropServices;
 using Dungine.Audio;
@@ -32,6 +32,10 @@ internal sealed class DudeburgIntroScene : IScene
     private double _duration;
 
     /// <summary>Loads the story and prepares its narration before the scroll begins.</summary>
+    /// <param name="device">The graphics device.</param>
+    /// <param name="data">The loader for AppData files.</param>
+    /// <param name="next">Makes the screen that follows the intro.</param>
+    /// <exception cref="InvalidDataException">A setting is out of its range.</exception>
     public DudeburgIntroScene(GraphicsDevice device, GameData data, Func<IScene> next)
     {
         _device = device;
@@ -57,6 +61,9 @@ internal sealed class DudeburgIntroScene : IScene
     }
 
     /// <summary>Builds the game's dictionary with the narrator's own words laid over it, so other voices keep theirs.</summary>
+    /// <param name="data">The loader for AppData files.</param>
+    /// <param name="narratorFile">The narrator's pronunciations file.</param>
+    /// <returns>The dictionary.</returns>
     internal static Lexicon LoadLexicon(GameData data, string narratorFile) => PronunciationSettings.Load(data, narratorFile);
 
     /// <summary>
@@ -65,6 +72,9 @@ internal sealed class DudeburgIntroScene : IScene
     /// ends a paragraph; each section comes back with one paragraph per line and its whitespace normalized, for speech and
     /// word wrapping.
     /// </summary>
+    /// <param name="path">The script's full path.</param>
+    /// <returns>The two sections' text.</returns>
+    /// <exception cref="InvalidDataException">A section is repeated, missing or empty.</exception>
     internal static string[] ReadChapters(string path)
     {
         var sections = new List<List<string>>?[Headings.Length];
@@ -110,6 +120,12 @@ internal sealed class DudeburgIntroScene : IScene
     }
 
     /// <summary>Prepares the narrator's mono 16-bit audio off the game thread.</summary>
+    /// <param name="text">The words to read.</param>
+    /// <param name="narrator">The narrator's voice.</param>
+    /// <param name="voices">The voice settings, with the sample rate.</param>
+    /// <param name="lexicon">The pronunciations.</param>
+    /// <param name="paragraphPauseSeconds">The pause between paragraphs, in seconds.</param>
+    /// <returns>The samples, as bytes.</returns>
     internal static byte[] RenderNarration(string text, VoiceProfile narrator, VoiceSettings voices, Lexicon lexicon,
         float paragraphPauseSeconds) =>
         MemoryMarshal.AsBytes(AnnouncerSynthesizer.RenderNarration(text, narrator, voices, lexicon, paragraphPauseSeconds).AsSpan()).ToArray();
@@ -164,6 +180,7 @@ internal sealed class DudeburgIntroScene : IScene
     }
 
     /// <summary>Locates the visible skip control in the current viewport.</summary>
+    /// <returns>The control's area, in window pixels.</returns>
     private Rectangle SkipArea()
     {
         Viewport view = _device.Viewport;
@@ -213,7 +230,9 @@ internal sealed class DudeburgIntroScene : IScene
         _sprites.End();
     }
 
-    /// <summary>Fills the window height, cropping the illustration at the sides of a narrow column.</summary>
+    /// <summary>Draws an illustration filling the window height, cropped at the sides of a narrow column.</summary>
+    /// <param name="watercolor">The illustration.</param>
+    /// <param name="column">The column it fills.</param>
     private void DrawWatercolor(Texture2D watercolor, Rectangle column)
     {
         if (_duration <= 0 || column.Width <= 0)
@@ -232,6 +251,8 @@ internal sealed class DudeburgIntroScene : IScene
     }
 
     /// <summary>Creates a soft black mask with a clear center and a gradual falloff toward all four edges.</summary>
+    /// <param name="device">The graphics device.</param>
+    /// <returns>The mask.</returns>
     private static Texture2D CreateVignette(GraphicsDevice device)
     {
         const int size = 64;
@@ -256,6 +277,12 @@ internal sealed class DudeburgIntroScene : IScene
     }
 
     /// <summary>Draws the active column, fading each line at the top and bottom of the scroll area.</summary>
+    /// <param name="chapter">The chapter.</param>
+    /// <param name="x">The column's left edge, in window pixels.</param>
+    /// <param name="width">The column's width.</param>
+    /// <param name="size">The text size.</param>
+    /// <param name="top">The top of the scroll area.</param>
+    /// <param name="bottom">The bottom of the scroll area.</param>
     private void DrawChapter(Chapter chapter, float x, float width, float size, float top, float bottom)
     {
         if (chapter.WrappedWidth != width || chapter.WrappedSize != size)
@@ -308,10 +335,19 @@ internal sealed class DudeburgIntroScene : IScene
     /// <summary>Holds a chapter's script, prepared speech and wrapped display lines.</summary>
     private sealed class Chapter(string text, Task<byte[]> narration)
     {
+        /// <summary>The chapter's words as the script has them.</summary>
         public string Text { get; } = text;
+
+        /// <summary>The chapter read aloud, as 16-bit samples, made in the background.</summary>
         public Task<byte[]> Narration { get; } = narration;
+
+        /// <summary>The words wrapped into lines for the width and size they were last wrapped at.</summary>
         public List<string> Lines { get; set; } = [];
+
+        /// <summary>The width the lines were wrapped to.</summary>
         public float WrappedWidth { get; set; }
+
+        /// <summary>The text size the lines were wrapped at.</summary>
         public float WrappedSize { get; set; }
     }
 }

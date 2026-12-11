@@ -1,5 +1,5 @@
-// 261207_code
-// 261207_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Rules;
 using Dungine.Scenes;
@@ -129,4 +129,20 @@ public class DungeonSignTests
     [InlineData(8, 8)]
     public void WornWoodPaintsEverySize(int width, int height) =>
         Assert.Equal(width * height, WornWood.Paint(width, height, 1, Color.Brown, Color.Black).Length);
+
+    /// <summary>The wood's hash and its layered noise stay between 0 and 1 and give the same number for the same place and seed.</summary>
+    [Fact]
+    public void WornWoodNoiseStaysBetweenZeroAndOneAndRepeats()
+    {
+        for (int i = -40; i < 40; i++)
+        {
+            float hash = WornWood.Hash(i, i * 7, 3), fractal = WornWood.Fractal(i * 0.37f, i * -0.21f, 5);
+            Assert.InRange(hash, 0, 1);
+            Assert.InRange(fractal, 0, 1);
+            Assert.Equal(hash, WornWood.Hash(i, i * 7, 3));
+            Assert.Equal(fractal, WornWood.Fractal(i * 0.37f, i * -0.21f, 5));
+        }
+
+        Assert.NotEqual(WornWood.Hash(1, 2, 3), WornWood.Hash(1, 2, 4));
+    }
 }
