@@ -383,7 +383,7 @@ internal sealed record DungeonViewSettings(
     int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
-    string OakDoorTexture = "DungeonCrawler/Asset/OakDoor_B.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor_B.png",
+    string OakDoorTexture = "DungeonCrawler/Asset/OakDoor_C.png", string SteelDoorTexture = "DungeonCrawler/Asset/SteelDoor_C.png",
     DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null, string[]? DirtFloorTextures = null)
 {
     /// <summary>The view's area in a window: as tall as the window and against its right edge, or as wide as the window if it is too narrow.</summary>

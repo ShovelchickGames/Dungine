@@ -17,7 +17,7 @@ Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened on 2026-12-
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 007.
+Numbering starts at 001 for each version. The next free number is 008.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
@@ -27,3 +27,4 @@ Numbering starts at 001 for each version. The next free number is 007.
 | 004 | 2026-12-11 | [Wider oak and steel doors](004-wider-doors.md) | The oak and steel doors fill 92% of the wall instead of 76%. |
 | 005 | 2026-12-11 | [Redrawn doors with matching frames](005-redrawn-doors.md) | The oak and steel door pictures are redrawn as wider double doors, unstretched, with a wooden and a steel frame. |
 | 006 | 2026-12-11 | [Door pictures A and B](006-door-a-and-b.md) | The redrawn double doors are renamed `_B`, and single-door versions are added as `_A`. |
+| 007 | 2026-12-11 | [Door pictures A to F](007-door-letters.md) | Six versions of each door: single, mirrored, double, and each with a keyhole. The game draws C. |

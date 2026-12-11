@@ -31,8 +31,8 @@
       "DungeonCrawler/Asset/DirtFloor_C.png",
       "DungeonCrawler/Asset/DirtFloor_D.png"
     ],
-    "oakDoorTexture": "DungeonCrawler/Asset/OakDoor_B.png",
-    "steelDoorTexture": "DungeonCrawler/Asset/SteelDoor_B.png",
+    "oakDoorTexture": "DungeonCrawler/Asset/OakDoor_C.png",
+    "steelDoorTexture": "DungeonCrawler/Asset/SteelDoor_C.png",
     "editorCorner": 40,
     "sideShadeFraction": 0.26,
     "fogColor": "#0B0908",
