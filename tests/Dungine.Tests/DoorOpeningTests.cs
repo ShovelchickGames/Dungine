@@ -88,7 +88,27 @@ public class DoorOpeningTests
     {
         (FloorEditor editor, DungeonEdgeMark near, _) = WithDoor();
         var opening = new DoorOpening(near, layout ?? SingleLeaf, angle, swing);
-        return DungeonViewGeometry.Build(Saved(editor), new DungeonPosition(near.X, near.Y, near.Side), new Rectangle(0, 0, 400, 300), 3, 0.6f, opening: opening);
+        return DungeonViewGeometry.Build(Saved(editor), new DungeonPosition(near.X, near.Y, near.Side), new Rectangle(0, 0, 400, 300), 3, 0.6f, openings: new Dictionary<DungeonEdgeMark, DoorOpening> { [near] = opening });
+    }
+
+    /// <summary>A door in a side wall that stays open is drawn in pieces too, not as a flat door.</summary>
+    [Fact]
+    public void AnOpenDoorInASideWallIsDrawnInPieces()
+    {
+        FloorEditor editor = FloorEditor.From(FloorLibrary.Blank(1, "Test", 5, 4));
+        var side = new DungeonEdgeMark(2, 1, Facing.South);
+        Assert.True(editor.Toggle(FloorOptions.ForSide(FloorOptions.VisibleDoor, side.Side), side.X, side.Y, DungeonDoorStyle.Oak));
+        var position = new DungeonPosition(0, 1, Facing.East);
+        var area = new Rectangle(0, 0, 400, 300);
+
+        List<DungeonFace> shut = DungeonViewGeometry.Build(Saved(editor), position, area, 4, 0.6f);
+        Assert.Contains(shut, face => face.Kind == DungeonFaceKind.SideDoor);
+
+        var open = new Dictionary<DungeonEdgeMark, DoorOpening> { [side] = new DoorOpening(side, SingleLeaf, 1.2f, DoorSwing.Away) };
+        List<DungeonFace> faces = DungeonViewGeometry.Build(Saved(editor), position, area, 4, 0.6f, openings: open);
+        Assert.DoesNotContain(faces, face => face.Kind == DungeonFaceKind.SideDoor);
+        Assert.Contains(faces, face => face.Kind == DungeonFaceKind.DoorFrame);
+        Assert.Contains(faces, face => face.Kind == DungeonFaceKind.DoorLeaf);
     }
 
     // The height on screen of the left or right edge of a leaf.

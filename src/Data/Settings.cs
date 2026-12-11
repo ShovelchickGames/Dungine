@@ -328,27 +328,20 @@ internal sealed record DungeonSettings(
         if (Overlays.Options is not { WindowFraction: > 0 and <= 1, DimOpacity: >= 0 and <= 1 } options
             || string.IsNullOrWhiteSpace(options.Button) || string.IsNullOrWhiteSpace(options.Close))
             throw new InvalidDataException($"{file}: \"options\" needs a \"button\" and \"close\", a \"windowFraction\" above 0 and at most 1, and a \"dimOpacity\" from 0 to 1.");
+        if (options.Styles is not { Length: >= 2 } styles || styles.Any(style => string.IsNullOrWhiteSpace(style.Name) || style.FramesPerSecond is < 1 or > 240)
+            || styles.Select(style => style.Name).Distinct().Count() != styles.Length || styles.All(style => style.Name != options.DefaultStyle))
+            throw new InvalidDataException($"{file}: \"options\" needs two or more different \"styles\", each with a \"name\" and \"framesPerSecond\" from 1 to 240, and a \"defaultStyle\" that names one.");
         return this;
     }
 }
 
-/// <summary>How the party's steps and turns look in the dungeon view.</summary>
-internal enum DungeonMovementMode
-{
-    /// <summary>The view jumps to the new square or facing at once.</summary>
-    Step,
-    /// <summary>The view glides between squares and turns between facings; the party still moves one square or quarter turn at a time.</summary>
-    Smooth,
-}
-
-/// <summary>The dungeon's movement: "movement" in DungeonCrawlerUI.json.</summary>
-/// <param name="Mode">Whether moves happen at once (<c>step</c>) or are animated (<c>smooth</c>).</param>
+/// <summary>How long a smooth step and a smooth turn take: "movement" in DungeonCrawlerUI.json. Whether moves are smooth is the graphics style's choice.</summary>
 /// <param name="StepSeconds">How long a smooth step to the next square takes.</param>
 /// <param name="TurnSeconds">How long a smooth quarter turn takes.</param>
-internal sealed record DungeonMovementSettings(DungeonMovementMode Mode, float StepSeconds, float TurnSeconds)
+internal sealed record DungeonMovementSettings(float StepSeconds, float TurnSeconds)
 {
-    /// <summary>What a file with no <c>movement</c> gets: the instant steps the dungeon always had.</summary>
-    public static DungeonMovementSettings Default { get; } = new(DungeonMovementMode.Step, 0.25f, 0.22f);
+    /// <summary>What a file with no <c>movement</c> gets.</summary>
+    public static DungeonMovementSettings Default { get; } = new(0.25f, 0.22f);
 
     /// <summary>Checks that the durations are sensible.</summary>
     /// <param name="file">The file named in the error.</param>
@@ -359,6 +352,13 @@ internal sealed record DungeonMovementSettings(DungeonMovementMode Mode, float S
             throw new InvalidDataException($"{file}: \"movement\" needs \"stepSeconds\" and \"turnSeconds\" from 0.05 to 2.");
     }
 }
+
+/// <summary>One stop of the Options slider: how the dungeon is animated.</summary>
+/// <param name="Name">The words under the stop.</param>
+/// <param name="FramesPerSecond">How often everything animated in the view (torches, the exit sign, moves and doors) changes.</param>
+/// <param name="Smooth">Whether steps, turns and door openings are animated; if not, they happen at once.</param>
+/// <param name="SyncTorches">Whether every torch flickers and burns in step with the others.</param>
+internal sealed record DungeonStyle(string Name, int FramesPerSecond, bool Smooth, bool SyncTorches);
 
 /// <summary>The fights of combat squares: "combat" in DungeonCrawlerUI.json.</summary>
 /// <param name="MobsFolder">The folder inside AppData that holds one folder for each mob.</param>
@@ -2098,11 +2098,18 @@ internal sealed record DungeonOverlaySettings(bool ShowMessages, DungeonOverlayB
 /// <summary>The Options button and window of the dungeon: "options" in "overlays" in DungeonCrawlerUI.json.</summary>
 /// <param name="Button">The words on the button at the bottom of the left column.</param>
 /// <param name="Title">The heading of the window.</param>
-/// <param name="SmoothMovement">The words beside the smooth movement tick box.</param>
+/// <param name="StyleLabel">The words beside the style slider.</param>
 /// <param name="Close">The words on the window's close button.</param>
 /// <param name="WindowFraction">How much of the game window's width and height the window takes, above 0 and at most 1.</param>
 /// <param name="DimOpacity">How strongly the screen behind the window is darkened, 0 to 1.</param>
-internal sealed record DungeonOptionsSettings(string Button, string Title, string SmoothMovement, string Close, float WindowFraction, float DimOpacity);
+internal sealed record DungeonOptionsSettings(string Button, string Title, string StyleLabel, string Close, float WindowFraction, float DimOpacity,
+    DungeonStyle[] Styles, string DefaultStyle)
+{
+    /// <summary>The style with a name, or the default one when no stop has it.</summary>
+    /// <param name="name">The name, such as a player's saved choice; may be <see langword="null"/>.</param>
+    public DungeonStyle StyleNamed(string? name) =>
+        Styles.FirstOrDefault(style => style.Name == name) ?? Styles.First(style => style.Name == DefaultStyle);
+}
 
 /// <summary>The square buttons that stack down the left column: the map, then the messages.</summary>
 /// <param name="X">The left edge of the buttons, in design pixels.</param>

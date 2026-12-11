@@ -14,11 +14,12 @@ namespace Dungine.Scenes;
 internal sealed class DungeonMotion
 {
     private readonly float _duration;
-    private readonly int _ahead, _right;
+    private readonly int _ahead, _right, _framesPerSecond;
     private float _elapsed;
 
-    private DungeonMotion(DungeonPosition from, DungeonPosition to, DungeonMove move, float duration)
+    private DungeonMotion(DungeonPosition from, DungeonPosition to, DungeonMove move, float duration, int framesPerSecond)
     {
+        _framesPerSecond = framesPerSecond;
         From = from;
         To = to;
         Move = move;
@@ -53,7 +54,9 @@ internal sealed class DungeonMotion
     {
         get
         {
-            float t = Math.Clamp(_elapsed / _duration, 0, 1);
+            // At a set frame rate the view only changes that many times a second.
+            float elapsed = _framesPerSecond > 0 && !Finished ? MathF.Floor(_elapsed * _framesPerSecond) / _framesPerSecond : _elapsed;
+            float t = Math.Clamp(elapsed / _duration, 0, 1);
             return t * t * (3 - 2 * t);
         }
     }
@@ -71,17 +74,18 @@ internal sealed class DungeonMotion
     /// <param name="after">Where it is now.</param>
     /// <param name="move">The move it made.</param>
     /// <param name="settings">How long a step and a turn take.</param>
+    /// <param name="framesPerSecond">How many times a second the view changes along the way; 0 for every frame.</param>
     /// <returns>The motion, or <see langword="null"/> if the move was not one clean step or turn (it was blocked, or the party was sent elsewhere), which is shown at once.</returns>
-    public static DungeonMotion? For(DungeonPosition before, DungeonPosition after, DungeonMove move, DungeonMovementSettings settings)
+    public static DungeonMotion? For(DungeonPosition before, DungeonPosition after, DungeonMove move, DungeonMovementSettings settings, int framesPerSecond = 0)
     {
         if (move is DungeonMove.TurnLeft or DungeonMove.TurnRight)
         {
             int quarter = move == DungeonMove.TurnRight ? 1 : 3;
             bool turned = after.X == before.X && after.Y == before.Y && after.Facing == (Facing)(((int)before.Facing + quarter) % 4);
-            return turned ? new DungeonMotion(before, after, move, settings.TurnSeconds) : null;
+            return turned ? new DungeonMotion(before, after, move, settings.TurnSeconds, framesPerSecond) : null;
         }
 
-        var motion = new DungeonMotion(before, after, move, settings.StepSeconds);
+        var motion = new DungeonMotion(before, after, move, settings.StepSeconds, framesPerSecond);
         (int x, int y) = before.Relative(motion._ahead, motion._right);
         return after.Facing == before.Facing && after.X == x && after.Y == y && (x != before.X || y != before.Y) ? motion : null;
     }

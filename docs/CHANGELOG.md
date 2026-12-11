@@ -11,6 +11,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ### Added
 
+- An Options button at the bottom of the dungeon's left column opens a window, half the size of the game window, with a smooth movement tick box (remembered between runs) and a Close button ([chapter 012](making-of/0.3.2/012-options-window.md)).
 - Smooth movement: set `movement.mode` to `smooth` in `DungeonCrawlerUI.json` and the view glides between squares and swings between facings instead of jumping; `step`, the default, is unchanged ([chapter 011](making-of/0.3.2/011-smooth-movement.md)).
 
 ### Changed

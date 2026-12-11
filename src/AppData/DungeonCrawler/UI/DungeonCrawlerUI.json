@@ -88,14 +88,19 @@
     "options": {
       "button": "Options",
       "title": "Options",
-      "smoothMovement": "Smooth movement",
+      "styleLabel": "Graphics style",
       "close": "Close",
       "windowFraction": 0.5,
-      "dimOpacity": 0.5
+      "dimOpacity": 0.5,
+      "defaultStyle": "Classic",
+      "styles": [
+        { "name": "Classic", "framesPerSecond": 3, "smooth": false, "syncTorches": true },
+        { "name": "Classic +", "framesPerSecond": 15, "smooth": true, "syncTorches": false },
+        { "name": "Modern", "framesPerSecond": 60, "smooth": true, "syncTorches": false }
+      ]
     }
   },
   "movement": {
-    "mode": "step",
     "stepSeconds": 0.25,
     "turnSeconds": 0.22
   },
