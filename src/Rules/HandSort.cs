@@ -1,5 +1,5 @@
-// 261207_code
-// 261203_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine.Rules;
 
@@ -58,7 +58,21 @@ internal static class HandSort
         };
     }
 
-    /// <summary>How rare a card is: its place in the rarities, or -1 if it has no rarity.</summary>
-    private static int Rank(CardDefinition card, IReadOnlyList<string> rarities) =>
-        card.Rarity is { } rarity ? rarities.ToList().IndexOf(rarity) : -1;
+    /// <summary>Tells how rare a card is.</summary>
+    /// <param name="card">The card.</param>
+    /// <param name="rarities">The rarities, from the most common.</param>
+    /// <returns>The card's place in the rarities, or -1 if it has no rarity or one not in the list.</returns>
+    private static int Rank(CardDefinition card, IReadOnlyList<string> rarities)
+    {
+        if (card.Rarity is not { } rarity)
+            return -1;
+
+        for (int index = 0; index < rarities.Count; index++)
+        {
+            if (rarities[index] == rarity)
+                return index;
+        }
+
+        return -1;
+    }
 }

@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine.Rules;
 
@@ -183,14 +183,18 @@ internal static class SimpleOpponent
         return 0;
     }
 
-    private static int Score(CardDefinition c, CardPreference preference) => preference switch
+    /// <summary>Scores a card by a preference, so that the card the preference likes best has the highest score.</summary>
+    /// <param name="card">The card.</param>
+    /// <param name="preference">The preference.</param>
+    /// <returns>The score.</returns>
+    private static int Score(CardDefinition card, CardPreference preference) => preference switch
     {
-        CardPreference.HighestCost => c.Cost,
-        CardPreference.LowestCost => -c.Cost,
-        CardPreference.HighestAttack => c.Attack,
-        CardPreference.LowestAttack => -c.Attack,
-        CardPreference.HighestDefense => c.Defense,
-        CardPreference.LowestDefense => -c.Defense,
+        CardPreference.HighestCost => card.Cost,
+        CardPreference.LowestCost => -card.Cost,
+        CardPreference.HighestAttack => card.Attack,
+        CardPreference.LowestAttack => -card.Attack,
+        CardPreference.HighestDefense => card.Defense,
+        CardPreference.LowestDefense => -card.Defense,
         _ => throw new ArgumentOutOfRangeException(nameof(preference)),
     };
 }

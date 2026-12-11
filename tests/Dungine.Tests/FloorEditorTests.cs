@@ -568,4 +568,17 @@ public class FloorEditorTests
         Assert.Equal("wall.stone.c", editor.EdgeTileAt(0, 1, Facing.South).Id);
         Assert.Equal(DungeonEdge.Open, editor.EdgeAt(0, 0, Facing.East));
     }
+
+    /// <summary>Each side has one letter and each letter one side, and a one-way door opens for the way its name says.</summary>
+    [Fact]
+    public void SidesAndTheirLettersMatchBothWays()
+    {
+        Assert.Equal("NESW", string.Concat(Enum.GetValues<Facing>().Select(FloorOptions.Letter)));
+        Assert.All(Enum.GetValues<Facing>(), side => Assert.Equal(side, FloorOptions.SideOf(FloorOptions.Letter(side))));
+        Assert.Null(FloorOptions.SideOf('X'));
+        Assert.Null(FloorOptions.SideOf('n'));
+        Assert.Equal(
+            [DungeonEdge.OneWayNorth, DungeonEdge.OneWayEast, DungeonEdge.OneWaySouth, DungeonEdge.OneWayWest],
+            Enum.GetValues<Facing>().Select(DungeonEdges.OneWayToward));
+    }
 }

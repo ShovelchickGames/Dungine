@@ -170,8 +170,6 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="FloorColor">The floor, near the party.</param>
 /// <param name="WallColor">The tint of wall faces that look at the party.</param>
 /// <param name="DoorColor">The wood of the doors, of every kind.</param>
-/// <param name="DoorIronColor">The hinges, studs and ring of a door.</param>
-/// <param name="DoorFrameColor">The dressed stone round a doorway.</param>
 /// <param name="SignColor">The wood of a message's sign, on a wall or on a signpost.</param>
 /// <param name="SignBorderColor">The edge of the sign.</param>
 /// <param name="SignWritingColor">The writing on the sign.</param>
@@ -192,7 +190,7 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="DoorOpenDegrees">How far a door swings open, from 0 to 89.</param>
 internal sealed record DungeonViewSettings(
     int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
-    Color WallColor, Color DoorColor, Color DoorIronColor, Color DoorFrameColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
+    Color WallColor, Color DoorColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
     string OakDoorTexture = "Genre/DungeonCrawler/Asset/OakDoor_C.png", string SteelDoorTexture = "Genre/DungeonCrawler/Asset/SteelDoor_C.png",
     DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null, string[]? DirtFloorTextures = null,

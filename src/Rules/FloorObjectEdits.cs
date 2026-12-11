@@ -46,6 +46,8 @@ internal static partial class FloorObjectEdits
         return spaced.Length == 0 ? spaced : char.ToUpperInvariant(spaced[0]) + spaced[1..];
     }
 
+    /// <summary>Finds each capital letter, for <see cref="NameOf"/> to put a space before.</summary>
+    /// <returns>The expression.</returns>
     [GeneratedRegex("([A-Z])")]
     private static partial Regex CapitalLetter();
 

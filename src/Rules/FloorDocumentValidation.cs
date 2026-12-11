@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 
@@ -47,6 +47,11 @@ internal sealed partial record FloorDocument
         return floor;
     }
 
+    /// <summary>Checks that every id of a grid's legend is a tile of one of the grid's layers, and that the edges do not use the corner.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="registry">The registry.</param>
+    /// <param name="grid">The grid.</param>
+    /// <param name="layers">The layers whose tiles the grid may hold.</param>
     private void CheckLegend(string file, FloorRegistry registry, FloorGrid grid, params FloorLayer[] layers)
     {
         string name = grid.ToString().ToLowerInvariant();
@@ -60,6 +65,11 @@ internal sealed partial record FloorDocument
         }
     }
 
+    /// <summary>Checks that a grid of cells is the floor's size and holds only characters of its legend.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="layer">The grid's name, which an error names.</param>
+    /// <param name="rows">The grid's rows.</param>
+    /// <param name="legend">The grid's legend.</param>
     private void CheckCells(string file, string layer, string[] rows, Dictionary<char, string> legend)
     {
         if (rows.Length != Height)
@@ -76,6 +86,9 @@ internal sealed partial record FloorDocument
         }
     }
 
+    /// <summary>Checks the edges grid: its size, its corners and cells' places, its legend, and that the outer rim is closed.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="registry">The registry.</param>
     private void CheckEdges(string file, FloorRegistry registry)
     {
         string[] edges = Layers.Edges;
@@ -103,6 +116,9 @@ internal sealed partial record FloorDocument
         }
     }
 
+    /// <summary>Checks that every side of a rock cell is a wall.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="floor">The floor as read.</param>
     private void CheckRock(string file, DungeonFloor floor)
     {
         for (int y = 0; y < Height; y++)
@@ -120,7 +136,13 @@ internal sealed partial record FloorDocument
         }
     }
 
-    // Every object must be of a type in the registry, in a place its placement allows, with exactly the properties its type lists.
+    /// <summary>
+    /// Checks that every object is of a type in the registry, in a place its placement allows, with exactly the properties
+    /// its type lists.
+    /// </summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="registry">The registry.</param>
+    /// <param name="floor">The floor as read.</param>
     private void CheckObjects(string file, FloorRegistry registry, DungeonFloor floor)
     {
         var seen = new HashSet<(string, int, int, Facing?)>();
@@ -129,7 +151,7 @@ internal sealed partial record FloorDocument
             FloorObjectType type = registry.FindObject(item.Id)
                 ?? throw new InvalidDataException($"{file}: the object \"{item.Id}\" at ({item.X}, {item.Y}) is not in the registry.");
             string where = $"the {item.Id} at ({item.X}, {item.Y})";
-            if (item.X < 0 || item.Y < 0 || item.X >= Width || item.Y >= Height)
+            if (!InFloor(item.X, item.Y))
                 throw new InvalidDataException($"{file}: {where} is off the floor.");
             if (type.Entry.Placement == FloorPlacement.Side != (item.Side is not null))
                 throw new InvalidDataException($"{file}: {where} {(item.Side is null ? "needs a side" : "must not have a side")}.");
@@ -141,6 +163,11 @@ internal sealed partial record FloorDocument
         }
     }
 
+    /// <summary>Checks that an object has the properties its type needs, none it does not have, and each of the right kind.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="where">The object and its cell, as an error names them.</param>
+    /// <param name="type">The object's type.</param>
+    /// <param name="item">The object.</param>
     private void CheckProps(string file, string where, RegistryObjectEntry type, FloorObject item)
     {
         foreach (string name in item.Props?.Keys ?? [])
@@ -181,7 +208,12 @@ internal sealed partial record FloorDocument
         }
     }
 
-    // What an object of a particular type needs beyond its properties' kinds.
+    /// <summary>Checks what an object of a particular type needs beyond its properties' kinds, such as a door for a key.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="registry">The registry.</param>
+    /// <param name="where">The object and its cell, as an error names them.</param>
+    /// <param name="item">The object.</param>
+    /// <param name="floor">The floor as read.</param>
     private void CheckObject(string file, FloorRegistry registry, string where, FloorObject item, DungeonFloor floor)
     {
         switch (item.Id)
@@ -219,15 +251,28 @@ internal sealed partial record FloorDocument
         }
     }
 
+    /// <summary>Says whether a cell is on the floor.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns><see langword="true"/> if it is.</returns>
     private bool InFloor(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 
-    // An edge named by the cell it is north or west of: the rim to the south and the east are named by a cell one past the floor.
+    /// <summary>
+    /// Says whether an edge is on the floor. An edge is named by the cell it is north or west of: the rim to the south and the
+    /// east are named by a cell one past the floor.
+    /// </summary>
+    /// <param name="mark">The edge.</param>
+    /// <returns><see langword="true"/> if it is.</returns>
     private bool EdgeInFloor(DungeonEdgeMark mark)
     {
         bool north = mark.Side == Facing.North;
         return (north || mark.Side == Facing.West) && mark.X >= 0 && mark.Y >= 0 && mark.X <= Width - (north ? 1 : 0) && mark.Y <= Height - (north ? 0 : 1);
     }
 
+    /// <summary>Says whether an edge holds a door in the edges grid.</summary>
+    /// <param name="mark">The edge.</param>
+    /// <param name="registry">The registry.</param>
+    /// <returns><see langword="true"/> if the edge is on the floor and its tile is of the door layer.</returns>
     private bool IsDoor(DungeonEdgeMark mark, FloorRegistry registry)
     {
         if (!EdgeInFloor(mark))
@@ -237,6 +282,9 @@ internal sealed partial record FloorDocument
         return registry.FindTile(Legend.Edges[edge]) is { Layer: FloorLayer.Door };
     }
 
+    /// <summary>Writes a property's value as an error shows it.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The text.</returns>
     private static string FormatValue(object value) => value switch
     {
         string words => $"\"{words}\"",

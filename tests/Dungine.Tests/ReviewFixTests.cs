@@ -1,4 +1,4 @@
-// 261207_code
+// 261211_code
 // 261203_documentation
 
 using Dungine.Data;
@@ -119,6 +119,7 @@ public class ReviewFixTests
             HandSort.Order(["Rarity"], descending: false, rarities))));
         Assert.Equal([rare, common, none], hand.Order(Comparer<CardDefinition>.Create(
             HandSort.Order(["Rarity"], descending: true, rarities))));
+        Assert.Equal(0, HandSort.Compare("Rarity", none, new CardDefinition("d", "D", 2, Rarity: "Mythic"), rarities));
         Assert.Throws<ArgumentOutOfRangeException>(() => HandSort.Compare("Colour", rare, none, rarities));
         Assert.All(HandSort.Keys, key => HandSort.Compare(key, rare, none, rarities));
     }

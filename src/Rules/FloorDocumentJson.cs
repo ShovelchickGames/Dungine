@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Text;
 using System.Text.Json;
@@ -20,13 +20,31 @@ internal sealed partial record FloorDocument
         Converters = { new JsonStringEnumConverter() },
     };
 
-    // The file as written, before the objects are checked against the registry.
+    /// <summary>A version 2 floor file as written, before the objects are checked against the registry.</summary>
+    /// <param name="Version">The format's version.</param>
+    /// <param name="Floor">The floor's number.</param>
+    /// <param name="Name">The floor's name.</param>
+    /// <param name="EntryMessage">The message shown on entering the floor.</param>
+    /// <param name="Start">Where the party starts.</param>
+    /// <param name="Width">The cells across.</param>
+    /// <param name="Height">The cells down.</param>
+    /// <param name="Legend">The legends of the grids.</param>
+    /// <param name="Layers">The grids.</param>
+    /// <param name="Objects">The objects, each read by its type's schema.</param>
     private sealed record FileShape(
         int Version, int Floor, string Name, string EntryMessage, DungeonStart Start, int Width, int Height,
         LegendShape Legend, LayerShape Layers, JsonElement[]? Objects = null);
 
+    /// <summary>The <c>legend</c> of a floor file: for each grid, its characters and the registry ids they stand for.</summary>
+    /// <param name="Floor">The floor grid's legend.</param>
+    /// <param name="Edges">The edges grid's legend.</param>
+    /// <param name="Ceiling">The ceiling grid's legend, if the floor has one.</param>
     private sealed record LegendShape(Dictionary<string, string> Floor, Dictionary<string, string> Edges, Dictionary<string, string>? Ceiling = null);
 
+    /// <summary>The <c>layers</c> of a floor file: the rows of each grid.</summary>
+    /// <param name="Floor">The floor grid.</param>
+    /// <param name="Edges">The edges grid.</param>
+    /// <param name="Ceiling">The ceiling grid, if the floor has one.</param>
     private sealed record LayerShape(string[] Floor, string[] Edges, string[]? Ceiling = null);
 
     /// <summary>Reads the text of a floor file of either version: a file with no <c>version</c> is the first format and is converted.</summary>
@@ -57,6 +75,11 @@ internal sealed partial record FloorDocument
         }
     }
 
+    /// <summary>Builds a floor from a file as written, reading its legends and objects.</summary>
+    /// <param name="shape">The file as written.</param>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="registry">The registry that says what the object types are.</param>
+    /// <returns>The floor.</returns>
     private static FloorDocument FromShape(FileShape shape, string file, FloorRegistry registry)
     {
         var legend = new FloorLegend
@@ -73,6 +96,11 @@ internal sealed partial record FloorDocument
             new FloorLayers(shape.Layers.Floor, shape.Layers.Ceiling, shape.Layers.Edges), [.. objects]);
     }
 
+    /// <summary>Reads one grid's legend, whose keys must each be one character.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="grid">The grid's name, which an error names.</param>
+    /// <param name="entries">The legend as written.</param>
+    /// <returns>The legend by character.</returns>
     private static Dictionary<char, string> Table(string file, string grid, Dictionary<string, string> entries)
     {
         var table = new Dictionary<char, string>();
@@ -86,7 +114,14 @@ internal sealed partial record FloorDocument
         return table;
     }
 
-    // An object's own members are id, x, y and side; everything else is a property of its type, read by the type's schema.
+    /// <summary>
+    /// Reads one entry of <c>objects</c>. An object's own members are id, x, y and side; everything else is a property of
+    /// its type, read by the type's schema.
+    /// </summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="element">The entry.</param>
+    /// <param name="registry">The registry that says what the object types are.</param>
+    /// <returns>The object.</returns>
     private static FloorObject ReadObject(string file, JsonElement element, FloorRegistry registry)
     {
         if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty("id", out JsonElement idElement) || idElement.ValueKind != JsonValueKind.String)
@@ -116,16 +151,33 @@ internal sealed partial record FloorDocument
         return new FloorObject(id, x, y, side, props.Count == 0 ? null : props);
     }
 
+    /// <summary>Reads a member that holds a whole number.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="id">The object's id, which an error names.</param>
+    /// <param name="member">The member.</param>
+    /// <returns>The number.</returns>
     private static int ReadInt(string file, string id, JsonProperty member) =>
         member.Value.ValueKind == JsonValueKind.Number && member.Value.TryGetInt32(out int value) ? value
         : throw new InvalidDataException($"{file}: \"{member.Name}\" of the object \"{id}\" must be a whole number.");
 
+    /// <summary>Reads a side, written as one of the letters <c>N</c>, <c>E</c>, <c>S</c> and <c>W</c>.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="id">The object's id, which an error names.</param>
+    /// <param name="value">The value.</param>
+    /// <returns>The side.</returns>
     private static Facing ReadSide(string file, string id, JsonElement value)
     {
-        int index = value.ValueKind == JsonValueKind.String && value.GetString() is { Length: 1 } letter ? "NESW".IndexOf(letter[0]) : -1;
-        return index >= 0 ? (Facing)index : throw new InvalidDataException($"{file}: \"side\" of the object \"{id}\" must be \"N\", \"E\", \"S\" or \"W\".");
+        return value.ValueKind == JsonValueKind.String && value.GetString() is { Length: 1 } letter && FloorOptions.SideOf(letter[0]) is { } side
+            ? side
+            : throw new InvalidDataException($"{file}: \"side\" of the object \"{id}\" must be \"N\", \"E\", \"S\" or \"W\".");
     }
 
+    /// <summary>Reads a property of an object as the kind of value its type's schema gives it.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="id">The object's id, which an error names.</param>
+    /// <param name="member">The property as written.</param>
+    /// <param name="prop">The property's entry in the schema.</param>
+    /// <returns>The value, as <see cref="FloorObject.Props"/> holds it.</returns>
     private static object ReadProp(string file, string id, JsonProperty member, RegistryPropEntry prop)
     {
         JsonElement value = member.Value;
@@ -202,13 +254,24 @@ internal sealed partial record FloorDocument
         return text.Append("\n}\n").ToString();
     }
 
+    /// <summary>Writes one grid's legend, with only the characters the grid uses.</summary>
+    /// <param name="name">The grid's name in the file.</param>
+    /// <param name="grid">The grid.</param>
+    /// <param name="used">The characters of the grid.</param>
+    /// <returns>The legend's line of the file.</returns>
     private string LegendJson(string name, FloorGrid grid, IEnumerable<char> used) =>
         $"    \"{name}\": {{ {string.Join(", ", Legend.UsedBy(grid, used).Select(entry => $"{Quote(entry.Key.ToString())}: {Quote(entry.Value)}"))} }}";
 
+    /// <summary>Writes one grid's rows, one row per line.</summary>
+    /// <param name="name">The grid's name in the file.</param>
+    /// <param name="rows">The rows.</param>
+    /// <returns>The grid's lines of the file.</returns>
     private static string RowsJson(string name, string[] rows) =>
         $"    \"{name}\": [\n{string.Join(",\n", rows.Select(row => "      " + Quote(row)))}\n    ]";
 
-    // One object on one line, with only the properties it has, in the order of their names.
+    /// <summary>Writes one object on one line, with only the properties it has, in the order of their names.</summary>
+    /// <param name="item">The object.</param>
+    /// <returns>The object's line of the file, without its indent.</returns>
     private static string ObjectJson(FloorObject item)
     {
         var parts = new List<string> { $"\"id\": {Quote(item.Id)}", $"\"x\": {item.X}", $"\"y\": {item.Y}" };
@@ -230,7 +293,11 @@ internal sealed partial record FloorDocument
         return $"{{ {string.Join(", ", parts)} }}";
     }
 
-    // The grids' + and < > characters must stay as they are, so the relaxed encoder is used.
-    private static string Quote(string value) => JsonSerializer.Serialize(
-        value, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    /// <summary>Writes a JSON string. The grids' + and &lt; &gt; characters must stay as they are, so the relaxed encoder is used.</summary>
+    /// <param name="value">The text.</param>
+    /// <returns>The text in quotes, escaped.</returns>
+    private static string Quote(string value) => JsonSerializer.Serialize(value, QuoteOptions);
+
+    /// <summary>The options <see cref="Quote"/> writes with, made once because making options is costly.</summary>
+    private static readonly JsonSerializerOptions QuoteOptions = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 }

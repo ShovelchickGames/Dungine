@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 
@@ -193,7 +193,15 @@ internal static class FloorLibrary
     public static int? AfterRemove(int number, int removed) =>
         number == removed ? null : number > removed ? number - 1 : number;
 
-    // Writes a floor under its new number and deletes the old file. A name that was the default for its old number follows it.
+    /// <summary>
+    /// Writes a floor under its new number and deletes the old file. A name that was the default for its old number follows
+    /// it.
+    /// </summary>
+    /// <param name="data">The game's data.</param>
+    /// <param name="folder">The folder of the floors.</param>
+    /// <param name="entry">The floor.</param>
+    /// <param name="number">The floor's new number.</param>
+    /// <exception cref="IOException">Another file already has the new number.</exception>
     private static void Move(GameData data, string folder, FloorEntry entry, int number)
     {
         FloorDocument floor = data.LoadFloor(entry.File);

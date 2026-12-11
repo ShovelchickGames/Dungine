@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using Dungine.Data;
 
@@ -114,7 +114,10 @@ internal sealed record LegacyFloorFile(
     /// <exception cref="InvalidDataException">The floor is not valid.</exception>
     public DungeonFloor Validate(string file, DungeonLimits? limits = null) => ToDocument(null, file).Validate(file, limits);
 
-    // Every note, warp and hidden door becomes an object of its own.
+    /// <summary>Turns every note, warp and hidden door into an object of its own.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <returns>The objects.</returns>
+    /// <exception cref="InvalidDataException">A note's torches name a side twice or a letter that is not a side.</exception>
     private IEnumerable<FloorObject> Objects(string file)
     {
         foreach (DungeonCellNotes note in Notes ?? [])
@@ -133,10 +136,10 @@ internal sealed record LegacyFloorFile(
                 yield return FloorObject.Of("combat", note.X, note.Y, null, ("mob", note.Combat));
             if (note.SpecialEvent)
                 yield return FloorObject.Of("specialEvent", note.X, note.Y);
-            if (note.Torches is not null && (note.Torches.Any(letter => !"NESW".Contains(letter)) || note.Torches.Distinct().Count() != note.Torches.Length))
+            if (note.Torches is not null && (note.Torches.Any(letter => !FloorOptions.SideLetters.Contains(letter)) || note.Torches.Distinct().Count() != note.Torches.Length))
                 throw new InvalidDataException($"{file}: the note at ({note.X}, {note.Y}) has torches \"{note.Torches}\"; it may hold each of N, E, S and W once.");
             foreach (char letter in note.Torches ?? "")
-                yield return FloorObject.Of("torch", note.X, note.Y, (Facing)"NESW".IndexOf(letter));
+                yield return FloorObject.Of("torch", note.X, note.Y, FloorOptions.SideOf(letter)!.Value);
         }
 
         foreach (DungeonWarp warp in Warps ?? [])

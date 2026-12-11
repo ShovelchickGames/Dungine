@@ -1,5 +1,5 @@
 // 261211_code
-// 261203_documentation
+// 261211_documentation
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -157,6 +157,10 @@ internal sealed record KeywordSettings(KeywordDefinition[] Keywords)
         : string.Join(", ", listed.Select(keyword =>
             Find(keyword.Name) is { } definition ? Fill(definition.Label, keyword) : keyword.Name));
 
+    /// <summary>Fills a keyword's colour and cost into a text with <c>{color}</c> and <c>{cost}</c> in it.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="keyword">The keyword as the card has it.</param>
+    /// <returns>The text filled in.</returns>
     private static string Fill(string text, CardKeyword keyword) =>
         text.Replace("{color}", keyword.Color ?? "").Replace("{cost}", $"{keyword.Cost}");
 }

@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine.Rules;
 
@@ -58,6 +58,21 @@ internal enum DungeonEdge
     OneWaySouth,
     /// <summary>A door that opens only for the party walking west (to the left).</summary>
     OneWayWest,
+}
+
+/// <summary>Helps with the kinds of <see cref="DungeonEdge"/>.</summary>
+internal static class DungeonEdges
+{
+    /// <summary>Gives the one-way door that opens for the party walking a way.</summary>
+    /// <param name="direction">The way the party walks.</param>
+    /// <returns>The one-way door.</returns>
+    public static DungeonEdge OneWayToward(Facing direction) => direction switch
+    {
+        Facing.North => DungeonEdge.OneWayNorth,
+        Facing.East => DungeonEdge.OneWayEast,
+        Facing.South => DungeonEdge.OneWaySouth,
+        _ => DungeonEdge.OneWayWest,
+    };
 }
 
 /// <summary>A cell of a dungeon floor.</summary>
@@ -138,7 +153,7 @@ internal sealed class DungeonFloor
 
         _warps = [.. warps];
         foreach (((int X, int Y) cell, List<char> sides) in torches)
-            _torches[cell] = new string([.. "NESW".Where(sides.Contains)]);
+            _torches[cell] = new string([.. FloorOptions.SideLetters.Where(sides.Contains)]);
 
         for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
@@ -254,7 +269,11 @@ internal sealed class DungeonFloor
     /// <returns>The door's style, defaulting to the arch for one-way doors or edges without a style.</returns>
     public DungeonDoorStyle DoorStyleAt(int x, int y, Facing side) => InFloor(x, y) ? EdgeTile(x, y, side).Door : DungeonDoorStyle.Arched;
 
-    // The tile of one side of a cell on the floor, in the edges grid.
+    /// <summary>Gives the tile of one side of a cell on the floor, in the edges grid.</summary>
+    /// <param name="x">The column; the cell must be on the floor.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side.</param>
+    /// <returns>The tile.</returns>
     private FloorTile EdgeTile(int x, int y, Facing side) => side switch
     {
         Facing.North => _edges[2 * y * _edgeWidth + 2 * x + 1],
@@ -275,7 +294,7 @@ internal sealed class DungeonFloor
     /// <param name="side">The side.</param>
     /// <returns><see langword="true"/> if the cell's notes put a torch on that side.</returns>
     public bool HasTorch(int x, int y, Facing side) =>
-        _torches.TryGetValue((x, y), out string? sides) && sides.Contains("NESW"[(int)side]);
+        _torches.TryGetValue((x, y), out string? sides) && sides.Contains(FloorOptions.Letter(side));
 
     /// <summary>
     /// How much each torch's light is scaled at this moment, from its <see cref="TorchSeed"/>; null for steady light. The
@@ -323,7 +342,7 @@ internal sealed class DungeonFloor
             {
                 (float dx, float dy) = letter switch { 'N' => (0f, -1f), 'E' => (1f, 0f), 'S' => (0f, 1f), _ => (-1f, 0f) };
                 float torchX = cellX + 0.5f + dx * TorchOffset, torchY = cellY + 0.5f + dy * TorchOffset;
-                AddLight(torchX, torchY, TorchSeed(cellX, cellY, (Facing)"NESW".IndexOf(letter), 0));
+                AddLight(torchX, torchY, TorchSeed(cellX, cellY, FloorOptions.SideOf(letter)!.Value, 0));
             }
         }
 
@@ -373,7 +392,12 @@ internal sealed class DungeonFloor
     /// <returns><see langword="true"/> if the cell is <see cref="DungeonCell.DarkFloor"/>.</returns>
     public bool IsDark(int x, int y) => CellAt(x, y) == DungeonCell.DarkFloor;
 
-    // Walks a straight line in small steps and fails on the first edge between cells that is not open.
+    /// <summary>Walks a straight line in small steps and fails on the first edge between cells that light does not pass.</summary>
+    /// <param name="fromX">Where the line starts across, in cells.</param>
+    /// <param name="fromY">Where the line starts down, in cells.</param>
+    /// <param name="toX">Where the line ends across, in cells.</param>
+    /// <param name="toY">Where the line ends down, in cells.</param>
+    /// <returns><see langword="true"/> if the light gets from one end to the other.</returns>
     private bool LightReaches(float fromX, float fromY, float toX, float toY)
     {
         float length = MathF.Sqrt(MathF.Pow(toX - fromX, 2) + MathF.Pow(toY - fromY, 2));
@@ -406,7 +430,11 @@ internal sealed class DungeonFloor
         return true;
     }
 
-    // Light crosses only an open edge into a cell that is not rock.
+    /// <summary>Says whether light crosses one side of a cell: only an open edge into a cell that is not rock.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side.</param>
+    /// <returns><see langword="true"/> if it does.</returns>
     private bool LightPasses(int x, int y, Facing side)
     {
         (int dx, int dy) = side switch { Facing.North => (0, -1), Facing.East => (1, 0), Facing.South => (0, 1), _ => (-1, 0) };
@@ -472,14 +500,7 @@ internal sealed class DungeonFloor
             return false;
 
         DungeonEdge edge = EdgeToward(x, y, direction);
-        bool passes = edge is DungeonEdge.Open or DungeonEdge.Door
-            || edge == direction switch
-            {
-                Facing.North => DungeonEdge.OneWayNorth,
-                Facing.East => DungeonEdge.OneWayEast,
-                Facing.South => DungeonEdge.OneWaySouth,
-                _ => DungeonEdge.OneWayWest,
-            };
+        bool passes = edge is DungeonEdge.Open or DungeonEdge.Door || edge == DungeonEdges.OneWayToward(direction);
         (int nextX, int nextY) = new DungeonPosition(x, y, direction).Relative(1, 0);
         return passes && InFloor(nextX, nextY) && CellAt(nextX, nextY) != DungeonCell.Rock;
     }
@@ -535,5 +556,9 @@ internal sealed class DungeonFloor
         return null;
     }
 
+    /// <summary>Says whether a cell is on the floor.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns><see langword="true"/> if it is.</returns>
     private bool InFloor(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 }

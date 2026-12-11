@@ -113,6 +113,9 @@ internal static class FloorOptions
     /// <summary>The options that have a list to pick from beside them, which can be picked from only while the option is on.</summary>
     public static readonly string[] WithChoice = [Combat];
 
+    /// <summary>The letters that name the sides in options and floor files, in the order of <see cref="Facing"/>.</summary>
+    public const string SideLetters = "NESW";
+
     /// <summary>A light source: a torch on the wall of a side; add <c>:N</c>, <c>:E</c>, <c>:S</c> or <c>:W</c>. Any of the sides can be on together.</summary>
     public const string LightSource = "light";
 
@@ -122,11 +125,7 @@ internal static class FloorOptions
     public static Facing? TorchSide(string option)
     {
         string[] parts = option.Split(':');
-        if (parts.Length != 2 || parts[0] != LightSource || parts[1].Length != 1)
-            return null;
-
-        int index = "NESW".IndexOf(parts[1][0]);
-        return index < 0 ? null : (Facing)index;
+        return parts.Length != 2 || parts[0] != LightSource || parts[1].Length != 1 ? null : SideOf(parts[1][0]);
     }
 
     /// <summary>Turns a side's torch on or off in a set of torches.</summary>
@@ -134,12 +133,21 @@ internal static class FloorOptions
     /// <param name="side">The side to flip.</param>
     /// <returns>The new set, in the order <c>NESW</c>.</returns>
     public static string FlipTorch(string torches, Facing side) =>
-        new([.. "NESW".Where(letter => torches.Contains(letter) != (letter == Letter(side)))]);
+        new([.. SideLetters.Where(letter => torches.Contains(letter) != (letter == Letter(side)))]);
 
     /// <summary>The letter that names a side in a door option.</summary>
     /// <param name="side">The side.</param>
     /// <returns><c>N</c>, <c>E</c>, <c>S</c> or <c>W</c>.</returns>
-    public static char Letter(Facing side) => "NESW"[(int)side];
+    public static char Letter(Facing side) => SideLetters[(int)side];
+
+    /// <summary>Finds the side a letter names.</summary>
+    /// <param name="letter">A letter, such as <c>N</c>.</param>
+    /// <returns>The side, or <see langword="null"/> if the letter is not <c>N</c>, <c>E</c>, <c>S</c> or <c>W</c>.</returns>
+    public static Facing? SideOf(char letter)
+    {
+        int index = SideLetters.IndexOf(letter);
+        return index < 0 ? null : (Facing)index;
+    }
 
     /// <summary>Makes the name of a door option for a side.</summary>
     /// <param name="kind">One of the door option names.</param>
@@ -155,6 +163,9 @@ internal static class FloorOptions
 /// </summary>
 internal sealed class FloorEditor
 {
+    /// <summary>The steps from a cell to its four neighbours, east, west, south and north, in the order a fill visits them.</summary>
+    private static readonly (int X, int Y)[] NeighbourSteps = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
     private readonly FloorRegistry _registry;
     private readonly char[][] _floor;
     private char[][]? _ceiling;
@@ -167,6 +178,9 @@ internal sealed class FloorEditor
     private FloorLegend _legend;
     private DungeonStart _start;
 
+    /// <summary>Takes a floor apart into grids and marks that can be edited.</summary>
+    /// <param name="source">The floor as read.</param>
+    /// <param name="registry">The registry that says what the tiles and objects are.</param>
     private FloorEditor(FloorDocument source, FloorRegistry registry)
     {
         _source = source;
@@ -190,7 +204,7 @@ internal sealed class FloorEditor
                 case "specialEvent": MarksFor(item.X, item.Y).SpecialEvent = true; break;
                 case "torch": MarksFor(item.X, item.Y).Torches = AddTorch(MarksFor(item.X, item.Y).Torches, item.Side!.Value); break;
                 case "doorDetails": _doorDetails[new(item.X, item.Y, item.Side!.Value)] = DoorDetails.From(item); break;
-                case "hiddenDoor": _hidden.Add(Mark(item.X, item.Y, item.Side!.Value)); break;
+                case "hiddenDoor": _hidden.Add(DungeonEdgeMark.Of(item.X, item.Y, item.Side!.Value)); break;
                 case "warp": warps.Add((item.Cell, item.Get<DungeonPoint>("to"))); break;
                 default: _kept.Add(item); break;
             }
@@ -397,7 +411,7 @@ internal sealed class FloorEditor
         if (tile.Edge == DungeonEdge.Open && (rim || rock))
             return false;
 
-        DungeonEdgeMark mark = Mark(x, y, side);
+        DungeonEdgeMark mark = DungeonEdgeMark.Of(x, y, side);
         if (before.Edge is not (DungeonEdge.Wall or DungeonEdge.Open))
         {
             _hidden.Remove(mark);
@@ -424,6 +438,16 @@ internal sealed class FloorEditor
     public int FillCeiling(int x, int y, FloorTile tile) =>
         Fill(x, y, (cx, cy) => CeilingTileAt(cx, cy).Id, (cx, cy) => SetCeilingTile(cx, cy, tile), tile.Id);
 
+    /// <summary>
+    /// Paints, breadth first, every cell joined to a cell by cells of the same tile: the flood fill behind
+    /// <see cref="FillFloor"/> and <see cref="FillCeiling"/>.
+    /// </summary>
+    /// <param name="x">The column of the cell clicked.</param>
+    /// <param name="y">The row of the cell clicked.</param>
+    /// <param name="idAt">Gives the id of the tile of a cell in the layer being filled.</param>
+    /// <param name="paint">Puts the new tile on a cell, and says whether it went on.</param>
+    /// <param name="newId">The id of the new tile; a cell that already has it is not filled.</param>
+    /// <returns>How many cells were painted.</returns>
     private int Fill(int x, int y, Func<int, int, string> idAt, Func<int, int, bool> paint, string newId)
     {
         if (!InFloor(x, y) || idAt(x, y) == newId)
@@ -438,7 +462,7 @@ internal sealed class FloorEditor
             (int cx, int cy) = queue.Dequeue();
             if (paint(cx, cy))
                 painted++;
-            foreach ((int dx, int dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            foreach ((int dx, int dy) in NeighbourSteps)
             {
                 (int nx, int ny) = (cx + dx, cy + dy);
                 if (InFloor(nx, ny) && idAt(nx, ny) == old && seen.Add((nx, ny)))
@@ -502,18 +526,19 @@ internal sealed class FloorEditor
     /// <returns>The tile of the edges grid, an open edge, a wall or a door.</returns>
     public FloorTile EdgeTileAt(int x, int y, Facing side) => _registry.Tile(_legend.Edges[_edges[EdgeRow(y, side)][EdgeColumn(x, side)]]);
 
-    // The character of a tile in the edges grid, which the legend gains if it has none yet.
-    private char EdgeCharacter(FloorTile tile) => _legend.CharFor(tile);
-
-    // Puts a tile on one side of a cell.
-    private void SetEdge(int x, int y, Facing side, FloorTile tile) => _edges[EdgeRow(y, side)][EdgeColumn(x, side)] = EdgeCharacter(tile);
+    /// <summary>Puts a tile on one side of a cell, giving the legend a character for the tile if it has none yet.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side.</param>
+    /// <param name="tile">The tile, of the wall or door layer.</param>
+    private void SetEdge(int x, int y, Facing side, FloorTile tile) => _edges[EdgeRow(y, side)][EdgeColumn(x, side)] = _legend.CharFor(tile);
 
     /// <summary>Says whether the door on one side of a cell is hidden.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <param name="side">The side.</param>
     /// <returns><see langword="true"/> if the edge is marked hidden.</returns>
-    public bool IsHidden(int x, int y, Facing side) => _hidden.Contains(Mark(x, y, side));
+    public bool IsHidden(int x, int y, Facing side) => _hidden.Contains(DungeonEdgeMark.Of(x, y, side));
 
     /// <summary>Finds the cell at the other end of a teleporter.</summary>
     /// <param name="x">The column of one end of a teleporter.</param>
@@ -568,7 +593,7 @@ internal sealed class FloorEditor
         if (CellAt(x, y) != DungeonCell.Key || !IsDoor(doorX, doorY, side))
             return false;
 
-        MarksFor(x, y).KeyDoor = Mark(doorX, doorY, side);
+        MarksFor(x, y).KeyDoor = DungeonEdgeMark.Of(doorX, doorY, side);
         return true;
     }
 
@@ -775,12 +800,16 @@ internal sealed class FloorEditor
                 continue;
 
             SetEdge(x, y, side, _registry.EdgeTile(blank));
-            _hidden.Remove(Mark(x, y, side));
-            UnlinkDoor(Mark(x, y, side));
+            _hidden.Remove(DungeonEdgeMark.Of(x, y, side));
+            UnlinkDoor(DungeonEdgeMark.Of(x, y, side));
         }
     }
 
-    // What a side of a square is on a blank floor, once the square itself is open.
+    /// <summary>Tells what a side of a square is on a blank floor, once the square itself is open.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="side">The side.</param>
+    /// <returns>A wall at the rim or beside rock; otherwise open.</returns>
     private DungeonEdge BlankEdge(int x, int y, Facing side)
     {
         (int nextX, int nextY) = new DungeonPosition(x, y, side).Relative(1, 0);
@@ -820,7 +849,7 @@ internal sealed class FloorEditor
                 objects.Add(FloorObject.Of("combat", x, y, null, ("mob", marks.Combat)));
             if (marks.SpecialEvent)
                 objects.Add(FloorObject.Of("specialEvent", x, y));
-            objects.AddRange(marks.Torches.Select(letter => FloorObject.Of("torch", x, y, (Facing)"NESW".IndexOf(letter))));
+            objects.AddRange(marks.Torches.Select(letter => FloorObject.Of("torch", x, y, FloorOptions.SideOf(letter)!.Value)));
             if (marks.Partner is { } partner && (y, x).CompareTo((partner.Y, partner.X)) < 0)
                 objects.Add(FloorObject.Of("warp", x, y, null, ("to", partner)));
         }
@@ -839,10 +868,17 @@ internal sealed class FloorEditor
         };
     }
 
-    // A torch on a side, in the order NESW.
+    /// <summary>Adds a torch on a side to a set of torches.</summary>
+    /// <param name="torches">The sides that have one now, as letters.</param>
+    /// <param name="side">The side to add.</param>
+    /// <returns>The new set, in the order <c>NESW</c>.</returns>
     private static string AddTorch(string torches, Facing side) =>
-        new([.. "NESW".Where(letter => torches.Contains(letter) || letter == FloorOptions.Letter(side))]);
+        new([.. FloorOptions.SideLetters.Where(letter => torches.Contains(letter) || letter == FloorOptions.Letter(side))]);
 
+    /// <summary>Finds the row of the edges grid that holds one side of a cell.</summary>
+    /// <param name="y">The cell's row.</param>
+    /// <param name="side">The side.</param>
+    /// <returns>The row of the edges grid.</returns>
     private static int EdgeRow(int y, Facing side) => side switch
     {
         Facing.North => 2 * y,
@@ -850,6 +886,10 @@ internal sealed class FloorEditor
         _ => 2 * y + 1,
     };
 
+    /// <summary>Finds the column of the edges grid that holds one side of a cell.</summary>
+    /// <param name="x">The cell's column.</param>
+    /// <param name="side">The side.</param>
+    /// <returns>The column of the edges grid.</returns>
     private static int EdgeColumn(int x, Facing side) => side switch
     {
         Facing.West => 2 * x,
@@ -857,17 +897,10 @@ internal sealed class FloorEditor
         _ => 2 * x + 1,
     };
 
-    // An edge is named by the cell it is north or west of, so a cell's south edge is the next cell's north edge.
-    private static DungeonEdgeMark Mark(int x, int y, Facing side) => DungeonEdgeMark.Of(x, y, side);
-
-    private FloorTile OneWayTile(Facing side) => _registry.EdgeTile(side switch
-    {
-        Facing.North => DungeonEdge.OneWayNorth,
-        Facing.East => DungeonEdge.OneWayEast,
-        Facing.South => DungeonEdge.OneWaySouth,
-        _ => DungeonEdge.OneWayWest,
-    });
-
+    /// <summary>Gives a cell's marks, making them if the cell has none yet.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The marks, which the editor keeps.</returns>
     private CellMarks MarksFor(int x, int y)
     {
         if (!_marks.TryGetValue((x, y), out CellMarks? marks))
@@ -876,13 +909,20 @@ internal sealed class FloorEditor
         return marks;
     }
 
-    // Forgets a cell's marks once none is left, so a cell that was only looked at is not written.
+    /// <summary>Forgets a cell's marks once none is left, so a cell that was only looked at is not written.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
     private void Drop(int x, int y)
     {
         if (_marks.TryGetValue((x, y), out CellMarks? marks) && marks.IsEmpty)
             _marks.Remove((x, y));
     }
 
+    /// <summary>Says whether a door option is on for a cell: the side has that kind of door, hidden or not as the option says.</summary>
+    /// <param name="option">The option, such as <c>door:N</c>.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns><see langword="true"/> if it is on; <see langword="false"/> also for an option that is not a door.</returns>
     private bool IsDoorOn(string option, int x, int y)
     {
         if (!TryParseDoor(option, out string kind, out Facing side))
@@ -894,19 +934,16 @@ internal sealed class FloorEditor
         {
             FloorOptions.VisibleDoor => edge == DungeonEdge.Door && !hidden,
             FloorOptions.HiddenDoor => edge == DungeonEdge.Door && hidden,
-            FloorOptions.VisibleOneWay => EdgeMatchesOneWay(edge, side) && !hidden,
-            _ => EdgeMatchesOneWay(edge, side) && hidden,
+            FloorOptions.VisibleOneWay => edge == DungeonEdges.OneWayToward(side) && !hidden,
+            _ => edge == DungeonEdges.OneWayToward(side) && hidden,
         };
     }
 
-    private static bool EdgeMatchesOneWay(DungeonEdge edge, Facing side) => edge == side switch
-    {
-        Facing.North => DungeonEdge.OneWayNorth,
-        Facing.East => DungeonEdge.OneWayEast,
-        Facing.South => DungeonEdge.OneWaySouth,
-        _ => DungeonEdge.OneWayWest,
-    };
-
+    /// <summary>Reads a door option: its kind and the side it is on.</summary>
+    /// <param name="option">The option, such as <c>door:N</c>.</param>
+    /// <param name="kind">The kind, one of the door option names, or empty if the option is not a door.</param>
+    /// <param name="side">The side, or north if the option is not a door.</param>
+    /// <returns><see langword="true"/> if the option is a door on a side.</returns>
     private static bool TryParseDoor(string option, out string kind, out Facing side)
     {
         kind = "";
@@ -916,22 +953,30 @@ internal sealed class FloorEditor
             || parts[0] is not (FloorOptions.VisibleDoor or FloorOptions.HiddenDoor or FloorOptions.VisibleOneWay or FloorOptions.HiddenOneWay))
             return false;
 
-        int index = "NESW".IndexOf(parts[1][0]);
-        if (index < 0)
+        if (FloorOptions.SideOf(parts[1][0]) is not { } parsed)
             return false;
 
         kind = parts[0];
-        side = (Facing)index;
+        side = parsed;
         return true;
     }
 
-    // A door that is on is taken away and leaves a wall; otherwise the edge becomes the door, unless solid rock is beside it.
+    /// <summary>
+    /// Turns a door option on or off: a door that is on is taken away and leaves a wall; otherwise the edge becomes the door,
+    /// unless solid rock is beside it.
+    /// </summary>
+    /// <param name="option">The door option, such as <c>door:N</c>.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="on">Whether the option is on now.</param>
+    /// <param name="style">The style of a visible two-way door.</param>
+    /// <returns><see langword="false"/> if the option is not a door or rock is in the way.</returns>
     private bool ToggleDoor(string option, int x, int y, bool on, DungeonDoorStyle style)
     {
         if (!TryParseDoor(option, out string kind, out Facing side))
             return false;
 
-        DungeonEdgeMark mark = Mark(x, y, side);
+        DungeonEdgeMark mark = DungeonEdgeMark.Of(x, y, side);
         if (on)
         {
             SetEdge(x, y, side, _registry.EdgeTile(DungeonEdge.Wall));
@@ -945,7 +990,7 @@ internal sealed class FloorEditor
             return false;
 
         bool oneWay = kind is FloorOptions.VisibleOneWay or FloorOptions.HiddenOneWay;
-        SetEdge(x, y, side, oneWay ? OneWayTile(side) : _registry.DoorTile(kind == FloorOptions.VisibleDoor ? style : DungeonDoorStyle.Arched));
+        SetEdge(x, y, side, oneWay ? _registry.EdgeTile(DungeonEdges.OneWayToward(side)) : _registry.DoorTile(kind == FloorOptions.VisibleDoor ? style : DungeonDoorStyle.Arched));
         if (kind is FloorOptions.HiddenDoor or FloorOptions.HiddenOneWay)
             _hidden.Add(mark);
         else
@@ -954,7 +999,16 @@ internal sealed class FloorEditor
         return true;
     }
 
-    // Sets the kind of a cell, or clears it to an open floor if it already is that kind (and turn direction).
+    /// <summary>
+    /// Sets the kind of a cell, or clears it to an open floor if it already is that kind (and turn direction). Rock walls the
+    /// cell in and takes everything off it.
+    /// </summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="kind">The kind.</param>
+    /// <param name="on">Whether the cell is that kind now.</param>
+    /// <param name="rotator">The turn direction of a rotator; otherwise <see langword="null"/>.</param>
+    /// <returns><see langword="false"/> if rock would cover the entrance.</returns>
     private bool SetKind(int x, int y, DungeonCell kind, bool on, string? rotator = null)
     {
         if (kind == DungeonCell.Rock && !on)
@@ -967,8 +1021,8 @@ internal sealed class FloorEditor
             {
                 if (EdgeAt(x, y, side) != DungeonEdge.Wall)
                     SetEdge(x, y, side, _registry.EdgeTile(DungeonEdge.Wall));
-                _hidden.Remove(Mark(x, y, side));
-                UnlinkDoor(Mark(x, y, side));
+                _hidden.Remove(DungeonEdgeMark.Of(x, y, side));
+                UnlinkDoor(DungeonEdgeMark.Of(x, y, side));
             }
 
             Unpair(x, y);
@@ -992,7 +1046,13 @@ internal sealed class FloorEditor
         return true;
     }
 
-    // A floor that has dirt in it gets dirt in the cells that become open floor, so it stays of a piece.
+    /// <summary>
+    /// Gives a cell the tile of a kind. A floor that has dirt in it gets dirt in the cells that become open floor, so it
+    /// stays of a piece.
+    /// </summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <param name="kind">The kind.</param>
     private void SetCell(int x, int y, DungeonCell kind)
     {
         IReadOnlyList<FloorTile> dirt = _registry.DirtTiles;
@@ -1000,10 +1060,11 @@ internal sealed class FloorEditor
         _floor[y][x] = _legend.CharFor(hasDirt ? dirt[Random.Shared.Next(dirt.Count)] : _registry.CellTile(kind));
     }
 
-    // A door that goes away takes its keys' links with it.
+    /// <summary>Forgets what was set on a door that goes away: its details, and the links of the keys that opened it.</summary>
+    /// <param name="door">The door.</param>
     private void UnlinkDoor(DungeonEdgeMark door)
     {
-        foreach (DungeonEdgeMark face in _doorDetails.Keys.Where(face => Mark(face.X, face.Y, face.Side) == door).ToArray())
+        foreach (DungeonEdgeMark face in _doorDetails.Keys.Where(face => DungeonEdgeMark.Of(face.X, face.Y, face.Side) == door).ToArray())
             _doorDetails.Remove(face);
 
         foreach (((int X, int Y) at, CellMarks marks) in _marks.Select(entry => (entry.Key, entry.Value)).ToList())
@@ -1016,7 +1077,9 @@ internal sealed class FloorEditor
         }
     }
 
-    // Cuts a cell's teleporter, so neither end has one any more.
+    /// <summary>Cuts a cell's teleporter, so neither end has one any more.</summary>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
     private void Unpair(int x, int y)
     {
         if (MarksAt(x, y)?.Partner is not { } partner)

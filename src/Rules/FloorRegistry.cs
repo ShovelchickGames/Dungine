@@ -122,6 +122,7 @@ internal sealed class FloorRegistry
     /// <summary>The id of the ceiling tile that means no ceiling.</summary>
     public const string NoCeilingId = "ceiling.none";
 
+    /// <summary>The registry beside the running game, read the first time <see cref="Default"/> is asked for.</summary>
     private static readonly Lazy<FloorRegistry> DefaultRegistry = new(() =>
     {
         using var data = new GameData(Path.Combine(AppContext.BaseDirectory, "AppData"));
@@ -132,6 +133,7 @@ internal sealed class FloorRegistry
     private readonly Dictionary<string, FloorObjectType> _objects = [];
     private readonly List<FloorTile> _ordered = [];
 
+    /// <summary>Makes an empty registry, for <see cref="Load"/> to fill.</summary>
     private FloorRegistry()
     {
     }
@@ -227,6 +229,10 @@ internal sealed class FloorRegistry
         _ordered.FirstOrDefault(tile => tile.Layer == FloorLayer.Door && tile.Edge == DungeonEdge.Door && tile.Door == style)
         ?? throw new InvalidDataException($"{Folder}: no door tile looks {style}.");
 
+    /// <summary>Adds a tile, checking its id, glyph and behaviour.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="entry">The tile as written.</param>
+    /// <exception cref="InvalidDataException">The tile is not valid, or its id or glyph is taken.</exception>
     private void Add(string file, RegistryTileEntry entry)
     {
         if (string.IsNullOrWhiteSpace(entry.Id) || entry.Glyph.Length != 1 || entry.Glyph[0] == '+')
@@ -253,6 +259,10 @@ internal sealed class FloorRegistry
         _ordered.Add(tile);
     }
 
+    /// <summary>Adds an object type, checking its id and the values of its enum properties.</summary>
+    /// <param name="file">The file named in an error.</param>
+    /// <param name="entry">The object type as written.</param>
+    /// <exception cref="InvalidDataException">The type is not valid, or its id is taken.</exception>
     private void Add(string file, RegistryObjectEntry entry)
     {
         if (string.IsNullOrWhiteSpace(entry.Id))
@@ -269,7 +279,8 @@ internal sealed class FloorRegistry
         _objects[entry.Id] = new FloorObjectType(entry, _objects.Count);
     }
 
-    // The editor and the loader lean on a few tiles; a registry without them is refused at once.
+    /// <summary>Checks that the registry has the tiles the editor and the loader lean on; a registry without them is refused at once.</summary>
+    /// <exception cref="InvalidDataException">A tile is missing.</exception>
     private void CheckComplete()
     {
         foreach (string id in new[] { OpenEdgeId, PlainWallId, PlainFloorId })

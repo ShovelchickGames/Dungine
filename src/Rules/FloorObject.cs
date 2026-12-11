@@ -1,5 +1,5 @@
-// 261210_code
-// 261210_documentation
+// 261211_code
+// 261211_documentation
 
 using System.Globalization;
 
@@ -80,6 +80,10 @@ internal sealed record DoorDetails(bool LeftTorch = false, bool RightTorch = fal
     /// <returns><see langword="true"/> for <see cref="Inward"/>, <see cref="Outward"/> or empty.</returns>
     internal static bool IsOpens(string value) => value is "" or Inward or Outward;
 
+    /// <summary>Reads an ink colour, written as six hex digits with or without a <c>#</c> before them.</summary>
+    /// <param name="value">The colour as written.</param>
+    /// <param name="rgb">The colour as <c>0xRRGGBB</c>, or 0 if it cannot be read.</param>
+    /// <returns><see langword="true"/> if it can be read.</returns>
     internal static bool TryInk(string value, out uint rgb)
     {
         ReadOnlySpan<char> digits = value.AsSpan();
@@ -89,6 +93,9 @@ internal sealed record DoorDetails(bool LeftTorch = false, bool RightTorch = fal
         return digits.Length == 6 && uint.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out rgb);
     }
 
+    /// <summary>Reads the details of a door from a <c>doorDetails</c> object, with the defaults for what it does not have.</summary>
+    /// <param name="item">The object.</param>
+    /// <returns>The details.</returns>
     internal static DoorDetails From(FloorObject item) =>
         new(item.Get<bool>("leftTorch"), item.Get<bool>("rightTorch"), item.Get<string>("text") ?? "", item.Get<string>("ink") ?? "#FFFFFF",
             item.Get<string>("opens") ?? "");

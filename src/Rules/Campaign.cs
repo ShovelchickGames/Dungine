@@ -1,5 +1,5 @@
-// 261207_code
-// 261130_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine.Rules;
 
@@ -19,6 +19,9 @@ internal sealed class Campaign(int opponents, CampaignRules rules)
     /// <param name="winner">Who won.</param>
     public void Finish(Side winner) => Opponent = After(winner);
 
+    /// <summary>Works out whom the campaign moves to after a battle, by the campaign's rules for a win, a loss and the final win.</summary>
+    /// <param name="winner">Who won the battle.</param>
+    /// <returns>The index of the next opponent: the next one, the same one again, or the first.</returns>
     private int After(Side winner)
     {
         CampaignStep step = winner != Side.Player ? rules.AfterLoss

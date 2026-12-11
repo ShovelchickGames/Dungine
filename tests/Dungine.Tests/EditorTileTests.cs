@@ -1,4 +1,4 @@
-// 261210_code
+// 261211_code
 // 261208_documentation
 
 using Dungine.Data;
@@ -97,12 +97,10 @@ public class EditorTileTests
 
         Assert.Equal(1, art.LineWidth);
         Assert.Equal(25, art.DoorWhiteFraction * 100, 3);
-        // The door arrows are 50% larger than the first spec's 9 and 4 pixels, and 3 by 2 for the arrowheads.
-        Assert.Equal(13.5f, art.TwoWayLength);
+        // The door arrowheads are 50% larger than the first spec's 3 pixels.
         Assert.Equal(4.5f, art.ArrowheadLength);
-        Assert.Equal(3f, art.ArrowheadHalfWidth);
         Assert.Equal(Color.Black, art.InaccessibleColor);
-        Assert.True(art.TwoWayLength < cell && art.ArrowheadLength * 2 <= art.TwoWayLength);
+        Assert.True(art.ArrowheadLength * 2 < cell);
         Assert.All(new[] { art.CommentLetter, art.EventSymbol },
             symbol => Assert.False(string.IsNullOrWhiteSpace(symbol)));
         Assert.Equal(("C", "!"), (art.CommentLetter, art.EventSymbol));

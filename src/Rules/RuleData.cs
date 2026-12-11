@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine.Rules;
 
@@ -213,6 +213,10 @@ internal sealed record CardDefinition(
         : !SameKeywords(Keywords, other.Keywords) ? "its keywords"
         : null;
 
+    /// <summary>Says whether two cards have the same keywords, in any order.</summary>
+    /// <param name="first">The first card's keywords.</param>
+    /// <param name="second">The second card's keywords.</param>
+    /// <returns><see langword="true"/> if they do; no keywords and an empty list are the same.</returns>
     private static bool SameKeywords(CardKeyword[]? first, CardKeyword[]? second) =>
         (first ?? []).OrderBy(k => k.Name, StringComparer.Ordinal).SequenceEqual(
             (second ?? []).OrderBy(k => k.Name, StringComparer.Ordinal));

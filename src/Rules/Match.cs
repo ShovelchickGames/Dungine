@@ -1,5 +1,5 @@
-// 261207_code
-// 261205_documentation
+// 261211_code
+// 261211_documentation
 
 namespace Dungine.Rules;
 
@@ -257,10 +257,15 @@ internal sealed class Match
     /// <summary>What the current turn is doing.</summary>
     public TurnPhase Phase { get; private set; }
 
+    /// <summary>Says whether the turn is in a phase where cards are cast: Play or Secondary.</summary>
     public bool Casting => Phase is TurnPhase.Play or TurnPhase.Secondary;
 
     private bool StepPlayerPhases => _stepPlayerPhases && Current == Side.Player;
 
+    /// <summary>
+    /// Says whether the player can move on to the next phase now, on a board that steps through the phases: nothing is
+    /// waiting to resolve, the battle is over and the hand is down to its size.
+    /// </summary>
     public bool CanAdvancePlayerPhase => StepPlayerPhases && _stack.Count == 0 && (Phase switch
     {
         TurnPhase.Start or TurnPhase.Draw or TurnPhase.Shard or TurnPhase.Play or TurnPhase.Secondary => true,
@@ -270,6 +275,7 @@ internal sealed class Match
         _ => false,
     });
 
+    /// <summary>Moves the player on to the next phase, if <see cref="CanAdvancePlayerPhase"/> allows it.</summary>
     public void AdvancePlayerPhase()
     {
         if (CanAdvancePlayerPhase)
@@ -277,6 +283,7 @@ internal sealed class Match
     }
 
     /// <summary>Advances one phase of the computer's opening (Start, Draw or Shard) on a board that steps through the phases.</summary>
+    /// <returns><see langword="true"/> if a phase was advanced; <see langword="false"/> outside the computer's opening or while something waits to resolve.</returns>
     public bool AdvanceOpponentOpeningPhase()
     {
         if (Current != Side.Opponent || Phase is not (TurnPhase.Start or TurnPhase.Draw or TurnPhase.Shard)
@@ -287,6 +294,7 @@ internal sealed class Match
         return true;
     }
 
+    /// <summary>Moves the turn on to its next phase, doing what the new phase begins with, such as the draw.</summary>
     private void AdvancePhase()
     {
         switch (Phase)

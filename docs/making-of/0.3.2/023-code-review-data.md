@@ -24,7 +24,7 @@ The second slice of the code review (see [chapter 022](022-code-review-audio.md)
 ## Decisions and trade-offs
 
 - **Decision:** the split follows the game's areas, so a change to one screen's settings touches one file. `BoardSettings.cs` is still the largest (the board has many styles), but everything in it is the board's.
-- **Decision:** six more settings are read from the data but used by no code: `doorIronColor` and `doorFrameColor` in `DungeonCrawlerUI.json`, and `paintOptions`, `art.twoWayLength`, `art.arrowheadHalfWidth` and `text.info.notes` in `DungeonCrawlerMapEditor.json`. They are left in place for the owner to decide, because `Engine.pak/README.md` still describes some of them as working.
+- **Decision:** six more settings were read from the data but used by no code: `doorIronColor` and `doorFrameColor` in `DungeonCrawlerUI.json`, and `paintOptions`, `art.twoWayLength`, `art.arrowheadHalfWidth` and `text.info.notes` in `DungeonCrawlerMapEditor.json`. The owner chose to remove them, so they are gone from the code, the two files and `Engine.pak/README.md`, and `EditorTileTests` no longer checks the two lengths.
 
 ## Verification
 
@@ -32,4 +32,4 @@ The second slice of the code review (see [chapter 022](022-code-review-audio.md)
 
 ## What's next
 
-The owner's decision on the six unused settings, then the next slice, `src/Rules/`.
+The next slice, `src/Rules/`.

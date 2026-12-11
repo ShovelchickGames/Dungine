@@ -33,7 +33,6 @@ namespace Dungine.Data;
 /// <param name="MiniMapViewWidth">The width in pixels of that outline.</param>
 /// <param name="ColumnLineColor">The lines that part the grid and its numbers from the columns either side.</param>
 /// <param name="ColumnLineWidth">The width in pixels of those lines.</param>
-/// <param name="PaintOptions">The options that, once picked, are painted by dragging over the grid.</param>
 /// <param name="ComponentsTextFraction">The size of the right column's heading as a part of the window's height.</param>
 /// <param name="VisibleDoorIconSide">The side in pixels of the visible two-way door's icon in the left column.</param>
 /// <param name="DoorSideBoxSide">The side in pixels of the N, E, S and W buttons in the right column.</param>
@@ -84,7 +83,7 @@ internal sealed record MapEditorSettings(
     string ControlFont, float ControlTextFraction, Color ControlColor, Color ControlHoverColor, Color ControlSelectedColor,
     Color ControlTextColor, Color ControlScrollColor, Color DisabledColor, Color DisabledTextColor, Color ReadyColor,
     Color ReadyHoverColor, Color ReadyTextColor, Color MiniMapViewColor, int MiniMapViewWidth,
-    float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth, string[] PaintOptions,
+    float StepSymbolFraction, Color ColumnLineColor, int ColumnLineWidth,
     float ComponentsTextFraction, int VisibleDoorIconSide, int DoorSideBoxSide, int DoorSideBoxGap,
     MapEditorPaletteSettings Palette, MapEditorInspectorText Inspector)
 {
@@ -187,9 +186,7 @@ internal sealed record MapEditorPaletteSettings(
 /// <param name="DoorWhiteFraction">The part of a door's line at each end that is wall coloured; the rest, in the middle, is the door's colour.</param>
 /// <param name="DoorColor">A visible door.</param>
 /// <param name="HiddenDoorColor">A hidden door.</param>
-/// <param name="TwoWayLength">The length of the line across a two-way door.</param>
 /// <param name="ArrowheadLength">The length of an arrowhead on a door.</param>
-/// <param name="ArrowheadHalfWidth">Half the width of an arrowhead on a door.</param>
 /// <param name="StairsColor">The tile of stairs.</param>
 /// <param name="StairsArrowColor">The arrow on stairs.</param>
 /// <param name="TorchFlameColor">The flame of a torch drawn on the wall side of a cell.</param>
@@ -231,7 +228,7 @@ internal sealed record MapEditorPaletteSettings(
 /// <param name="ChipFraction">The size of the chips, which show what else is noted on a cell, as a part of the cell.</param>
 internal sealed record MapEditorArtSettings(
     int ReferenceHeight, int LineWidth, Color WallColor, float DoorWhiteFraction, Color DoorColor, Color HiddenDoorColor,
-    float TwoWayLength, float ArrowheadLength, float ArrowheadHalfWidth, Color StairsColor,
+    float ArrowheadLength, Color StairsColor,
     Color StairsArrowColor, Color PitColor, Color PitSymbolColor,
     Color InaccessibleColor, Color DarknessColor, Color RotatorColor, Color RotatorSymbolColor,
     Color NoteColor, Color LetterColor, string CommentLetter, Color KeyColor, Color KeyIconColor,
@@ -312,10 +309,9 @@ internal sealed record MapEditorPanelText(
 /// <param name="West">Before the edge on the cell's west side.</param>
 /// <param name="Teleporter">Before a teleporter's part and number.</param>
 /// <param name="Hidden">Before the kind of a door that is hidden.</param>
-/// <param name="Notes">Before the list of things noted on the cell.</param>
 /// <param name="None">When there is nothing to say, such as no teleporter.</param>
 /// <param name="Start">Before the way the party faces, in the cell where it starts.</param>
 /// <param name="Opens">Before the door a key opens: the door's cell and the side of it, or <c>None</c> if the key has no door yet.</param>
 internal sealed record MapEditorInfoText(
     string Cell, string Type, string North, string East, string South, string West, string Teleporter,
-    string Hidden, string Notes, string None, string Start, string Opens);
+    string Hidden, string None, string Start, string Opens);
