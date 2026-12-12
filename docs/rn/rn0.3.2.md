@@ -7,7 +7,7 @@ The story is in the making-of ([0.3.2](../making-of/0.3.2/README.md), and [0.3.1
 
 ## Version 0.3.2.0 (closed 2026-12-11)
 
-Opened and closed on 2026-12-11. The title screen reads "Dungine v0.3.2" and the title bar "Dungine 0.3.2". The build had no warnings and all 451 tests passed on 2026-12-11. Most of the new look and motion has been checked in pictures drawn off screen, not in the running game; see [Known issues](../KNOWN-ISSUES.md).
+Opened and closed on 2026-12-11. The title screen reads "Dungine v0.3.2" and the title bar "Dungine 0.3.2". The build had no warnings and all 466 tests passed on 2026-12-11. Most of the new look and motion has been checked in pictures drawn off screen, not in the running game; see [Known issues](../KNOWN-ISSUES.md).
 
 ### The story and the intro
 
@@ -36,4 +36,5 @@ Opened and closed on 2026-12-11. The title screen reads "Dungine v0.3.2" and the
 - The voices are in one file per speaker: `Dudeburg-Voice.json`, `CharacterVoice.json` and `MobVoice.json` ([chapter 017](../making-of/0.3.2/017-voices-split-by-speaker.md)).
 - The pronunciations are layered: the engine's common words, then the cart's own ([chapter 020](../making-of/0.3.2/020-game-data-moves-to-the-cart.md)).
 - The game's floor settings and its flow after the intros are in the cart ([chapter 020](../making-of/0.3.2/020-game-data-moves-to-the-cart.md)).
+- Nothing the player sees or hears changed in the code review that ended the version ([chapters 022](../making-of/0.3.2/022-code-review-audio.md) to [030](../making-of/0.3.2/030-code-review-tests.md)). The code is tidier: `Settings.cs` is split by area, the map editor is split into parts, repeated code is written once, unused code is gone, and every type and member has XML documentation, which the build now checks ([chapter 031](../making-of/0.3.2/031-documentation-checked-on-every-build.md)).
 - Preferences are kept in a `Dungine` folder. Preferences saved by earlier builds are not read; copy `preferences.json` across to keep them ([chapter 020](../making-of/0.3.2/020-game-data-moves-to-the-cart.md)).

@@ -51,7 +51,7 @@ dotnet test src/Dungine.slnx
 dotnet run --project src/Dungine.csproj
 ```
 
-On 2026-12-11 the build had no warnings and all 451 tests passed (on macOS arm64); see the [making-of](docs/making-of/README.md) for the story. `dotnet publish` makes a self-contained executable with `AppData.pak` beside it; choose the platform with `-r win-x64`, `-r osx-arm64` or `-r osx-x64`.
+On 2026-12-11 the build had no warnings and all 466 tests passed (on macOS arm64); see the [making-of](docs/making-of/README.md) for the story. `dotnet publish` makes a self-contained executable with `AppData.pak` beside it; choose the platform with `-r win-x64`, `-r osx-arm64` or `-r osx-x64`.
 
 ## Where things are
 

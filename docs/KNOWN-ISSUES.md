@@ -34,6 +34,7 @@ Most of 0.3.2 was checked by tests and by pictures drawn off screen, not by play
 - **The overlays and the Options window**: the Map and Messages buttons, and the graphics slider and its three stops ([chapters 009](making-of/0.3.2/009-map-and-message-overlays.md), [012](making-of/0.3.2/012-options-window.md) and [014](making-of/0.3.2/014-graphics-style-slider.md)).
 - **Smooth movement and the turn**, in Classic + and Modern ([chapter 011](making-of/0.3.2/011-smooth-movement.md)).
 - **The intro's darker orange** ([chapter 016](making-of/0.3.2/016-darker-intro-orange.md)).
+- **The code review** ([chapters 022](making-of/0.3.2/022-code-review-audio.md) to [030](making-of/0.3.2/030-code-review-tests.md)) was checked by the 466 tests and, for the audio, by matching sound fingerprints. The game was not launched after it, so a run through the title, town, dungeon, map editor and a card game is still owed.
 
 ## Seen only in captured frames
 

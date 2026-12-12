@@ -17,7 +17,7 @@ Dungine 0.3.2 carries on from [0.3.1](../0.3.1/README.md). It opened and closed 
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 022.
+Numbering starts at 001 for each version. The next free number is 032.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |

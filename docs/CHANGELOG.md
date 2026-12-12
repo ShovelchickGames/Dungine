@@ -7,7 +7,7 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 
 ## Version 0.3.2.0 (opened and closed 2026-12-11)
 
-> The making-of for this version is in [docs/making-of/0.3.2](making-of/0.3.2/README.md); the release notes are in the [0.3.2 release notes](rn/rn0.3.2.md). The build had no warnings and all 451 tests passed on 2026-12-11. Most of the new look and motion was checked in pictures, not in the running game; see [Known issues](KNOWN-ISSUES.md).
+> The making-of for this version is in [docs/making-of/0.3.2](making-of/0.3.2/README.md); the release notes are in the [0.3.2 release notes](rn/rn0.3.2.md). The build had no warnings and all 466 tests passed on 2026-12-11. Most of the new look and motion was checked in pictures, not in the running game; see [Known issues](KNOWN-ISSUES.md).
 
 ### Added
 
@@ -26,6 +26,8 @@ Newest first. Each entry points to the making-of chapters that tell the story; t
 - The voices are in one file per speaker: `Dudeburg-Voice.json`, `CharacterVoice.json` and `MobVoice.json`, where `Voices.json` was ([chapter 017](making-of/0.3.2/017-voices-split-by-speaker.md)).
 - `src/AppData` is `Engine.pak/`, at the top of the repository. Pronunciations are layered from the engine's common words and the cart's own; the flow after the intros and the floor settings are in the cart ([chapters 018](making-of/0.3.2/018-engine-pak-folder.md) to [020](making-of/0.3.2/020-game-data-moves-to-the-cart.md)).
 - Preferences are kept in a folder named `Dungine`. Preferences saved by earlier builds are not read; copy `preferences.json` across ([chapter 020](making-of/0.3.2/020-game-data-moves-to-the-cart.md)).
+- A code review of every folder of `src/` and the tests, with no change to what the player sees or hears: `Settings.cs` splits into nine files by area, `MapEditorScene.cs` into seven parts and `MapEditorLayout.cs`, `BabbleVoicePlayer` becomes `VoiceLinePlayer`, repeated code is written once, eight dead settings and other unused code go, and stale paths in the code's documentation are corrected. The tests go from 451 to 466 ([chapters 022](making-of/0.3.2/022-code-review-audio.md) to [030](making-of/0.3.2/030-code-review-tests.md)).
+- `GenerateDocumentationFile` is on for every project, so with warnings treated as errors the build stops on missing or wrong XML documentation ([chapter 031](making-of/0.3.2/031-documentation-checked-on-every-build.md)).
 - The version is 0.3.2.0; the title screen reads "Dungine v0.3.2" and the title bar "Dungine 0.3.2" ([chapter 001](making-of/0.3.2/001-opening-0-3-2.md)).
 
 ### Removed
