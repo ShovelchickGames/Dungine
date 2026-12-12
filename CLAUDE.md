@@ -4,7 +4,8 @@ Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist i
 
 ## Facts agents tend to miss
 
-- The project is Dungine, a C# .NET 11 MonoGame game in this repository, `SCG/Dungine`, at version 0.3.3.0 (opened on 2026-12-11, after 0.3.2 closed that day); the title screen reads "Dungine v0.3.3". Name iterations by version number only, with no codenames. Code, namespaces and project files are named `Dungine` (see "Project and iteration names" in the conventions file).
+- `.github/development/` belongs to the owner, who edits its files (such as `DevelopmentPrompts.md` and `DesignDocumentAndRoadmap.md`) by hand. AI models stay out of it: do not read, search, edit, create, move or delete anything in `.github/development/*` unless the owner specifically tells you to, and then only the files the owner names.
+- The project is Dungine, a C# .NET 11 MonoGame game in this repository, `SCG/Dungine`, at version 0.3.3.0 (opened on 2026-12-11, after 0.3.2 closed that day); the title screen reads "Dungine v0.3.3: The Particle System". Name iterations by version number; a version may also have an informal codename the owner gives it (0.3.3's is "The Particle System"), shown only on the title screen and in the making-of contents, never in code, namespaces or project files. Code, namespaces and project files are named `Dungine` (see "Project and iteration names" in the conventions file).
 - Retired iterations (such as 0.1.0 The Knight and 0.1.1 The Wizard) are in the `AlphaBetaVersions` repository, without Git history; their making-of stays here. See "Retired iterations" in the conventions file before retiring another.
 - Data shared by every game of a genre (doors, torches, the map editor, card frames) goes in `Engine.pak/*`; data of one game (its world, characters, card sets, floors, voices) goes in that game's `<GameName>.cart/` (now `NonameWorld.cart/`), laid over `Engine.pak` (for now by a build-time copy into `AppData`); engine logic goes in the source code. Define a feature's data first, then have the code read it.
 - Keep the keyword names and rules (see the conventions file); the Everwoven are the main characters of Vielloom; the game spans many genres.
@@ -19,4 +20,4 @@ Start with [AGENTS.md](AGENTS.md): it routes each kind of task to a specialist i
 
 DRY; .NET 11/C# and MonoGame best practices; performance; detailed names; formatting and maintainability; missing tests; complete XML docs; remove unused code.
 
-<!-- 261208 -->
+<!-- 261212 -->

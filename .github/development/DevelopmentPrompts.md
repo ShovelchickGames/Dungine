@@ -9,9 +9,26 @@ We are starting a new development iteration.
 
 - Update the project version to %VERSION_NUMBER%
 - Start a new "Making of..." at `Dungine/docs/making-of/%VERSION_NUMBER%
+- Let's also give this versoin an informal "codename" that can be used on the title screen and making-of contents: "%VERSION_NUMBER%: %IternationName%".
 ```
 
-## Ending a new development iteration
+## Ending a new development iteration (basic)
+
+> Switch to Haiku 5.5 for this prompt.
+
+```text
+We are coming the end of this development iteration.
+
+- Confirm the project version is %VERSION_NUMBER%
+- Update the following documentation/information:
+  - `Dungine/README.md`
+  - `Dungine/docs/making-of/%VERSION_NUMBER%/*`
+  - `Dungine/docs/rn/rn$VERSION_NUMBER%.md`
+  - `Dungine/docs/CHANGELOG.md`
+  - `Dungine/docs/KNOWN-ISSUES.md`
+```
+
+## Ending a new development iteration (detailed)
 
 > Switch to Haiku 5.5 for this prompt.
 
@@ -59,4 +76,10 @@ Let's do a code review!
 I want to make sure we are keeping any game-specific resources/data/information in `AppData/*`, and any engine-specific resources/data/information in the source code.
 
 Please review the source code and make sure that's the case.
+```
+
+## Efficiency pass
+
+```
+Memory use and ways to have better memory use
 ```

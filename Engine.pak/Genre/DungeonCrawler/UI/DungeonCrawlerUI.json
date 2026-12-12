@@ -33,6 +33,10 @@
     "editorCorner": 40,
     "doorOpenSeconds": 0.5,
     "doorOpenDegrees": 85,
+    "torchParticles": [
+      "Genre/DungeonCrawler/Effects/TorchFlameTips/TorchFlameTips.json",
+      "Genre/DungeonCrawler/Effects/TorchCinders/TorchCinders.json"
+    ],
     "sideShadeFraction": 0.26,
     "fogColor": "#0B0908",
     "signColor": "#A9743C",

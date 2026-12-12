@@ -1,5 +1,5 @@
-// 261211_code
-// 261211_documentation
+// 261212_code
+// 261212_documentation
 
 using Dungine.Rules;
 using Microsoft.Xna.Framework;
@@ -188,13 +188,14 @@ internal sealed record BlankFloorSettings(string Name, int Width, int Height);
 /// <param name="DirtFloorTextures">The dirt floor texture paths in A, B, C, D order; the floor is a flat colour where none is named.</param>
 /// <param name="DoorOpenSeconds">How long a door takes to swing open before the party steps through; 0 opens it at once.</param>
 /// <param name="DoorOpenDegrees">How far a door swings open, from 0 to 89.</param>
+/// <param name="TorchParticles">The particle effect files (<see cref="ParticleEffect"/>) every torch gives off, inside AppData, drawn in this order; a torch gives off none where none are named.</param>
 internal sealed record DungeonViewSettings(
     int Width, int Height, int Depth, float NearDistance, Color CeilingColor, Color FloorColor,
     Color WallColor, Color DoorColor, float SideShadeFraction, Color FogColor, string StoneTexture, Color SignColor,
     Color SignBorderColor, Color SignWritingColor, Color PostColor, Color KeyColor, Color ChestColor, Color ChestTrimColor, int EditorCorner,
     string OakDoorTexture = "Genre/DungeonCrawler/Asset/OakDoor_C.png", string SteelDoorTexture = "Genre/DungeonCrawler/Asset/SteelDoor_C.png",
     DungeonExitSignSettings? ExitSign = null, string[]? StoneVariants = null, string[]? DirtFloorTextures = null,
-    float DoorOpenSeconds = 0.5f, float DoorOpenDegrees = 85)
+    float DoorOpenSeconds = 0.5f, float DoorOpenDegrees = 85, string[]? TorchParticles = null)
 {
     /// <summary>The view's area in a window: as tall as the window and against its right edge, or as wide as the window if it is too narrow.</summary>
     /// <param name="window">The window's size in pixels.</param>

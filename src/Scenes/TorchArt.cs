@@ -1,5 +1,5 @@
-// 261211_code
-// 261211_documentation
+// 261212_code
+// 261212_documentation
 
 using Microsoft.Xna.Framework;
 
@@ -326,7 +326,14 @@ internal static class TorchArt
             Over(ref pixel, new Vector3(1f, 0.48f, 0.08f), (0.35f + 0.25f * rise) * (1 - distance));
     }
 
-    /// <summary>Lays a turbulent, blackbody-shaded flame with organic licking tongues and faint soot wisps above the tip.</summary>
+    /// <summary>The number of tongues of flame that rise from the head.</summary>
+    private const int TongueCount = 6;
+
+    /// <summary>
+    /// Lays a billowing flame: a bright, broad body wrapped round the pitch-soaked head, and from it several translucent
+    /// sheets of flame (tongues) that twist upward, each with brighter folded edges, sway on their own and break into ragged,
+    /// separate licks at the top, with faint soot wisps above.
+    /// </summary>
     /// <param name="pixel">The pixel, which the part is laid over.</param>
     /// <param name="p">The point, from 0 to 1 across and down the picture.</param>
     /// <param name="edge">The width of a pixel, for soft edges.</param>
@@ -335,55 +342,74 @@ internal static class TorchArt
     /// <param name="phase">Where in its loop the flame is, from 0 to 1.</param>
     private static void Flame(ref Vector4 pixel, Vector2 p, float edge, float rise, float sway, float phase)
     {
-        const float baseY = 0.37f;
-        float tipY = 0.055f - (rise - 0.5f) * 0.075f;
-        float t = (baseY - p.Y) / (baseY - tipY);
-        if (t < -0.02f || t > 1.18f)
+        // The flame starts low on the head, so it licks up its sides, and reaches almost to the top of the picture.
+        const float baseY = 0.41f;
+        float topY = 0.03f - (rise - 0.5f) * 0.05f;
+        float t = (baseY - p.Y) / (baseY - topY);
+        if (t < -0.04f || t > 1.12f || MathF.Abs(p.X - 0.5f) > 0.42f)
             return;
 
-        // Multi-scale advected turbulence: calm near the wick, vigorous curl toward the tip.
-        float turb = LoopingTurbulence(p.X * 13f, p.Y * 9.5f, phase, 4.0f);
-        float detail = LoopingTurbulence(p.X * 25f + 4.1f, p.Y * 19f, phase, 6.0f);
-        float swayShift = (sway - 0.5f) * 0.22f * MathF.Pow(Math.Clamp(t, 0, 1.15f), 1.7f);
-        float curl = (turb - 0.5f) * (0.03f + 0.12f * Math.Clamp(t, 0, 1.05f))
-            + (detail - 0.5f) * 0.04f * Math.Clamp(t, 0, 1f);
-        float centre = 0.5f + swayShift + curl;
-
-        // Natural buoyant plume envelope: broad and roaring around the cloth head, tapering into sinuous tongues.
         float tc = Math.Clamp(t, 0, 1);
-        float widthScale = 1.14f - 0.18f * rise;
-        float half = 0.132f * widthScale * MathF.Pow(tc + 0.08f, 0.20f) * MathF.Pow(1.04f - tc, 0.64f);
-        float dx = MathF.Abs(p.X - centre) / MathF.Max(half, 0.002f);
-        if (dx > 1.65f)
-            return;
+        float angle = MathHelper.TwoPi * phase;
+        float turb = LoopingTurbulence(p.X * 11f, p.Y * 8f, phase, 3.5f);
+        float detail = LoopingTurbulence(p.X * 23f + 4.1f, p.Y * 17f, phase, 5.5f);
+        float lean = (sway - 0.5f) * 0.2f * tc * tc;
+        float curl = (turb - 0.5f) * 0.08f * tc + (detail - 0.5f) * 0.03f * tc;
 
-        // Temperature field: hot white-gold core near the cloth head, breaking into rich orange-amber tongues higher up.
-        float radialEnv = MathF.Max(0f, 1f - dx * dx);
-        float heightCool = MathF.Pow(1f - tc, 0.85f);
-        float tipFade = Math.Clamp((1.03f - t) / 0.14f, 0f, 1f);
-        float baseFade = Math.Clamp((t + 0.02f) / 0.07f, 0f, 1f);
-        float breakup = (turb * 0.62f + detail * 0.38f - 0.40f) * (0.34f + 0.86f * tc);
-        float temp = (radialEnv * (0.50f + 0.56f * heightCool) + breakup * MathF.Max(0f, 1f - 0.68f * dx)) * tipFade * baseFade;
+        // The body: a broad, hot bulb round the head that narrows quickly into the tongues.
+        float bodyHalf = 0.17f * MathF.Pow(tc + 0.06f, 0.3f) * MathF.Pow(Math.Max(0, 1 - tc / 0.6f), 0.85f);
+        float bodyDistance = MathF.Abs(p.X - 0.5f - lean * 0.4f - curl * 0.5f) / MathF.Max(bodyHalf, 0.002f);
+        float body = bodyHalf > edge && bodyDistance < 1 ? 1 - bodyDistance * bodyDistance : 0;
+        float heat = body * (0.6f - 0.25f * tc) * (0.75f + 0.5f * detail);
+        float cover = body * 1.4f;
 
-        if (t <= 1.03f && temp > 0.11f)
+        // The tongues: each a sheet that starts in the body and twists up, its own width, height, wave and flicker.
+        for (int index = 0; index < TongueCount; index++)
         {
-            float density = Math.Clamp((temp - 0.11f) / 0.34f, 0f, 1f);
-            density = Math.Clamp(density + (0.22f - dx) * edge * 8f, 0f, 1f);
-            Vector3 color = BlackbodyFire(Math.Clamp((temp - 0.11f) / 0.89f, 0f, 1f));
-            float alpha = Math.Clamp(density * (0.80f + 0.20f * heightCool), 0f, 1f);
-            if (temp > 0.46f)
-                alpha = 1f;
-            Over(ref pixel, color, alpha);
+            float a = Hash(index, 11), b = Hash(index, 23), c = Hash(index, 37), d = Hash(index, 53);
+            int beat = 1 + index % 3;
+            float flicker = 0.5f + 0.5f * MathF.Sin(angle * beat + d * MathHelper.TwoPi);
+            float start = 0.04f + 0.22f * a;
+            float length = (0.5f + 0.5f * b) * (0.8f + 0.35f * rise) * (0.82f + 0.18f * flicker);
+            float s = (t - start) / length;
+            if (s is < 0 or > 1)
+                continue;
+
+            float spread = (c - 0.5f) * 0.2f * (0.35f + s);
+            float wave = 0.075f * s * MathF.Sin((1.2f + 1.3f * d) * MathHelper.TwoPi * s - angle * beat + a * MathHelper.TwoPi);
+            float centre = 0.5f + lean + spread + wave + curl;
+            float half = (0.085f + 0.06f * b) * MathF.Pow(1 - s, 0.7f) * MathF.Min(1, 0.35f + s / 0.12f);
+            float distance = MathF.Abs(p.X - centre) / MathF.Max(half, 0.002f);
+            // A tongue narrower than a pixel has burnt out.
+            if (half < edge || distance >= 1.2f)
+                continue;
+
+            float sheet = distance < 1 ? 1 - distance * distance : 0;
+            // A fold of the sheet seen edge on is brighter: a bright line just inside each edge.
+            float fold = MathF.Exp(-MathF.Pow((distance - 0.78f) / 0.16f, 2));
+            float strength = (1 - 0.45f * s) * (0.7f + 0.3f * flicker);
+            heat += (sheet * 0.3f + fold * 0.28f) * strength;
+            cover = MathF.Max(cover, (sheet * 1.5f + fold * 0.6f) * (1 - 0.4f * s * s));
         }
 
-        // Faint dark soot/smoke wisps curling off the upper flame tips.
-        if (t is > 0.50f and < 1.18f && dx < 1.25f)
+        // Higher up the flame tears apart into separate ragged licks.
+        float tear = Math.Clamp(1.45f - 1.0f * tc + (turb * 0.6f + detail * 0.4f - 0.5f) * 2.2f * tc, 0, 1);
+        heat *= tear;
+        cover = Math.Clamp(cover * tear + (0.2f - bodyDistance) * edge * 6f * body, 0, 1);
+        if (cover > 0.02f)
         {
-            float smokeEnv = MathF.Sin(MathHelper.Pi * Math.Clamp((t - 0.50f) / 0.68f, 0f, 1f))
-                * MathF.Max(0f, 1f - dx / 1.25f);
-            float wisp = Math.Clamp((detail - 0.45f) * 2.0f, 0f, 1f) * smokeEnv;
-            if (wisp > 0.01f && temp < 0.25f)
-                Over(ref pixel, new Vector3(0.09f, 0.06f, 0.05f), wisp * 0.14f);
+            float glowing = Math.Clamp(heat, 0, 1);
+            Vector3 color = BlackbodyFire(Math.Clamp(0.3f + glowing * 0.68f, 0, 1));
+            Over(ref pixel, color, Math.Min(1, cover * (0.85f + 0.4f * glowing)));
+        }
+
+        // Faint dark soot wisps curling off the upper licks.
+        if (t is > 0.55f and < 1.12f)
+        {
+            float smoke = MathF.Sin(MathHelper.Pi * Math.Clamp((t - 0.55f) / 0.57f, 0f, 1f)) * MathF.Max(0f, 1f - MathF.Abs(p.X - 0.5f - lean) / 0.25f);
+            float wisp = Math.Clamp((detail - 0.5f) * 2.2f, 0f, 1f) * smoke;
+            if (wisp > 0.01f && cover < 0.2f)
+                Over(ref pixel, new Vector3(0.09f, 0.06f, 0.05f), wisp * 0.12f);
         }
     }
 

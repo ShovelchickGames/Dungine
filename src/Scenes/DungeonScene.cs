@@ -1,5 +1,5 @@
-// 261211_code
-// 261211_documentation
+// 261212_code
+// 261212_documentation
 
 using Dungine.Data;
 using Dungine.Rules;
@@ -247,6 +247,7 @@ internal sealed partial class DungeonScene : IScene
         _exitSign = view.ExitSign ?? DungeonExitSignSettings.Default;
         _exitLettering = PrepareExitLettering();
         PrepareSigns();
+        StartTorchParticles(data);
     }
 
     /// <summary>Reads what a door picture is made of from the <c>.json</c> file beside it.</summary>
@@ -492,7 +493,9 @@ internal sealed partial class DungeonScene : IScene
         }
 
         _time += elapsed.TotalSeconds;
+        double frameBefore = _frameTime;
         _frameTime = Sample(_time);
+        AdvanceTorchParticles(_frameTime - frameBefore);
         if (_motion is not null)
         {
             _motion.Advance(elapsed.TotalSeconds);
@@ -690,6 +693,8 @@ internal sealed partial class DungeonScene : IScene
 
         _floor = _data.LoadDungeonFloor(file, _limits);
         PrepareSigns();
+        // Seeds are only unique within a floor, so the last floor's torch particles go.
+        _torchEmitters.Clear();
         _floor.TorchFlicker = FlickerOf;
         _floorNumber = _floor.Number;
         Say(down ? _floor.EntryMessage : Template.Fill(_settings.Overlays.Text.Ascend, ("floor", _floor.Name)));
@@ -796,7 +801,7 @@ internal sealed partial class DungeonScene : IScene
         foreach ((Texture2D? texture, int start, int count) in _viewBatches)
         {
             // Torches and doorways have clear surrounds: their pictures blend over the wall behind them, which is already drawn.
-            _device.BlendState = texture == _glow || texture == _exitHalo ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
+            _device.BlendState = texture == _glow || texture == _exitHalo || texture is not null && texture == _particleDot ? BlendState.Additive : Array.IndexOf(_torchFrames, texture) >= 0 ? BlendState.NonPremultiplied
                 : texture is not null && (_doors.ContainsValue(texture) || texture is RenderTarget2D lettered && _letteredDoors.ContainsValue(lettered)
                     || _doorPieceTextures.Contains(texture) || _opening is { } open && (texture == open.Pieces.Frame || Array.IndexOf(open.Pieces.Leaves, texture) >= 0)) ? BlendState.AlphaBlend : BlendState.Opaque;
             bool textured = texture is not null;
@@ -903,16 +908,7 @@ internal sealed partial class DungeonScene : IScene
                 depths = new Vector4(leftDepth, rightDepth, rightDepth, leftDepth);
             }
 
-            if (_viewBatches.Count > 0 && _viewBatches[^1].Texture == texture)
-            {
-                var batch = _viewBatches[^1];
-                _viewBatches[^1] = (texture, batch.Start, batch.Count + QuadTriangles.Length);
-            }
-            else
-            {
-                _viewBatches.Add((texture, vertices.Count, QuadTriangles.Length));
-            }
-
+            AddToBatch(texture, vertices.Count, QuadTriangles.Length);
             bool mirrorWriting = face.Kind == DungeonFaceKind.SideDoor && corners[0].X > corners[1].X
                 && texture is RenderTarget2D;
             foreach (int corner in QuadTriangles)
@@ -924,9 +920,29 @@ internal sealed partial class DungeonScene : IScene
                 var uv = new Vector2(mirrorWriting ? 1 - u : u, corner < 2 ? topV : bottomV);
                 vertices.Add(new VertexPositionColorTexture(position, surface, uv));
             }
+
+            if (face.Kind is DungeonFaceKind.Torch or DungeonFaceKind.TorchSide)
+                AddTorchParticles(vertices, face, (depths.X + depths.Y) / 2);
         }
 
         return vertices.ToArray();
+    }
+
+    /// <summary>Counts the next triangles in with the last batch if they use the same picture, or starts a new batch for them.</summary>
+    /// <param name="texture">Their picture, or null for flat colour.</param>
+    /// <param name="start">Where their vertices start.</param>
+    /// <param name="count">How many vertices they have.</param>
+    private void AddToBatch(Texture2D? texture, int start, int count)
+    {
+        if (_viewBatches.Count > 0 && _viewBatches[^1].Texture == texture)
+        {
+            var batch = _viewBatches[^1];
+            _viewBatches[^1] = (texture, batch.Start, batch.Count + count);
+        }
+        else
+        {
+            _viewBatches.Add((texture, start, count));
+        }
     }
 
     /// <summary>Gets a value stored in quad corner order.</summary>
@@ -1050,6 +1066,7 @@ internal sealed partial class DungeonScene : IScene
         foreach (Texture2D frame in _torchFrames)
             frame.Dispose();
         _glow.Dispose();
+        _particleDot?.Dispose();
         _exitHalo.Dispose();
         _exitLettering.Dispose();
         foreach (RenderTarget2D door in _letteredDoors.Values)

@@ -1,18 +1,18 @@
 <!--
   Shovelchick Games: Series Conventions
   Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
-  Last updated: 261211
+  Last updated: 261212
 -->
 
 # Series conventions
 
 Copied from *TheLight* (which copied it from *Queen of the Darkness*, *The Lich King*, *The Dragon* and *The Rogue*), because `AGENTS.md` here does not contain it. Update this file when a convention changes.
 
-These games form a series that builds toward a complex card/RPG. *The Knight*, a simple card game, is the first, *The Wizard* is the second, *The Rogue* is the third, *The Dragon* is the fourth (its iteration closed at version 1.0 on 2026-12-03), *The Lich King* is the fifth (closed at version 1.0.0.0 on 2026-12-03), *Queen of the Darkness* is the sixth (closed at version 1.0.0.0 on 2026-12-05), *TheLight* is the seventh (its first iteration closed at version 0.1.0.0 on 2026-12-06), and Dungine, which grew from it, is the eighth (set up on 2026-12-06 at version 0.1.0.0; its first iteration closed at version 0.2.3.0 on 2026-12-07, and this project, Dungine, is at version 0.3.3.0 (opened on 2026-12-11, after 0.3.2 closed that day), developed in this repository, `SCG/Dungine`; the title screen reads "Dungine v0.3.3"). It builds on *TheLight*'s engine and content. Each game is its own MonoGame project; for now new development iterations stay in this Dungine repository. Copy this section into each new game and update it there when a convention changes. Treat an earlier game, whether in its own repository or retired (see below), as read-only reference unless the owner asks for a change to it.
+These games form a series that builds toward a complex card/RPG. *The Knight*, a simple card game, is the first, *The Wizard* is the second, *The Rogue* is the third, *The Dragon* is the fourth (its iteration closed at version 1.0 on 2026-12-03), *The Lich King* is the fifth (closed at version 1.0.0.0 on 2026-12-03), *Queen of the Darkness* is the sixth (closed at version 1.0.0.0 on 2026-12-05), *TheLight* is the seventh (its first iteration closed at version 0.1.0.0 on 2026-12-06), and Dungine, which grew from it, is the eighth (set up on 2026-12-06 at version 0.1.0.0; its first iteration closed at version 0.2.3.0 on 2026-12-07, and this project, Dungine, is at version 0.3.3.0 (opened on 2026-12-11, after 0.3.2 closed that day), developed in this repository, `SCG/Dungine`; the title screen reads "Dungine v0.3.3: The Particle System"). It builds on *TheLight*'s engine and content. Each game is its own MonoGame project; for now new development iterations stay in this Dungine repository. Copy this section into each new game and update it there when a convention changes. Treat an earlier game, whether in its own repository or retired (see below), as read-only reference unless the owner asks for a change to it.
 
 ### Project and iteration names
 
-- The project is named Dungine. Iterations are identified by version number only, such as "Dungine <version>", with no codenames.
+- The project is named Dungine. Iterations are identified by version number, such as "Dungine <version>". A version may also carry an informal codename the owner gives it (0.3.3 is "The Particle System", since 2026-12-12), written "<version>: <Codename>" on the title screen (`titleText` in the cart's `Game/Game.json`) and in the making-of contents only; code, namespaces, project files, folders and the title bar keep the version alone.
 - Code, namespaces, project files and folders are named `Dungine` (renamed on 2026-12-07). `preferencesFolder` in `Game/Game.json` is `Dungine`.
 - Past making-of chapters, changelog entries and release notes keep the names they were written with.
 
@@ -36,6 +36,7 @@ To retire an iteration, when the owner asks:
 - Repo-wide files sit at the root: `global.json`, `nuget.config`, `.config/dotnet-tools.json` and `.gitignore`.
 - The game project and the `.slnx` solution sit directly in `src/` (no per-project subfolder), and `tests/` holds the test projects, and `tools/` holds scripts that generate assets and the programs publishing runs.
 - `docs/` holds what people read, including `making-of/`.
+- `.github/development/` belongs to the owner, who edits its files (such as `DevelopmentPrompts.md` and `DesignDocumentAndRoadmap.md`) by hand. AI models stay out of it: do not read, search, edit, create, move or delete anything in `.github/development/*` unless the owner specifically tells you to, and then only the files the owner names.
 - Screens are `IScene` classes in `src/Scenes/`. `src/Data/` loads `AppData`, which is the built copy of `Engine.pak/` with `NonameWorld.cart/` laid over it.
 
 ### Startup

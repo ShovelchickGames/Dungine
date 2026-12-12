@@ -1,11 +1,11 @@
-<!-- 261211_code -->
-<!-- 261211_documentation -->
+<!-- 261212_code -->
+<!-- 261212_documentation -->
 
-# The Making of Dungine 0.3.3
+# The Making of Dungine 0.3.3: The Particle System
 
 A running, human-readable story of how the game gets built: what we decided, what we tried, what broke, and why things look the way they do. It is not a changelog (see [CHANGELOG](../../CHANGELOG.md) for releases) and not a raw commit log. Think of it as a developer diary you could hand to a curious player.
 
-Dungine 0.3.3 carries on from [0.3.2](../0.3.2/README.md). It opened on 2026-12-11 ([chapter 001](001-opening-0-3-3.md)).
+Dungine 0.3.3 carries on from [0.3.2](../0.3.2/README.md). It opened on 2026-12-11 ([chapter 001](001-opening-0-3-3.md)). Its informal codename, shown on the title screen and in these contents, is "0.3.3: The Particle System" ([chapter 002](002-the-particle-system-and-torch-embers.md)).
 
 ## How to write a chapter
 
@@ -17,8 +17,10 @@ Dungine 0.3.3 carries on from [0.3.2](../0.3.2/README.md). It opened on 2026-12-
 
 ## Chapters
 
-Numbering starts at 001 for each version. The next free number is 002.
+Numbering starts at 001 for each version. The next free number is 004.
 
 | # | Date | Chapter | Summary |
 | --- | --- | --- | --- |
 | 001 | 2026-12-11 | [Opening 0.3.3](001-opening-0-3-3.md) | The version, title screen and title bar become 0.3.3. |
+| 002 | 2026-12-12 | [The particle system and torch embers](002-the-particle-system-and-torch-embers.md) | Our own pooled particle system, set by data, shows first as embers rising from the dungeon's torches; the version takes the codename "The Particle System". |
+| 003 | 2026-12-12 | [A billowing torch flame](003-a-billowing-torch-flame.md) | After the owner's reference photograph, the torch flame becomes twisting sheets of flame that tear into ragged licks; fewer cinders. |

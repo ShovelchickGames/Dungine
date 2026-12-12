@@ -1,5 +1,33 @@
 # Dungine: Design document and roadmap
 
+## 0.3.3: The Particle System
+
+## 0.3.4: The Dungeon Crawler UI
+
+- Sliders for overlay component transparancy (options)
+- Sliders for overlay component size (options)
+- Smaller icons in the left column
+- Message log displays turn-by-turn information
+- Leave space in the center of the screen for messages ("You need a key")
+- Overlay component for current details (grid location, location name, description, etc.)
+- Color scheme
+
+## 0.3.5: The Dungeon Crawler Map Editor, Part 2
+
+## 0.3.6: Doors
+
+## 0.3.7: Chests
+
+## 0.3.8: Exits
+
+## O 3.9: ?? 
+
+## 0.3.10: Refactor IV
+
+
+
+
+
 ### D008: The Vampire and his Dog
 
 - [ ] Everwoven: Count Vorhees (1 buff, Jeffery, 2 nerfs)
@@ -17,7 +45,6 @@
   - [ ] Functionality (basic)
 - [ ] Seasons tied to something (clock? days?)
 
-- map annd message log
 
 DungeonCrawlerUI.json
 
