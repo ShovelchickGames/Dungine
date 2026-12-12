@@ -6,7 +6,7 @@
 // Licensed under the Apache 2.0 license.
 // =============================================================================
 
-// v0.3.2.0 December 11, 2026
+// v0.3.3.0 December 11, 2026
 
 namespace Dungine;
 

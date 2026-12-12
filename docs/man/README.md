@@ -3,7 +3,7 @@
 
 # Dungine: Manual
 
-For players and for anyone running the game from source. Dungine 0.3.2. It was set up from *TheLight* 0.1.0.0: the town and the card game are *TheLight*'s, carried over as they were, and the dungeon is new. Where something is not finished, this manual says so.
+For players and for anyone running the game from source. Dungine 0.3.3. It was set up from *TheLight* 0.1.0.0: the town and the card game are *TheLight*'s, carried over as they were, and the dungeon is new. Where something is not finished, this manual says so.
 
 ## Contents
 
@@ -26,7 +26,7 @@ From source, with the .NET SDK 11.0.100 or later 11.0 installed, run this from t
 dotnet run --project src/Dungine.csproj
 ```
 
-A published build is a single executable with `AppData.pak` beside it; run the executable. The first run unpacks `AppData/` beside the game. The game shows the Shovelchick Games logo for four seconds, in which "Software" becomes "Games" and the name turns orange, then the "Powered by Dungine" image, then the title screen, which reads "Dungine v0.3.2". Space, Enter or Start skips both startup screens. A plain click does nothing: click the ponytail on the first to go on to the second, or the right-hand torch on the second to skip.
+A published build is a single executable with `AppData.pak` beside it; run the executable. The first run unpacks `AppData/` beside the game. The game shows the Shovelchick Games logo for four seconds, in which "Software" becomes "Games" and the name turns orange, then the "Powered by Dungine" image, then the title screen, which reads "Dungine v0.3.3". Space, Enter or Start skips both startup screens. A plain click does nothing: click the ponytail on the first to go on to the second, or the right-hand torch on the second to skip.
 
 The title screen is a fixed 1000×700 window. The town and the card board open a resizable window that keeps the shape of the artwork. F11 toggles full screen.
 

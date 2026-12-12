@@ -5,6 +5,14 @@
 
 Newest first. Each entry points to the making-of chapters that tell the story; the full list is in the [making-of index](making-of/README.md).
 
+## Version 0.3.3.0 (opened 2026-12-11)
+
+> The making-of for this version is in [docs/making-of/0.3.3](making-of/0.3.3/README.md); the release notes are in the [0.3.3 release notes](rn/rn0.3.3.md).
+
+### Changed
+
+- The version is 0.3.3.0; the title screen reads "Dungine v0.3.3" and the title bar "Dungine 0.3.3" ([chapter 001](making-of/0.3.3/001-opening-0-3-3.md)).
+
 ## Version 0.3.2.0 (opened and closed 2026-12-11)
 
 > The making-of for this version is in [docs/making-of/0.3.2](making-of/0.3.2/README.md); the release notes are in the [0.3.2 release notes](rn/rn0.3.2.md). The build had no warnings and all 466 tests passed on 2026-12-11. Most of the new look and motion was checked in pictures, not in the running game; see [Known issues](KNOWN-ISSUES.md).
