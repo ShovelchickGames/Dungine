@@ -6,6 +6,14 @@
   </PropertyGroup>
 
   <!--
+    Every type and member has XML documentation, and the compiler checks it on every build: a missing summary or
+    parameter tag is a warning, so with the setting above it stops the build.
+  -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <!--
     Each project records the exact packages it restored in packages.lock.json, which is committed. A build run by a
     continuous integration service (ContinuousIntegrationBuild=true) restores only what the files say.
   -->
