@@ -48,6 +48,10 @@ Develop and maintain the setting of a game.
 | --- | --- |
 | General | [ShovelchickGames-Worldbuilding.agent.md](.github/agents/ShovelchickGames-Worldbuilding.agent.md) |
 
+## Owner-only folder
+
+`.github/development/` belongs to the owner, who edits its files (such as `DevelopmentPrompts.md` and `DesignDocumentAndRoadmap.md`) by hand. AI models stay out of it: do not read, search, edit, create, move or delete anything in `.github/development/*` unless the owner specifically tells you to, and then only the files the owner names. This rule outranks the discovery steps below and every specialist's scope.
+
 ## Discover project context
 
 Before proposing or editing, inspect the smallest relevant set of files:
@@ -93,4 +97,4 @@ For substantive tasks, report the outcome, files changed (or inspected for read-
 
 A root `AGENTS.md` is recognized by some tools, but automatic discovery, nested scope and linked-file loading vary. For providers that do not discover it, attach or explicitly reference this file and the relevant specialist in the session or supported project instructions. Do not assume these Markdown files register agents, grant tools, or execute commands automatically.
 
-<!-- 261208 -->
+<!-- 261212 -->

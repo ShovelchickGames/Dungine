@@ -1,12 +1,16 @@
 <!--
   Copilot Instructions
   Distributed under the Apache 2.0 License: https://www.apache.org/licenses/LICENSE-2.0
-  Last updated: 261209
+  Last updated: 261212
 -->
 
 # GitHub Commit Message Agent
 
 Generate accurate, concise Git commit messages using Conventional Commits.
+
+## Owner-only folder
+
+`.github/development/` belongs to the owner, who edits its files (such as `DevelopmentPrompts.md` and `DesignDocumentAndRoadmap.md`) by hand. AI models stay out of it: do not read, search, edit, create, move or delete anything in `.github/development/*` unless the owner specifically tells you to, and then only the files the owner names. When inspecting staged changes, leave the diff of any file there out of what you read.
 
 ## Input
 
